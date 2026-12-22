@@ -623,7 +623,7 @@ func _build_floating_ui() -> void:
 	_hand_scroll_wrap = ScrollContainer.new()
 	_hand_scroll_wrap.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_hand_scroll_wrap.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_hand_scroll_wrap.custom_minimum_size = Vector2(0, 104)
+	_hand_scroll_wrap.custom_minimum_size = Vector2(0, 150)
 	_hand_scroll_wrap.mouse_filter = Control.MOUSE_FILTER_PASS
 	dock_vbox.add_child(_hand_scroll_wrap)
 
@@ -872,10 +872,10 @@ func _build_hand_card_widget(
 	var cid: String = str(entry.get("id", ""))
 	var count: int = _to_int(entry.get("count", 1), 1)
 
-	var card_w: float = 116.0 if compact_combat else 128.0
-	var card_h: float = 96.0 if compact_combat else 126.0
-	var panel_w: float = 112.0 if compact_combat else 124.0
-	var panel_h: float = 90.0 if compact_combat else 120.0
+	var card_w: float = 98.0 if compact_combat else 112.0
+	var card_h: float = 114.0 if compact_combat else 146.0
+	var panel_w: float = 94.0 if compact_combat else 108.0
+	var panel_h: float = 108.0 if compact_combat else 140.0
 
 	var wrapper: Control = Control.new()
 	wrapper.custom_minimum_size = Vector2(card_w, card_h)
@@ -896,7 +896,7 @@ func _build_hand_card_widget(
 		title_txt = _continent_fa(cid)
 		var dom_req: int = int(Risk3DFactory.CONTINENT_META.get(cid, {}).get("domination", 4))
 		var has_dom: bool = my_tokens.has(cid)
-		icon_txt = "👑" if has_dom else "🗺️"
+		icon_txt = "👑" if has_dom else "قاره"
 		if _is_my_turn() and game_state == "SelectAction" and cid == selected_source_continent:
 			sub_txt = "🚩 مبدا"
 		elif has_dom:
@@ -916,19 +916,18 @@ func _build_hand_card_widget(
 			sub_txt = str(sm.get("short", "استراتژی"))
 
 	var highlight_combat: bool = (compact_combat and is_playable_now)
-	var card_bg: Color = Color(0.22, 0.15, 0.08, 0.98) if (is_selected or highlight_combat) else Color(0.12, 0.09, 0.06, 0.96)
-	var border_col: Color = Color(1.0, 0.88, 0.32) if (is_selected or highlight_combat) else accent_col.lightened(0.22)
+	var card_bg: Color = Color(0.18, 0.13, 0.08, 0.99) if (is_selected or highlight_combat) else Color(0.11, 0.085, 0.06, 0.98)
+	var border_col: Color = Color(1.0, 0.88, 0.32) if (is_selected or highlight_combat) else Color(0.92, 0.75, 0.36, 0.92)
 	var border_w: int = 3 if (is_selected or highlight_combat) else 2
 
-	card_panel.add_theme_stylebox_override(
-		"panel",
-		_make_panel_style(card_bg, border_col, 12, border_w, 0, 0)
-	)
+	var card_sb := _make_panel_style(card_bg, border_col, 12, border_w, 0, 0)
+	card_sb.border_width_bottom = 5
+	card_panel.add_theme_stylebox_override("panel", card_sb)
 	card_panel.clip_contents = true
 	if compact_combat and not is_playable_now:
 		card_panel.modulate = Color(0.75, 0.75, 0.78, 0.42)
 	elif not compact_combat and kind == "strategy" and cid == "Cancel":
-		card_panel.modulate = Color(0.86, 0.92, 0.96, 0.74)
+		card_panel.modulate = Color(0.86, 0.92, 0.96, 0.78)
 	wrapper.add_child(card_panel)
 
 	var card_layers: Control = Control.new()
@@ -936,7 +935,35 @@ func _build_hand_card_widget(
 	card_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_panel.add_child(card_layers)
 
-	# Full-card illustrated strategy/continent artwork behind a soft dark scrim (real game card!)
+	# Upper clean un-dimmed painting window (real collector playing card!)
+	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vbox.offset_left = 3
+	vbox.offset_right = -3
+	vbox.offset_top = 3
+	vbox.offset_bottom = -5
+	vbox.add_theme_constant_override("separation", 2)
+	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_layers.add_child(vbox)
+
+	var art_window := PanelContainer.new()
+	art_window.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art_window.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art_window.clip_contents = true
+	art_window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var aw_sb := StyleBoxFlat.new()
+	aw_sb.bg_color = accent_col.darkened(0.45)
+	aw_sb.border_color = accent_col.lightened(0.28)
+	aw_sb.set_border_width_all(1)
+	aw_sb.set_corner_radius_all(8)
+	art_window.add_theme_stylebox_override("panel", aw_sb)
+	vbox.add_child(art_window)
+
+	var art_window_layers := Control.new()
+	art_window_layers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art_window_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_window.add_child(art_window_layers)
+
 	var art_path: String = ""
 	if kind == "strategy":
 		art_path = "res://assets/images/cards/risk_%s.png" % cid.to_lower()
@@ -951,75 +978,97 @@ func _build_hand_card_widget(
 			art_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
 			art_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 			art_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			card_layers.add_child(art_bg)
-			var scrim := ColorRect.new()
-			scrim.color = Color(0.05, 0.03, 0.02, 0.40)
-			scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			card_layers.add_child(scrim)
+			art_window_layers.add_child(art_bg)
 
-	var vbox: VBoxContainer = VBoxContainer.new()
-	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 4
-	vbox.offset_right = -4
-	vbox.offset_top = 3
-	vbox.offset_bottom = -3
-	vbox.add_theme_constant_override("separation", 1)
-	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_layers.add_child(vbox)
+	# Floating corner count badge (wax-seal pill) + tiny type tag
+	var top_overlay := HBoxContainer.new()
+	top_overlay.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	top_overlay.offset_left = 3
+	top_overlay.offset_right = -3
+	top_overlay.offset_top = 3
+	top_overlay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	art_window_layers.add_child(top_overlay)
 
-	var banner: PanelContainer = PanelContainer.new()
-	banner.custom_minimum_size = Vector2(0, 24 if compact_combat else 28)
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var banner_sb: StyleBoxFlat = StyleBoxFlat.new()
-	banner_sb.bg_color = accent_col.darkened(0.10)
-	banner_sb.set_corner_radius_all(6)
-	banner_sb.content_margin_left = 6
-	banner_sb.content_margin_right = 6
-	banner_sb.content_margin_top = 0
-	banner_sb.content_margin_bottom = 0
-	banner.add_theme_stylebox_override("panel", banner_sb)
-	vbox.add_child(banner)
-
-	var banner_hbox: HBoxContainer = HBoxContainer.new()
-	banner_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.add_child(banner_hbox)
+	var count_pill := PanelContainer.new()
+	count_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cp_sb := StyleBoxFlat.new()
+	cp_sb.bg_color = accent_col.darkened(0.18)
+	cp_sb.border_color = Color(1.0, 0.88, 0.42, 0.95)
+	cp_sb.set_border_width_all(1)
+	cp_sb.set_corner_radius_all(8)
+	cp_sb.content_margin_left = 5
+	cp_sb.content_margin_right = 5
+	cp_sb.content_margin_top = 0
+	cp_sb.content_margin_bottom = 0
+	count_pill.add_theme_stylebox_override("panel", cp_sb)
+	top_overlay.add_child(count_pill)
 
 	var badge_lbl: Label = Label.new()
 	badge_lbl.text = "×" + Risk3DFactory.fa_digits(count)
 	badge_lbl.add_theme_font_override("font", FontHekayat)
-	badge_lbl.add_theme_font_size_override("font_size", 19 if compact_combat else 22)
-	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.45) if count > 1 else Color(1.0, 0.98, 0.90))
+	badge_lbl.add_theme_font_size_override("font_size", 16 if compact_combat else 18)
+	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.48) if count > 1 else Color(1.0, 0.98, 0.92))
 	badge_lbl.add_theme_constant_override("outline_size", 2)
-	badge_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.01, 0.80))
+	badge_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.01, 0.90))
 	badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_hbox.add_child(badge_lbl)
+	count_pill.add_child(badge_lbl)
 
-	var ic_lbl: Label = Label.new()
-	ic_lbl.text = "قاره" if kind == "continent" else icon_txt
-	ic_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ic_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ic_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	ic_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_text(ic_lbl, UITypography.Role.CAPTION, {"min_px": 15, "max_px": 20})
-	ic_lbl.add_theme_color_override("font_color", Color(0.98, 0.94, 0.84, 0.94))
-	ic_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_hbox.add_child(ic_lbl)
+	var sp := Control.new()
+	sp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	top_overlay.add_child(sp)
+
+	if not compact_combat:
+		var cat_pill := PanelContainer.new()
+		cat_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var cat_sb := StyleBoxFlat.new()
+		cat_sb.bg_color = Color(0.06, 0.04, 0.03, 0.72)
+		cat_sb.set_corner_radius_all(6)
+		cat_sb.content_margin_left = 4
+		cat_sb.content_margin_right = 4
+		cat_pill.add_theme_stylebox_override("panel", cat_sb)
+		top_overlay.add_child(cat_pill)
+		var ic_lbl: Label = Label.new()
+		ic_lbl.text = "قاره" if kind == "continent" else icon_txt
+		ic_lbl.add_theme_font_override("font", FontHekayat)
+		ic_lbl.add_theme_font_size_override("font_size", 13)
+		ic_lbl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
+		ic_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cat_pill.add_child(ic_lbl)
+
+	# Bottom velvet nameplate ribbon
+	var name_plate := PanelContainer.new()
+	name_plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var np_sb := StyleBoxFlat.new()
+	np_sb.bg_color = accent_col.darkened(0.55)
+	np_sb.border_color = Color(0.95, 0.78, 0.36, 0.72)
+	np_sb.set_border_width_all(1)
+	np_sb.set_corner_radius_all(7)
+	np_sb.content_margin_left = 3
+	np_sb.content_margin_right = 3
+	np_sb.content_margin_top = 1
+	np_sb.content_margin_bottom = 2
+	name_plate.add_theme_stylebox_override("panel", np_sb)
+	vbox.add_child(name_plate)
+
+	var np_vb := VBoxContainer.new()
+	np_vb.add_theme_constant_override("separation", -3)
+	np_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	name_plate.add_child(np_vb)
 
 	var title_lbl: Label = Label.new()
 	title_lbl.text = title_txt
-	title_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_lbl.clip_text = true
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_scaled_font(title_lbl, 20 if compact_combat else 22, 16, 26)
+	ResponsiveUI.apply_scaled_font(title_lbl, 17 if compact_combat else 19, 14, 22)
 	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if (is_selected or highlight_combat) else Color(0.99, 0.97, 0.92))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
-	title_lbl.add_theme_constant_override("outline_size", 4)
+	title_lbl.add_theme_constant_override("outline_size", 3)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(title_lbl)
+	np_vb.add_child(title_lbl)
 
 	var sub_lbl: Label = Label.new()
 	sub_lbl.text = sub_txt
@@ -1027,10 +1076,26 @@ func _build_hand_card_widget(
 	sub_lbl.clip_text = true
 	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sub_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_scaled_font(sub_lbl, 17 if compact_combat else 19, 15, 22)
-	sub_lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.68) if highlight_combat else (Color(1.0, 0.90, 0.42) if is_selected else accent_col.lightened(0.45)))
+	ResponsiveUI.apply_scaled_font(sub_lbl, 14 if compact_combat else 15, 13, 18)
+	sub_lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.68) if highlight_combat else (Color(1.0, 0.90, 0.42) if is_selected else accent_col.lightened(0.52)))
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(sub_lbl)
+	np_vb.add_child(sub_lbl)
+
+	# Delicate inner antique-gold foil hairline border
+	var inner_rim := Panel.new()
+	inner_rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inner_rim.offset_left = 2
+	inner_rim.offset_right = -2
+	inner_rim.offset_top = 2
+	inner_rim.offset_bottom = -4
+	inner_rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ir_sb := StyleBoxFlat.new()
+	ir_sb.bg_color = Color(0, 0, 0, 0)
+	ir_sb.border_color = Color(1.0, 0.88, 0.48, 0.30)
+	ir_sb.set_border_width_all(1)
+	ir_sb.set_corner_radius_all(10)
+	inner_rim.add_theme_stylebox_override("panel", ir_sb)
+	card_layers.add_child(inner_rim)
 
 	var hit_btn: Button = Button.new()
 	hit_btn.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -2072,7 +2137,7 @@ func _refresh_floating_hud() -> void:
 
 	if is_instance_valid(_hand_scroll_wrap):
 		_hand_scroll_wrap.visible = (not in_combat) or show_combat_strats
-		_hand_scroll_wrap.custom_minimum_size = Vector2(0, 88 if show_combat_strats else 104)
+		_hand_scroll_wrap.custom_minimum_size = Vector2(0, 118 if show_combat_strats else 150)
 
 	if is_instance_valid(_hand_cards_hbox):
 		for ch: Node in _hand_cards_hbox.get_children():
@@ -3484,15 +3549,14 @@ func _build_inspector_card_widget(
 	continent_id: String
 ) -> Control:
 	var card_panel: PanelContainer = PanelContainer.new()
-	card_panel.custom_minimum_size = Vector2(124, 118)
+	card_panel.custom_minimum_size = Vector2(132, 166)
 	card_panel.mouse_filter = Control.MOUSE_FILTER_PASS
 
-	var card_bg: Color = Color(0.17, 0.08, 0.10, 0.97) if is_mystery_back else Color(0.13, 0.095, 0.065, 0.97)
-	var border_col: Color = Color(0.86, 0.66, 0.28) if is_mystery_back else accent_col.lightened(0.22)
-	card_panel.add_theme_stylebox_override(
-		"panel",
-		_make_panel_style(card_bg, border_col, 12, 2, 0, 0)
-	)
+	var card_bg: Color = Color(0.24, 0.07, 0.09, 0.99) if is_mystery_back else Color(0.11, 0.085, 0.06, 0.98)
+	var border_col: Color = Color(0.95, 0.76, 0.34)
+	var ins_sb := _make_panel_style(card_bg, border_col, 13, 2, 0, 0)
+	ins_sb.border_width_bottom = 5
+	card_panel.add_theme_stylebox_override("panel", ins_sb)
 	card_panel.clip_contents = true
 
 	var ins_layers: Control = Control.new()
@@ -3500,98 +3564,179 @@ func _build_inspector_card_widget(
 	ins_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	card_panel.add_child(ins_layers)
 
-	if not is_mystery_back:
-		var ins_art_path: String = ""
-		if not continent_id.is_empty():
-			ins_art_path = "res://assets/images/cards/risk_continent_%s.png" % continent_id.to_lower()
-		else:
-			for sk: String in Risk3DFactory.STRATEGY_META.keys():
-				if str(Risk3DFactory.STRATEGY_META[sk].get("fa", "")) == title_txt:
-					ins_art_path = "res://assets/images/cards/risk_%s.png" % sk.to_lower()
-					break
-		if not ins_art_path.is_empty() and ResourceLoader.exists(ins_art_path):
-			var itex := load(ins_art_path) as Texture2D
-			if itex != null:
-				var iart := TextureRect.new()
-				iart.texture = itex
-				iart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
-				iart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
-				iart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				iart.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				ins_layers.add_child(iart)
-				var isc := ColorRect.new()
-				isc.color = Color(0.05, 0.03, 0.02, 0.42)
-				isc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-				isc.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				ins_layers.add_child(isc)
+	if is_mystery_back:
+		# Ornate embossed royal card-back pattern for hidden opponent strategy cards
+		var back_inner := Panel.new()
+		back_inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		back_inner.offset_left = 7
+		back_inner.offset_right = -7
+		back_inner.offset_top = 7
+		back_inner.offset_bottom = -10
+		back_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bi_sb := StyleBoxFlat.new()
+		bi_sb.bg_color = Color(0.16, 0.04, 0.06, 0.92)
+		bi_sb.border_color = Color(0.96, 0.78, 0.34, 0.85)
+		bi_sb.set_border_width_all(2)
+		bi_sb.set_corner_radius_all(9)
+		back_inner.add_theme_stylebox_override("panel", bi_sb)
+		ins_layers.add_child(back_inner)
+
+		var diamond := ColorRect.new()
+		diamond.color = Color(0.88, 0.66, 0.24, 0.16)
+		diamond.custom_minimum_size = Vector2(54, 54)
+		diamond.size = Vector2(54, 54)
+		diamond.pivot_offset = Vector2(27, 27)
+		diamond.rotation_degrees = 45.0
+		diamond.position = Vector2(39, 52)
+		diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ins_layers.add_child(diamond)
+
+		var bv := VBoxContainer.new()
+		bv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		bv.alignment = BoxContainer.ALIGNMENT_CENTER
+		bv.add_theme_constant_override("separation", 4)
+		bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ins_layers.add_child(bv)
+
+		var q_lbl := Label.new()
+		q_lbl.text = "⚔"
+		q_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		q_lbl.add_theme_font_size_override("font_size", 36)
+		q_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
+		q_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bv.add_child(q_lbl)
+
+		var c_lbl := Label.new()
+		c_lbl.text = "×" + Risk3DFactory.fa_digits(count)
+		c_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		c_lbl.add_theme_font_override("font", FontHekayat)
+		c_lbl.add_theme_font_size_override("font_size", 28)
+		c_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.68))
+		c_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bv.add_child(c_lbl)
+
+		var t_lbl := Label.new()
+		t_lbl.text = title_txt
+		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		t_lbl.add_theme_font_override("font", FontHekayat)
+		t_lbl.add_theme_font_size_override("font_size", 17)
+		t_lbl.add_theme_color_override("font_color", Color(0.95, 0.82, 0.56))
+		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bv.add_child(t_lbl)
+		return card_panel
 
 	var vbox: VBoxContainer = VBoxContainer.new()
 	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-	vbox.offset_left = 5
-	vbox.offset_right = -5
+	vbox.offset_left = 4
+	vbox.offset_right = -4
 	vbox.offset_top = 4
-	vbox.offset_bottom = -4
-	vbox.add_theme_constant_override("separation", 2)
+	vbox.offset_bottom = -6
+	vbox.add_theme_constant_override("separation", 3)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ins_layers.add_child(vbox)
 
-	var banner: PanelContainer = PanelContainer.new()
-	banner.custom_minimum_size = Vector2(0, 30)
-	banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var banner_sb: StyleBoxFlat = StyleBoxFlat.new()
-	banner_sb.bg_color = accent_col.darkened(0.10)
-	banner_sb.set_corner_radius_all(7)
-	banner_sb.content_margin_left = 6
-	banner_sb.content_margin_right = 6
-	banner_sb.content_margin_top = 1
-	banner_sb.content_margin_bottom = 1
-	banner.add_theme_stylebox_override("panel", banner_sb)
-	vbox.add_child(banner)
+	var ins_art_win := PanelContainer.new()
+	ins_art_win.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	ins_art_win.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ins_art_win.clip_contents = true
+	ins_art_win.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var iaw_sb := StyleBoxFlat.new()
+	iaw_sb.bg_color = accent_col.darkened(0.42)
+	iaw_sb.border_color = accent_col.lightened(0.28)
+	iaw_sb.set_border_width_all(1)
+	iaw_sb.set_corner_radius_all(8)
+	ins_art_win.add_theme_stylebox_override("panel", iaw_sb)
+	vbox.add_child(ins_art_win)
 
-	var banner_hbox: HBoxContainer = HBoxContainer.new()
-	banner_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner.add_child(banner_hbox)
+	var ins_art_layers := Control.new()
+	ins_art_layers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ins_art_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ins_art_win.add_child(ins_art_layers)
+
+	var ins_art_path: String = ""
+	if not continent_id.is_empty():
+		ins_art_path = "res://assets/images/cards/risk_continent_%s.png" % continent_id.to_lower()
+	else:
+		for sk: String in Risk3DFactory.STRATEGY_META.keys():
+			if str(Risk3DFactory.STRATEGY_META[sk].get("fa", "")) == title_txt:
+				ins_art_path = "res://assets/images/cards/risk_%s.png" % sk.to_lower()
+				break
+	if not ins_art_path.is_empty() and ResourceLoader.exists(ins_art_path):
+		var itex := load(ins_art_path) as Texture2D
+		if itex != null:
+			var iart := TextureRect.new()
+			iart.texture = itex
+			iart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			iart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			iart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			iart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ins_art_layers.add_child(iart)
+
+	var ins_pill := PanelContainer.new()
+	ins_pill.position = Vector2(4, 4)
+	ins_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var ip_sb := StyleBoxFlat.new()
+	ip_sb.bg_color = accent_col.darkened(0.18)
+	ip_sb.border_color = Color(1.0, 0.88, 0.42)
+	ip_sb.set_border_width_all(1)
+	ip_sb.set_corner_radius_all(8)
+	ip_sb.content_margin_left = 6
+	ip_sb.content_margin_right = 6
+	ins_pill.add_theme_stylebox_override("panel", ip_sb)
+	ins_art_layers.add_child(ins_pill)
 
 	var badge_lbl: Label = Label.new()
-	badge_lbl.text = "❓×" + Risk3DFactory.fa_digits(count) if is_mystery_back else "×" + Risk3DFactory.fa_digits(count)
+	badge_lbl.text = "×" + Risk3DFactory.fa_digits(count)
 	badge_lbl.add_theme_font_override("font", FontHekayat)
-	badge_lbl.add_theme_font_size_override("font_size", 22)
-	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.45) if count > 1 else Color(1.0, 0.98, 0.92))
+	badge_lbl.add_theme_font_size_override("font_size", 20)
+	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.48) if count > 1 else Color(1.0, 0.98, 0.92))
 	badge_lbl.add_theme_color_override("font_outline_color", Color(0.06, 0.04, 0.02, 0.96))
-	badge_lbl.add_theme_constant_override("outline_size", 3)
+	badge_lbl.add_theme_constant_override("outline_size", 2)
 	badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_hbox.add_child(badge_lbl)
+	ins_pill.add_child(badge_lbl)
 
-	var ic_lbl: Label = Label.new()
-	ic_lbl.text = icon_txt
-	ic_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	ic_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
-	ic_lbl.add_theme_font_size_override("font_size", 17)
-	ic_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	banner_hbox.add_child(ic_lbl)
+	var ins_plate := PanelContainer.new()
+	ins_plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ins_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var inpl_sb := StyleBoxFlat.new()
+	inpl_sb.bg_color = accent_col.darkened(0.55)
+	inpl_sb.border_color = Color(0.95, 0.78, 0.36, 0.72)
+	inpl_sb.set_border_width_all(1)
+	inpl_sb.set_corner_radius_all(7)
+	inpl_sb.content_margin_left = 4
+	inpl_sb.content_margin_right = 4
+	inpl_sb.content_margin_top = 1
+	inpl_sb.content_margin_bottom = 2
+	ins_plate.add_theme_stylebox_override("panel", inpl_sb)
+	vbox.add_child(ins_plate)
+
+	var inpl_vb := VBoxContainer.new()
+	inpl_vb.add_theme_constant_override("separation", -2)
+	inpl_vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ins_plate.add_child(inpl_vb)
 
 	var title_lbl: Label = Label.new()
 	title_lbl.text = title_txt
-	title_lbl.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	title_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	title_lbl.clip_text = true
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_override("font", FontHekayat)
 	title_lbl.add_theme_font_size_override("font_size", 19)
-	title_lbl.add_theme_color_override("font_color", Color(0.99, 0.95, 0.84))
+	title_lbl.add_theme_color_override("font_color", Color(0.99, 0.96, 0.86))
+	title_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.92))
+	title_lbl.add_theme_constant_override("outline_size", 3)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(title_lbl)
+	inpl_vb.add_child(title_lbl)
 
 	var sub_lbl: Label = Label.new()
 	sub_lbl.text = sub_txt
 	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub_lbl.clip_text = true
 	sub_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_text(sub_lbl, UITypography.Role.CAPTION, {"min_px": 15, "max_px": 19})
-	sub_lbl.add_theme_color_override("font_color", Color(0.94, 0.80, 0.48) if is_mystery_back else accent_col.lightened(0.42))
+	ResponsiveUI.apply_text(sub_lbl, UITypography.Role.CAPTION, {"min_px": 14, "max_px": 17})
+	sub_lbl.add_theme_color_override("font_color", accent_col.lightened(0.52))
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(sub_lbl)
+	inpl_vb.add_child(sub_lbl)
 
 	if continent_id != "" and owner_p_idx != my_player_index:
 		card_panel.gui_input.connect(func(ev: InputEvent) -> void:

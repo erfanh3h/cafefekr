@@ -713,16 +713,19 @@ func _build_trade_incoming_modal() -> void:
 
 
 func _build_card_popup() -> void:
+	# Centered vertical collector card reveal for Chance / Community Chest!
 	card_popup_panel = PanelContainer.new()
-	card_popup_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
-	card_popup_panel.offset_left = 20
-	card_popup_panel.offset_right = -20
-	card_popup_panel.offset_top = 414
-	card_popup_panel.offset_bottom = 414
-	card_popup_panel.grow_vertical = Control.GROW_DIRECTION_END
-	card_popup_panel.custom_minimum_size = Vector2(0, 140)
+	card_popup_panel.set_anchors_preset(Control.PRESET_CENTER)
+	card_popup_panel.custom_minimum_size = Vector2(336, 440)
+	card_popup_panel.offset_left = -168
+	card_popup_panel.offset_right = 168
+	card_popup_panel.offset_top = -230
+	card_popup_panel.offset_bottom = 210
 	card_popup_panel.visible = false
-	card_popup_panel.add_theme_stylebox_override("panel", _make_glass_style(Color(0.14, 0.08, 0.04, 0.98), Color(1.0, 0.82, 0.28, 0.96), 24, 3))
+	var cp_sb := _make_glass_style(Color(0.14, 0.09, 0.05, 0.99), Color(0.98, 0.80, 0.30, 0.98), 22, 3)
+	cp_sb.border_width_bottom = 7
+	card_popup_panel.add_theme_stylebox_override("panel", cp_sb)
+	card_popup_panel.clip_contents = true
 	card_popup_panel.gui_input.connect(func(ev: InputEvent):
 		if ev is InputEventMouseButton and ev.pressed:
 			card_popup_panel.visible = false
@@ -730,29 +733,30 @@ func _build_card_popup() -> void:
 	hud_root.add_child(card_popup_panel)
 
 	var m := MarginContainer.new()
-	m.add_theme_constant_override("margin_left", 20)
-	m.add_theme_constant_override("margin_right", 20)
-	m.add_theme_constant_override("margin_top", 16)
-	m.add_theme_constant_override("margin_bottom", 16)
+	m.add_theme_constant_override("margin_left", 14)
+	m.add_theme_constant_override("margin_right", 14)
+	m.add_theme_constant_override("margin_top", 14)
+	m.add_theme_constant_override("margin_bottom", 18)
 	card_popup_panel.add_child(m)
 
-	var hb := HBoxContainer.new()
-	hb.alignment = BoxContainer.ALIGNMENT_CENTER
-	hb.add_theme_constant_override("separation", 14)
-	m.add_child(hb)
+	var vb := VBoxContainer.new()
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 10)
+	m.add_child(vb)
 
-	# Real illustrated Chance / Community Chest card portrait frame
+	# Clean un-dimmed 3:4 illustrated card portrait window
 	var art_frame := PanelContainer.new()
-	art_frame.custom_minimum_size = Vector2(92, 114)
+	art_frame.custom_minimum_size = Vector2(0, 260)
+	art_frame.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art_frame.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	art_frame.clip_contents = true
-	art_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	var af_st := StyleBoxFlat.new()
 	af_st.bg_color = Color(0.18, 0.11, 0.05)
-	af_st.border_color = Color(1.0, 0.84, 0.30)
+	af_st.border_color = Color(1.0, 0.84, 0.34)
 	af_st.set_border_width_all(2)
-	af_st.set_corner_radius_all(12)
+	af_st.set_corner_radius_all(14)
 	art_frame.add_theme_stylebox_override("panel", af_st)
-	hb.add_child(art_frame)
+	vb.add_child(art_frame)
 
 	var art_rect := TextureRect.new()
 	art_rect.name = "CardArtRect"
@@ -761,19 +765,32 @@ func _build_card_popup() -> void:
 	art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art_frame.add_child(art_rect)
 
-	var vb := VBoxContainer.new()
-	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	vb.alignment = BoxContainer.ALIGNMENT_CENTER
-	vb.add_theme_constant_override("separation", 8)
-	hb.add_child(vb)
+	# Bottom parchment-velvet nameplate ribbon
+	var plate := PanelContainer.new()
+	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	var pl_st := StyleBoxFlat.new()
+	pl_st.bg_color = Color(0.96, 0.92, 0.82, 0.98)
+	pl_st.border_color = Color(0.84, 0.64, 0.22)
+	pl_st.set_border_width_all(2)
+	pl_st.set_corner_radius_all(12)
+	pl_st.content_margin_left = 12
+	pl_st.content_margin_right = 12
+	pl_st.content_margin_top = 8
+	pl_st.content_margin_bottom = 10
+	plate.add_theme_stylebox_override("panel", pl_st)
+	vb.add_child(plate)
 
-	card_popup_title = _make_lbl("🎴 کارت شانس", 28, Color(1.0, 0.88, 0.36), HORIZONTAL_ALIGNMENT_CENTER, 3)
-	vb.add_child(card_popup_title)
+	var pl_vb := VBoxContainer.new()
+	pl_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	pl_vb.add_theme_constant_override("separation", 4)
+	plate.add_child(pl_vb)
 
-	card_popup_desc = _make_lbl("", 22, Color(0.98, 0.96, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 2, true)
+	card_popup_title = _make_lbl("🎴 کارت شانس", 26, Color(0.22, 0.12, 0.04), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	pl_vb.add_child(card_popup_title)
+
+	card_popup_desc = _make_lbl("", 21, Color(0.18, 0.14, 0.10), HORIZONTAL_ALIGNMENT_CENTER, 0, true)
 	card_popup_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	card_popup_desc.custom_minimum_size = Vector2(0, 0)
-	vb.add_child(card_popup_desc)
+	pl_vb.add_child(card_popup_desc)
 
 
 func _build_hint_banner() -> void:
@@ -1328,67 +1345,159 @@ func _on_3d_tile_clicked(tid: int) -> void:
 	var ts := _get_tile_state(tid)
 	var t_type := str(meta.get("type", ""))
 	var grp := str(meta.get("group", ""))
-	var grp_col: Color = MonopolyData.GROUP_COLORS.get(grp, Color(0.75, 0.62, 0.30))
+	var grp_col: Color = MonopolyData.GROUP_COLORS.get(grp, Color(0.58, 0.44, 0.18))
+
+	# Classic warm ivory parchment Title Deed card!
+	if is_instance_valid(_inspector_panel):
+		var deed_sb := StyleBoxFlat.new()
+		deed_sb.bg_color = Color(0.97, 0.93, 0.84, 0.99)
+		deed_sb.border_color = Color(0.84, 0.64, 0.24)
+		deed_sb.set_border_width_all(4)
+		deed_sb.border_width_bottom = 8
+		deed_sb.set_corner_radius_all(20)
+		_inspector_panel.add_theme_stylebox_override("panel", deed_sb)
+		_inspector_panel.custom_minimum_size = Vector2(540, 0)
+
+	var inner_rule := PanelContainer.new()
+	var ir_sb := StyleBoxFlat.new()
+	ir_sb.bg_color = Color(0.98, 0.95, 0.88, 1.0)
+	ir_sb.border_color = Color(0.18, 0.14, 0.10, 0.80)
+	ir_sb.set_border_width_all(2)
+	ir_sb.set_corner_radius_all(12)
+	ir_sb.content_margin_left = 14
+	ir_sb.content_margin_right = 14
+	ir_sb.content_margin_top = 14
+	ir_sb.content_margin_bottom = 14
+	inner_rule.add_theme_stylebox_override("panel", ir_sb)
+	inspector_card_vbox.add_child(inner_rule)
+
+	var dvb := VBoxContainer.new()
+	dvb.add_theme_constant_override("separation", 10)
+	inner_rule.add_child(dvb)
 
 	var banner := PanelContainer.new()
-	banner.add_theme_stylebox_override("panel", _make_glass_style(grp_col, Color(1.0, 0.92, 0.72, 0.90), 16, 2))
-	inspector_card_vbox.add_child(banner)
-	var bm := MarginContainer.new()
-	bm.add_theme_constant_override("margin_top", 12)
-	bm.add_theme_constant_override("margin_bottom", 12)
-	banner.add_child(bm)
-	bm.add_child(_make_lbl(str(meta.get("name", "")), 42, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 3))
+	var ban_sb := StyleBoxFlat.new()
+	ban_sb.bg_color = grp_col
+	ban_sb.border_color = Color(0.14, 0.10, 0.06)
+	ban_sb.set_border_width_all(2)
+	ban_sb.set_corner_radius_all(10)
+	ban_sb.content_margin_top = 8
+	ban_sb.content_margin_bottom = 10
+	banner.add_theme_stylebox_override("panel", ban_sb)
+	dvb.add_child(banner)
+
+	var ban_vb := VBoxContainer.new()
+	ban_vb.add_theme_constant_override("separation", 2)
+	banner.add_child(ban_vb)
+
+	var deed_tag: String = "سند مالکیت" if t_type in ["street", "railroad", "utility"] else "خانه ویژه صفحه"
+	ban_vb.add_child(_make_lbl(deed_tag, 20, Color(1.0, 0.96, 0.82, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 2))
+	ban_vb.add_child(_make_lbl(str(meta.get("name", "")), 38, Color.WHITE, HORIZONTAL_ALIGNMENT_CENTER, 3))
 
 	var owner_id := int(ts.get("owner", 0))
 	var owner_str: String = "آزاد (قابل خرید)" if owner_id == 0 else ("مالک: %s" % _get_player_name(owner_id))
 	if t_type in ["chance", "chest", "tax", "go", "jail", "parking", "goto_jail"]:
-		owner_str = "خانه ویژه صفحه"
+		owner_str = "رویداد ویژه صفحه"
 	if bool(ts.get("mortgaged", false)):
 		owner_str += " (🔒 در رهن)"
-	inspector_card_vbox.add_child(_make_lbl(owner_str, 30, Color(1.0, 0.88, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 3))
+	dvb.add_child(_make_lbl(owner_str, 26, Color(0.45, 0.24, 0.06), HORIZONTAL_ALIGNMENT_CENTER, 0))
+
+	if t_type in ["chance", "chest"]:
+		var cp_art := PanelContainer.new()
+		cp_art.custom_minimum_size = Vector2(210, 268)
+		cp_art.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		cp_art.clip_contents = true
+		var cpa_sb := StyleBoxFlat.new()
+		cpa_sb.border_color = Color(0.84, 0.64, 0.24)
+		cpa_sb.set_border_width_all(3)
+		cpa_sb.set_corner_radius_all(12)
+		cp_art.add_theme_stylebox_override("panel", cpa_sb)
+		var cp_tex_r := TextureRect.new()
+		var cp_p: String = "res://assets/images/cards/monopoly_chance.png" if t_type == "chance" else "res://assets/images/cards/monopoly_chest.png"
+		if ResourceLoader.exists(cp_p):
+			cp_tex_r.texture = load(cp_p) as Texture2D
+		cp_tex_r.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		cp_tex_r.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		cp_tex_r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		cp_art.add_child(cp_tex_r)
+		dvb.add_child(cp_art)
 
 	if t_type in ["street", "railroad", "utility"]:
 		var price := int(meta.get("price", 0))
-		inspector_card_vbox.add_child(_make_lbl("💰 قیمت خرید: $%s  |  🏦 ارزش رهن: $%s" % [MonopolyData.fa_num(price), MonopolyData.fa_num(price / 2)], 29, Color(0.92, 0.98, 0.92), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		var price_strip := PanelContainer.new()
+		var pr_sb := StyleBoxFlat.new()
+		pr_sb.bg_color = Color(0.90, 0.85, 0.72)
+		pr_sb.set_corner_radius_all(8)
+		pr_sb.content_margin_top = 6
+		pr_sb.content_margin_bottom = 6
+		price_strip.add_theme_stylebox_override("panel", pr_sb)
+		price_strip.add_child(_make_lbl("💰 قیمت: $%s   •   🏦 رهن: $%s" % [MonopolyData.fa_num(price), MonopolyData.fa_num(price / 2)], 26, Color(0.14, 0.12, 0.08), HORIZONTAL_ALIGNMENT_CENTER, 0))
+		dvb.add_child(price_strip)
 
 	if t_type == "street":
 		var rents: Array = meta.get("rents", [])
 		if rents.size() >= 6:
-			var lines: Array[String] = [
-				"اجاره پایه: $%s  (با ست کامل: $%s)" % [MonopolyData.fa_num(rents[0]), MonopolyData.fa_num(int(rents[0]) * 2)],
-				"با ۱ خانه: $%s  |  با ۲ خانه: $%s" % [MonopolyData.fa_num(rents[1]), MonopolyData.fa_num(rents[2])],
-				"با ۳ خانه: $%s  |  با ۴ خانه: $%s" % [MonopolyData.fa_num(rents[3]), MonopolyData.fa_num(rents[4])],
-				"🏨 با هتل: $%s  |  هزینه هر خانه: $%s" % [MonopolyData.fa_num(rents[5]), MonopolyData.fa_num(meta.get("house_cost", 0))],
+			var rows: Array = [
+				["اجاره پایه", "$%s" % MonopolyData.fa_num(rents[0])],
+				["با مجموعه کامل (۲×)", "$%s" % MonopolyData.fa_num(int(rents[0]) * 2)],
+				["با ۱ خانه 🏠", "$%s" % MonopolyData.fa_num(rents[1])],
+				["با ۲ خانه 🏠🏠", "$%s" % MonopolyData.fa_num(rents[2])],
+				["با ۳ خانه", "$%s" % MonopolyData.fa_num(rents[3])],
+				["با ۴ خانه", "$%s" % MonopolyData.fa_num(rents[4])],
+				["با هتل 🏨", "$%s" % MonopolyData.fa_num(rents[5])],
+				["هزینه ساخت هر خانه", "$%s" % MonopolyData.fa_num(meta.get("house_cost", 0))],
 			]
-			for ln in lines:
-				inspector_card_vbox.add_child(_make_lbl(ln, 28, Color(0.96, 0.94, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 2))
+			for ri in range(rows.size()):
+				var row_box := PanelContainer.new()
+				var r_sb := StyleBoxFlat.new()
+				r_sb.bg_color = Color(0.92, 0.88, 0.78, 0.90) if (ri % 2 == 0) else Color(0, 0, 0, 0)
+				r_sb.set_corner_radius_all(6)
+				r_sb.content_margin_left = 12
+				r_sb.content_margin_right = 12
+				r_sb.content_margin_top = 3
+				r_sb.content_margin_bottom = 3
+				row_box.add_theme_stylebox_override("panel", r_sb)
+				var rhb := HBoxContainer.new()
+				row_box.add_child(rhb)
+				var val_l := _make_lbl(str(rows[ri][1]), 25, Color(0.14, 0.34, 0.14) if ri == 6 else Color(0.16, 0.12, 0.08), HORIZONTAL_ALIGNMENT_LEFT, 0)
+				val_l.custom_minimum_size = Vector2(110, 0)
+				rhb.add_child(val_l)
+				var key_l := _make_lbl(str(rows[ri][0]), 25, Color(0.20, 0.16, 0.12), HORIZONTAL_ALIGNMENT_RIGHT, 0)
+				key_l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				rhb.add_child(key_l)
+				dvb.add_child(row_box)
 	elif t_type == "railroad":
-		inspector_card_vbox.add_child(_make_lbl("۱ ایستگاه: ۲۵$ | ۲ ایستگاه: ۵۰$ | ۳ ایستگاه: ۱۰۰$ | ۴ ایستگاه: ۲۰۰$", 28, Color(0.96, 0.94, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("۱ ایستگاه: ۲۵$  |  ۲ ایستگاه: ۵۰$\n۳ ایستگاه: ۱۰۰$  |  ۴ ایستگاه: ۲۰۰$", 27, Color(0.18, 0.14, 0.10), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif t_type == "utility":
-		inspector_card_vbox.add_child(_make_lbl("۱ شرکت: ۴× مجموع تاس | هر ۲ شرکت: ۱۰× مجموع تاس", 28, Color(0.96, 0.94, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("۱ شرکت: ۴× مجموع تاس\nهر ۲ شرکت: ۱۰× مجموع تاس", 27, Color(0.18, 0.14, 0.10), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif t_type == "tax":
-		inspector_card_vbox.add_child(_make_lbl("مبلغ مالیات: $%s پرداخت به بانک" % MonopolyData.fa_num(meta.get("tax_amount", 0)), 30, Color(1.0, 0.72, 0.72), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("مبلغ مالیات: $%s پرداخت به بانک" % MonopolyData.fa_num(meta.get("tax_amount", 0)), 28, Color(0.62, 0.12, 0.12), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif t_type == "chance":
-		inspector_card_vbox.add_child(_make_lbl("با فرود روی این خانه یک کارت «شانس» می‌کشید!", 28, Color(1.0, 0.86, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("با فرود روی این خانه یک کارت «شانس» می‌کشید!", 26, Color(0.22, 0.16, 0.08), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif t_type == "chest":
-		inspector_card_vbox.add_child(_make_lbl("با فرود روی این خانه یک کارت «صندوق شانس» دریافت می‌کنید!", 28, Color(0.62, 0.88, 1.0), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("با فرود روی این خانه یک کارت «صندوق شانس» دریافت می‌کنید!", 26, Color(0.10, 0.28, 0.34), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif tid == 0:
-		inspector_card_vbox.add_child(_make_lbl("هر بار عبور یا فرود روی خانه شروع ۲۰۰$ جایزه دریافت می‌کنید!", 29, Color(0.60, 0.98, 0.65), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("هر بار عبور یا فرود روی خانه شروع ۲۰۰$ جایزه دریافت می‌کنید!", 27, Color(0.12, 0.42, 0.18), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif tid == 8:
-		inspector_card_vbox.add_child(_make_lbl("ملاقات آزاد است؛ اگر زندانی شوید با تاس جفت، وثیقه ۵۰$ یا کارت آزادی خارج می‌شوید.", 28, Color(0.96, 0.94, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("ملاقات آزاد است؛ اگر زندانی شوید با تاس جفت، وثیقه ۵۰$ یا کارت آزادی خارج می‌شوید.", 26, Color(0.20, 0.16, 0.12), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif tid == 16:
-		inspector_card_vbox.add_child(_make_lbl("استراحتگاه امن؛ بدون پرداخت یا دریافت هزینه!", 28, Color(0.76, 0.98, 0.76), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("استراحتگاه امن؛ بدون پرداخت یا دریافت هزینه!", 26, Color(0.12, 0.42, 0.18), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 	elif tid == 24:
-		inspector_card_vbox.add_child(_make_lbl("مستقیماً به زندان منتقل می‌شوید و جایزه ۲۰۰$ عبور از شروع را نمی‌گیرید.", 28, Color(1.0, 0.72, 0.68), HORIZONTAL_ALIGNMENT_CENTER, 2))
+		dvb.add_child(_make_lbl("مستقیماً به زندان منتقل می‌شوید و جایزه ۲۰۰$ عبور از شروع را نمی‌گیرید.", 26, Color(0.62, 0.14, 0.12), HORIZONTAL_ALIGNMENT_CENTER, 0, true))
 
 	var btn_close := Button.new()
 	btn_close.text = "✕ بستن"
-	btn_close.custom_minimum_size = Vector2(0, 74)
-	_style_btn(btn_close, Color(0.24, 0.22, 0.26, 0.96), Color(0.85, 0.72, 0.36, 0.9), Color.WHITE, 30)
+	btn_close.custom_minimum_size = Vector2(0, 68)
+	_style_btn(btn_close, Color(0.22, 0.16, 0.10, 0.96), Color(0.85, 0.68, 0.28, 0.96), Color(1.0, 0.96, 0.86), 28)
 	btn_close.pressed.connect(func(): inspector_backdrop.visible = false)
 	inspector_card_vbox.add_child(btn_close)
 
 	inspector_backdrop.visible = true
+	if is_instance_valid(_inspector_panel):
+		_inspector_panel.pivot_offset = _inspector_panel.size * 0.5
+		_inspector_panel.scale = Vector2(0.08, 0.94)
+		var dtw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		dtw.tween_property(_inspector_panel, "scale", Vector2.ONE, 0.22)
 
 
 func _open_trade_builder_modal() -> void:
@@ -1636,10 +1745,10 @@ func _show_chance_chest_card(card: Dictionary, deck: String) -> void:
 		if ResourceLoader.exists(art_path):
 			art_node.texture = load(art_path) as Texture2D
 	card_popup_panel.visible = true
-	card_popup_panel.pivot_offset = card_popup_panel.size * 0.5
-	card_popup_panel.scale = Vector2(0.86, 0.86)
+	card_popup_panel.pivot_offset = card_popup_panel.custom_minimum_size * 0.5
+	card_popup_panel.scale = Vector2(0.05, 0.92)
 	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card_popup_panel, "scale", Vector2.ONE, 0.24)
+	tw.tween_property(card_popup_panel, "scale", Vector2.ONE, 0.28)
 	await get_tree().create_timer(3.2).timeout
 	if _card_popup_seq == my_seq and is_instance_valid(card_popup_panel):
 		card_popup_panel.visible = false

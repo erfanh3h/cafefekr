@@ -184,11 +184,12 @@ func _build_ui() -> void:
 	_card_style.bg_color = base_col
 	_card_style.set_corner_radius_all(maxi(12, int(roundf(15.0 * sc))))
 	_card_style.set_border_width_all(4)
+	_card_style.border_width_bottom = 7
 	_card_style.border_color = Color(0.98, 0.98, 0.98)
 	if not is_mobile:
-		_card_style.shadow_color = Color(0, 0, 0, 0.44)
-		_card_style.shadow_size = 6
-		_card_style.shadow_offset = Vector2(0, 3)
+		_card_style.shadow_color = Color(0, 0, 0, 0.48)
+		_card_style.shadow_size = 7
+		_card_style.shadow_offset = Vector2(0, 4)
 
 	_card_face.add_theme_stylebox_override("normal", _card_style)
 	_card_face.add_theme_stylebox_override("hover", _card_style)
@@ -196,6 +197,22 @@ func _build_ui() -> void:
 	_card_face.gui_input.connect(_on_card_face_gui_input)
 	_card_face.pressed.connect(_on_card_face_pressed)
 	add_child(_card_face)
+
+	# Crisp inner printed pinstripe border (authentic tabletop playing card!)
+	var pinstripe := Panel.new()
+	pinstripe.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	pinstripe.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	pinstripe.offset_left = 5
+	pinstripe.offset_right = -5
+	pinstripe.offset_top = 5
+	pinstripe.offset_bottom = -8
+	var ps_st := StyleBoxFlat.new()
+	ps_st.bg_color = Color(0, 0, 0, 0)
+	ps_st.border_color = Color(1, 1, 1, 0.34 if card_color != "yellow" else 0.48)
+	ps_st.set_border_width_all(1)
+	ps_st.set_corner_radius_all(maxi(8, int(roundf(11.0 * sc))))
+	pinstripe.add_theme_stylebox_override("panel", ps_st)
+	_card_face.add_child(pinstripe)
 
 	var margin: MarginContainer = MarginContainer.new()
 	margin.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -286,8 +303,13 @@ func _build_ui() -> void:
 		center_lbl.add_theme_font_override("font", FontHekayat)
 		var base_c_sz: float = 40.0 if card_value.length() <= 2 else 30.0
 		center_lbl.add_theme_font_size_override("font_size", maxi(24, int(roundf(base_c_sz * sc))))
-		var txt_col: Color = base_col.darkened(0.08) if card_color != "yellow" else Color(0.78, 0.54, 0.02)
+		var txt_col: Color = base_col.darkened(0.08) if card_color != "yellow" else Color(0.84, 0.56, 0.02)
 		center_lbl.add_theme_color_override("font_color", txt_col)
+		center_lbl.add_theme_color_override("font_shadow_color", Color(0, 0, 0, 0.32))
+		center_lbl.add_theme_constant_override("shadow_offset_x", 2)
+		center_lbl.add_theme_constant_override("shadow_offset_y", 2)
+		center_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.45))
+		center_lbl.add_theme_constant_override("outline_size", 2)
 		center_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		center_oval.add_child(center_lbl)
 
@@ -309,11 +331,17 @@ func _build_ui() -> void:
 
 	var bot_corner: Label = Label.new()
 	bot_corner.text = format_corner_symbol(card_value)
-	bot_corner.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	bot_corner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	bot_corner.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	bot_corner.custom_minimum_size = Vector2(maxi(18, int(roundf(22.0 * sc))), maxi(18, int(roundf(20.0 * sc))))
+	bot_corner.pivot_offset = bot_corner.custom_minimum_size * 0.5
+	bot_corner.rotation_degrees = 180.0
 	bot_corner.set_meta(&"_resp_raw", true)
 	bot_corner.add_theme_font_override("font", FontHekayat)
 	bot_corner.add_theme_font_size_override("font_size", maxi(15, int(roundf(17.0 * sc))))
 	bot_corner.add_theme_color_override("font_color", Color.WHITE if card_color != "yellow" else Color(0.14, 0.12, 0.05))
+	bot_corner.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.60) if card_color != "yellow" else Color(1, 1, 1, 0.35))
+	bot_corner.add_theme_constant_override("outline_size", 2)
 	bot_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	bot_row.add_child(bot_corner)
 
@@ -342,6 +370,7 @@ func _apply_visual_state(animate: bool) -> void:
 		target_rot = 0.0
 		target_z = 50
 		_card_style.set_border_width_all(5)
+		_card_style.border_width_bottom = 8
 		_card_style.border_color = Color(0.38, 0.98, 0.62) if is_playable else Color(1.0, 0.50, 0.50)
 		if not is_mobile:
 			_card_style.shadow_color = Color(0.30, 0.96, 0.58, 0.68) if is_playable else Color(0, 0, 0, 0.55)
@@ -366,6 +395,7 @@ func _apply_visual_state(animate: bool) -> void:
 			target_scale = Vector2(1.03, 1.03)
 			target_z = 8 if is_newly_drawn else 5
 			_card_style.set_border_width_all(5)
+			_card_style.border_width_bottom = 8
 			_card_style.border_color = Color(0.38, 0.98, 0.64) if is_newly_drawn else Color(1.0, 0.92, 0.36)
 			if not is_mobile:
 				_card_style.shadow_color = Color(0.30, 0.96, 0.58, 0.62) if is_newly_drawn else Color(1.0, 0.88, 0.25, 0.55)
@@ -377,12 +407,14 @@ func _apply_visual_state(animate: bool) -> void:
 			target_scale = Vector2(0.94, 0.94)
 			target_modulate = Color(0.68, 0.72, 0.78, 0.95) if is_newly_drawn else Color(0.58, 0.60, 0.66, 0.90)
 			_card_style.set_border_width_all(4 if is_newly_drawn else 3)
+			_card_style.border_width_bottom = 7 if is_newly_drawn else 6
 			_card_style.border_color = Color(0.50, 0.86, 1.0, 0.88) if is_newly_drawn else Color(0.84, 0.84, 0.88, 0.58)
 			_card_style.shadow_size = 0 if is_mobile else (5 if is_newly_drawn else 3)
 		else:
 			target_y = 28.0 + fan_arc_y
 			target_modulate = Color.WHITE if is_newly_drawn else Color(0.92, 0.94, 0.96, 0.96)
 			_card_style.set_border_width_all(5 if is_newly_drawn else 4)
+			_card_style.border_width_bottom = 8 if is_newly_drawn else 7
 			_card_style.border_color = Color(0.45, 0.92, 1.0, 0.95) if is_newly_drawn else Color(0.96, 0.96, 0.96, 0.90)
 			_card_style.shadow_size = 0 if is_mobile else (7 if is_newly_drawn else 5)
 

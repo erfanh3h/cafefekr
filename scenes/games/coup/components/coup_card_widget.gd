@@ -125,9 +125,10 @@ func _build_ui(card_size: Vector2) -> void:
 
 	var is_mobile: bool = GameManager.is_mobile or OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	_card_style = StyleBoxFlat.new()
-	_card_style.bg_color = base_col
+	_card_style.bg_color = base_col.darkened(0.18)
 	_card_style.set_corner_radius_all(15 if is_compact_horizontal else 18)
 	_card_style.set_border_width_all(3 if (is_selected or is_selectable) else 2)
+	_card_style.border_width_bottom = 6 if not is_compact_horizontal else 5
 	if is_selected:
 		_card_style.border_color = Color(0.32, 0.98, 0.58)
 		if not is_mobile:
@@ -144,16 +145,16 @@ func _build_ui(card_size: Vector2) -> void:
 			_card_style.shadow_color = Color(0, 0, 0, 0.40)
 			_card_style.shadow_size = 4
 	else:
-		_card_style.border_color = accent_col
+		_card_style.border_color = Color(0.95, 0.78, 0.34, 0.94)
 		if not is_mobile:
-			_card_style.shadow_color = Color(0, 0, 0, 0.45)
-			_card_style.shadow_size = 6
+			_card_style.shadow_color = Color(0, 0, 0, 0.48)
+			_card_style.shadow_size = 7
 	if not is_mobile:
-		_card_style.shadow_offset = Vector2(0, 2)
+		_card_style.shadow_offset = Vector2(0, 3)
 
 	var hover_style: StyleBoxFlat = _card_style.duplicate()
 	if is_selectable:
-		hover_style.bg_color = base_col.lightened(0.14)
+		hover_style.bg_color = base_col.lightened(0.06)
 	_btn.add_theme_stylebox_override("normal", _card_style)
 	_btn.add_theme_stylebox_override("hover", hover_style)
 	_btn.add_theme_stylebox_override("pressed", _card_style)
@@ -162,6 +163,22 @@ func _build_ui(card_size: Vector2) -> void:
 			card_clicked.emit(card_index, card_data, self)
 	)
 	add_child(_btn)
+
+	# Ornate inner gold-foil hairline frame (gives real collector card layered border!)
+	var inner_frame := Panel.new()
+	inner_frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	inner_frame.offset_left = 4
+	inner_frame.offset_right = -4
+	inner_frame.offset_top = 4
+	inner_frame.offset_bottom = -7 if not is_compact_horizontal else -6
+	inner_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var if_st := StyleBoxFlat.new()
+	if_st.bg_color = Color(0, 0, 0, 0)
+	if_st.border_color = Color(1.0, 0.86, 0.46, 0.42 if not is_revealed else 0.22)
+	if_st.set_border_width_all(1)
+	if_st.set_corner_radius_all(11 if is_compact_horizontal else 14)
+	inner_frame.add_theme_stylebox_override("panel", if_st)
+	_btn.add_child(inner_frame)
 
 	if is_compact_horizontal:
 		_build_compact_horizontal_body(meta, base_col, accent_col)
@@ -297,6 +314,10 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 	vbox.add_child(art_box)
 
 	if role_tex != null:
+		var art_layers := Control.new()
+		art_layers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_box.add_child(art_layers)
 		var art_rect := TextureRect.new()
 		art_rect.texture = role_tex
 		art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -304,7 +325,14 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 		art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		art_rect.modulate = Color(0.42, 0.24, 0.24, 0.72) if is_revealed else Color.WHITE
 		art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		art_box.add_child(art_rect)
+		art_layers.add_child(art_rect)
+		if not is_revealed:
+			var sheen := ColorRect.new()
+			sheen.color = Color(1.0, 0.96, 0.84, 0.09)
+			sheen.set_anchors_preset(Control.PRESET_TOP_WIDE)
+			sheen.offset_bottom = 26
+			sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			art_layers.add_child(sheen)
 		if is_revealed:
 			var burn_lbl := Label.new()
 			burn_lbl.text = "✖"
@@ -314,7 +342,7 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 			burn_lbl.add_theme_font_size_override("font_size", 42)
 			burn_lbl.add_theme_color_override("font_color", Color(1.0, 0.28, 0.28, 0.92))
 			burn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			art_box.add_child(burn_lbl)
+			art_layers.add_child(burn_lbl)
 	else:
 		var icon_lbl: Label = Label.new()
 		icon_lbl.text = "💀" if is_revealed else String(meta["icon"])
@@ -324,17 +352,32 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 		icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art_box.add_child(icon_lbl)
 
-	# Persian Role Name
+	# Velvet Nameplate Ribbon (collector playing card style!)
+	var name_ribbon := PanelContainer.new()
+	name_ribbon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	name_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var nr_st := StyleBoxFlat.new()
+	nr_st.bg_color = base_col.darkened(0.42) if not is_revealed else Color(0.24, 0.09, 0.09, 0.95)
+	nr_st.border_color = Color(0.96, 0.78, 0.34, 0.88) if not is_revealed else accent_col
+	nr_st.set_border_width_all(1)
+	nr_st.set_corner_radius_all(8)
+	nr_st.content_margin_left = 4
+	nr_st.content_margin_right = 4
+	nr_st.content_margin_top = 1
+	nr_st.content_margin_bottom = 1
+	name_ribbon.add_theme_stylebox_override("panel", nr_st)
+	vbox.add_child(name_ribbon)
+
 	var name_lbl: Label = Label.new()
 	name_lbl.text = String(meta["name_fa"])
 	name_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_lbl.add_theme_font_override("font", FontHekayat)
-	name_lbl.add_theme_font_size_override("font_size", 26 if is_large else (23 if is_medium else 20))
-	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88) if not is_revealed else Color(0.86, 0.70, 0.70))
-	name_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.88))
-	name_lbl.add_theme_constant_override("outline_size", 3)
+	name_lbl.add_theme_font_size_override("font_size", 24 if is_large else (21 if is_medium else 19))
+	name_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84) if not is_revealed else Color(0.86, 0.70, 0.70))
+	name_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.90))
+	name_lbl.add_theme_constant_override("outline_size", 2)
 	name_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	vbox.add_child(name_lbl)
+	name_ribbon.add_child(name_lbl)
 
 	# Dark recessed ability box for crisp contrast
 	var ability_box: PanelContainer = PanelContainer.new()
