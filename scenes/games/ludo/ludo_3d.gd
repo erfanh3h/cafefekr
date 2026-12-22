@@ -834,6 +834,10 @@ var _cached_ludo_die_meshes: Dictionary = {}
 
 func _create_yatzy_die_model(sz: float) -> Node3D:
 	var root = Node3D.new()
+	var blender_die: MeshInstance3D = Mobile3DAssets.create_die(sz)
+	if blender_die != null:
+		root.add_child(blender_die)
+		return root
 	var k: int = int(round(sz * 10000.0))
 	if not _cached_ludo_die_meshes.has(k):
 		var temp = _create_yatzy_die_model_raw(sz)
@@ -935,16 +939,21 @@ func _get_die_target_rotation(val: int) -> Vector3:
 		_: return Vector3.ZERO
 
 func _create_royal_pawn_node(g_id: int, stack_count: int = 1) -> Node3D:
-	if not _cached_ludo_pawn_meshes.has(g_id):
-		var temp := _create_royal_pawn_node_raw(g_id)
-		_cached_ludo_pawn_meshes[g_id] = BaseGameBoard.bake_node_tree_to_mesh(temp, true)
-		temp.free()
-
 	var pawn = Node3D.new()
-	var mi = MeshInstance3D.new()
-	mi.mesh = _cached_ludo_pawn_meshes[g_id]
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	pawn.add_child(mi)
+	var mat: StandardMaterial3D = _mat_faction_pawn.get(g_id, _mat_faction_pawn[1])
+	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_royal_pawn(0.64 * S, mat, _mat_brass_gold)
+	if blender_pawn != null:
+		BaseGameBoard.add_baked_contact_shadow(pawn, 0.44 * S, 0.0004)
+		pawn.add_child(blender_pawn)
+	else:
+		if not _cached_ludo_pawn_meshes.has(g_id):
+			var temp := _create_royal_pawn_node_raw(g_id)
+			_cached_ludo_pawn_meshes[g_id] = BaseGameBoard.bake_node_tree_to_mesh(temp, true)
+			temp.free()
+		var mi = MeshInstance3D.new()
+		mi.mesh = _cached_ludo_pawn_meshes[g_id]
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		pawn.add_child(mi)
 
 	# Stack Count Badge (if > 1 pawn stacked on same spot)
 	if stack_count > 1:

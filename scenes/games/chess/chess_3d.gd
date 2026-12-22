@@ -91,19 +91,25 @@ func _load_3d_meshes() -> void:
 	piece_meshes["king"] = load("res://assets/models/chess/king.obj")
 
 func _setup_materials() -> void:
+	var maple_tex := Mobile3DAssets.get_texture("maple_square_256.png")
+	var walnut_tex := Mobile3DAssets.get_texture("walnut_square_256.png")
+	var frame_tex := Mobile3DAssets.get_texture("walnut_frame_512.png")
+
 	# Light Square: Luxurious Antique Maple / Sycamore Ivory Wood (Satin Hand-Rubbed Oil)
 	mat_cell_light = StandardMaterial3D.new()
-	mat_cell_light.albedo_color = Color(0.91, 0.86, 0.78)
+	mat_cell_light.albedo_color = Color.WHITE if maple_tex != null else Color(0.91, 0.86, 0.78)
+	mat_cell_light.albedo_texture = maple_tex
 	mat_cell_light.metallic = 0.0
-	mat_cell_light.roughness = 0.62
-	mat_cell_light.clearcoat_enabled = false # Soft diffuse satin finish: completely eliminates heavy light glare
+	mat_cell_light.roughness = 0.58
+	mat_cell_light.clearcoat_enabled = false
 
 	# Dark Square: Rich Roasted Espresso Walnut / Rosewood (Satin Hand-Rubbed Oil)
 	mat_cell_dark = StandardMaterial3D.new()
-	mat_cell_dark.albedo_color = Color(0.24, 0.14, 0.09)
+	mat_cell_dark.albedo_color = Color.WHITE if walnut_tex != null else Color(0.24, 0.14, 0.09)
+	mat_cell_dark.albedo_texture = walnut_tex
 	mat_cell_dark.metallic = 0.0
-	mat_cell_dark.roughness = 0.60
-	mat_cell_dark.clearcoat_enabled = false # Soft diffuse satin finish: completely eliminates heavy light glare
+	mat_cell_dark.roughness = 0.56
+	mat_cell_dark.clearcoat_enabled = false
 
 	# Gentle golden radiance on hover
 	mat_cell_hover = StandardMaterial3D.new()
@@ -163,7 +169,8 @@ func _setup_materials() -> void:
 
 	# Side Graveyard Trays (Hardwood & Plush Velvet Lining)
 	mat_tray_wood = StandardMaterial3D.new()
-	mat_tray_wood.albedo_color = Color(0.22, 0.13, 0.08)
+	mat_tray_wood.albedo_color = Color.WHITE if frame_tex != null else Color(0.22, 0.13, 0.08)
+	mat_tray_wood.albedo_texture = frame_tex
 	mat_tray_wood.metallic = 0.02
 	mat_tray_wood.roughness = 0.45
 	mat_tray_wood.clearcoat_enabled = false

@@ -572,6 +572,11 @@ func _build_center_dice_sanctuary() -> void:
 var _cached_monopoly_die_mesh: ArrayMesh = null
 
 func _create_yatzy_die_model(sz: float) -> Node3D:
+	var root = Node3D.new()
+	var blender_die: MeshInstance3D = Mobile3DAssets.create_die(sz)
+	if blender_die != null:
+		root.add_child(blender_die)
+		return root
 	if _cached_monopoly_die_mesh == null:
 		var temp_die = Node3D.new()
 		var chamfer_core = MeshInstance3D.new()
@@ -597,7 +602,6 @@ func _create_yatzy_die_model(sz: float) -> Node3D:
 		_cached_monopoly_die_mesh = BaseGameBoard.bake_node_tree_to_mesh(temp_die, true)
 		temp_die.free()
 
-	var root = Node3D.new()
 	var die_mi = MeshInstance3D.new()
 	die_mi.mesh = _cached_monopoly_die_mesh
 	root.add_child(die_mi)
@@ -674,6 +678,11 @@ func _create_royal_pawn(gamer_id: int) -> Node3D:
 	var root = Node3D.new()
 	root.name = "Pawn_P%d" % gamer_id
 	var p_mat: StandardMaterial3D = _mat_faction_pawn.get(gamer_id, _mat_brass_gold)
+
+	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_royal_pawn(0.074, p_mat, _mat_brass_gold)
+	if blender_pawn != null:
+		root.add_child(blender_pawn)
+		return root
 
 	var rim = MeshInstance3D.new()
 	var rm = CylinderMesh.new()
@@ -856,7 +865,11 @@ func _rebuild_tile_houses(tid: int, houses: int) -> void:
 	if houses <= 0:
 		return
 	if houses >= 5:
-		# Grand Crimson Hotel with Gold Trim
+		# Grand Crimson Hotel (1-draw-call Blender mobile model)
+		var b_hotel: MeshInstance3D = Mobile3DAssets.create_monopoly_hotel(0.048)
+		if b_hotel != null:
+			h_root.add_child(b_hotel)
+			return
 		var hotel = MeshInstance3D.new()
 		var hm = BoxMesh.new()
 		hm.size = Vector3(0.044, 0.032, 0.024)
@@ -875,6 +888,11 @@ func _rebuild_tile_houses(tid: int, houses: int) -> void:
 		var start_x: float = -float(houses - 1) * 0.0115
 		for i in range(houses):
 			var hx: float = start_x + float(i) * 0.023
+			var b_house: MeshInstance3D = Mobile3DAssets.create_monopoly_house(0.021)
+			if b_house != null:
+				b_house.position = Vector3(hx, 0.0, 0.0)
+				h_root.add_child(b_house)
+				continue
 			var house = MeshInstance3D.new()
 			var bm = BoxMesh.new()
 			bm.size = Vector3(0.018, 0.020, 0.018)

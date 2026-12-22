@@ -730,6 +730,19 @@ func _create_warship_3d_model(ship_len: int, is_enemy_sunk: bool = false, is_gho
 	var hull_width: float = CELL_PITCH * 0.66
 	var hull_height: float = 0.030
 
+	var b_override: Material = null
+	if is_enemy_sunk:
+		b_override = _mat_ship_sunk_hull
+	elif is_ghost:
+		b_override = _mat_ghost_valid
+	var blender_ship: MeshInstance3D = Mobile3DAssets.create_warship(ship_len, total_len, b_override)
+	if blender_ship != null:
+		blender_ship.name = "BlenderWarship"
+		ship_root.add_child(blender_ship)
+		if is_enemy_sunk:
+			_add_destroyed_ship_damage_and_smoke(ship_root, ship_len, total_len, hull_width, hull_height)
+		return ship_root
+
 	var cache_key: String = "%d_%d_%d" % [ship_len, int(is_enemy_sunk), int(is_ghost)]
 	if not _cached_warship_meshes.has(cache_key):
 		var temp_ship = Node3D.new()
@@ -2296,29 +2309,33 @@ func _spawn_cannon_muzzle_blast_vfx(target_board: Node3D, muzzle_pos: Vector3, f
 func _create_artillery_shell_3d() -> Node3D:
 	var shell_root = Node3D.new()
 
-	# Sleek Brass/Steel Artillery Casing aligned along -Z (for look_at)
-	var body = MeshInstance3D.new()
-	var bm = CylinderMesh.new()
-	bm.top_radius = 0.008
-	bm.bottom_radius = 0.012
-	bm.height = 0.038
-	body.mesh = bm
-	body.rotation.x = PI * 0.5
-	body.position = Vector3(0, 0, 0.008)
-	body.material_override = _mat_brass
-	shell_root.add_child(body)
+	var blender_shell: MeshInstance3D = Mobile3DAssets.create_artillery_shell(0.064)
+	if blender_shell != null:
+		shell_root.add_child(blender_shell)
+	else:
+		# Sleek Brass/Steel Artillery Casing aligned along -Z (for look_at)
+		var body = MeshInstance3D.new()
+		var bm = CylinderMesh.new()
+		bm.top_radius = 0.008
+		bm.bottom_radius = 0.012
+		bm.height = 0.038
+		body.mesh = bm
+		body.rotation.x = PI * 0.5
+		body.position = Vector3(0, 0, 0.008)
+		body.material_override = _mat_brass
+		shell_root.add_child(body)
 
-	# Tapered Armor-Piercing Ballistic Nose Cone pointing toward -Z
-	var nose = MeshInstance3D.new()
-	var nm = CylinderMesh.new()
-	nm.top_radius = 0.001
-	nm.bottom_radius = 0.008
-	nm.height = 0.024
-	nose.mesh = nm
-	nose.rotation.x = PI * 0.5
-	nose.position = Vector3(0, 0, -0.022)
-	nose.material_override = _mat_ship_sunk_fire
-	shell_root.add_child(nose)
+		# Tapered Armor-Piercing Ballistic Nose Cone pointing toward -Z
+		var nose = MeshInstance3D.new()
+		var nm = CylinderMesh.new()
+		nm.top_radius = 0.001
+		nm.bottom_radius = 0.008
+		nm.height = 0.024
+		nose.mesh = nm
+		nose.rotation.x = PI * 0.5
+		nose.position = Vector3(0, 0, -0.022)
+		nose.material_override = _mat_ship_sunk_fire
+		shell_root.add_child(nose)
 
 	# Glowing Tracer Tail Plume at +Z
 	var tracer = MeshInstance3D.new()

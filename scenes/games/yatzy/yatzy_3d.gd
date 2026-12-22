@@ -1098,41 +1098,44 @@ func _build_single_3d_die(die_idx: int, slot_pos: Vector3) -> Dictionary:
 	die_pivot.position = Vector3(0, 0.050, 0)
 	slot_root.add_child(die_pivot)
 
-	# Smooth Chamfered Inner Core
-	var chamfer_core = MeshInstance3D.new()
-	var core_box = BoxMesh.new()
-	core_box.size = Vector3(DIE_SIZE * 0.94, DIE_SIZE * 0.94, DIE_SIZE * 0.94)
-	core_box.material = mat_die_chamfer
-	chamfer_core.mesh = core_box
-	chamfer_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	die_pivot.add_child(chamfer_core)
-
-	# 3 Overlapping Beveled Face Slabs (X, Y, Z) forming a rounded-edge casino die
+	var blender_die: MeshInstance3D = Mobile3DAssets.create_die(DIE_SIZE, mat_die_ivory)
+	var chamfer_core: MeshInstance3D = null
 	var face_meshes: Array[MeshInstance3D] = []
-	for slab_size in [
-		Vector3(DIE_SIZE, DIE_SIZE * 0.86, DIE_SIZE * 0.86),
-		Vector3(DIE_SIZE * 0.86, DIE_SIZE, DIE_SIZE * 0.86),
-		Vector3(DIE_SIZE * 0.86, DIE_SIZE * 0.86, DIE_SIZE),
-	]:
-		var slab_inst = MeshInstance3D.new()
-		var slab_box = BoxMesh.new()
-		slab_box.size = slab_size
-		slab_box.material = mat_die_ivory
-		slab_inst.mesh = slab_box
-		slab_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		die_pivot.add_child(slab_inst)
-		face_meshes.append(slab_inst)
+	if blender_die != null:
+		die_pivot.add_child(blender_die)
+	else:
+		# Fallback procedural die
+		chamfer_core = MeshInstance3D.new()
+		var core_box = BoxMesh.new()
+		core_box.size = Vector3(DIE_SIZE * 0.94, DIE_SIZE * 0.94, DIE_SIZE * 0.94)
+		core_box.material = mat_die_chamfer
+		chamfer_core.mesh = core_box
+		chamfer_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		die_pivot.add_child(chamfer_core)
 
-	# Precision-Spaced Flush Enamel Pips on all 6 faces (21 pips baked into 1 shared mesh per die!)
-	if _cached_yatzy_pips_mesh == null:
-		var temp_pips = Node3D.new()
-		_add_3d_die_pips(temp_pips, DIE_SIZE * 0.5)
-		_cached_yatzy_pips_mesh = BaseGameBoard.bake_node_tree_to_mesh(temp_pips, true)
-		temp_pips.free()
-	var pips_mi = MeshInstance3D.new()
-	pips_mi.mesh = _cached_yatzy_pips_mesh
-	pips_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	die_pivot.add_child(pips_mi)
+		for slab_size in [
+			Vector3(DIE_SIZE, DIE_SIZE * 0.86, DIE_SIZE * 0.86),
+			Vector3(DIE_SIZE * 0.86, DIE_SIZE, DIE_SIZE * 0.86),
+			Vector3(DIE_SIZE * 0.86, DIE_SIZE * 0.86, DIE_SIZE),
+		]:
+			var slab_inst = MeshInstance3D.new()
+			var slab_box = BoxMesh.new()
+			slab_box.size = slab_size
+			slab_box.material = mat_die_ivory
+			slab_inst.mesh = slab_box
+			slab_inst.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			die_pivot.add_child(slab_inst)
+			face_meshes.append(slab_inst)
+
+		if _cached_yatzy_pips_mesh == null:
+			var temp_pips = Node3D.new()
+			_add_3d_die_pips(temp_pips, DIE_SIZE * 0.5)
+			_cached_yatzy_pips_mesh = BaseGameBoard.bake_node_tree_to_mesh(temp_pips, true)
+			temp_pips.free()
+		var pips_mi = MeshInstance3D.new()
+		pips_mi.mesh = _cached_yatzy_pips_mesh
+		pips_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		die_pivot.add_child(pips_mi)
 
 	# 4. Framed 3D Brass & Obsidian Numeral Plaque in front of each die well
 	var badge_rim = MeshInstance3D.new()
@@ -1171,6 +1174,7 @@ func _build_single_3d_die(die_idx: int, slot_pos: Vector3) -> Dictionary:
 	return {
 		"slot": slot_root,
 		"pivot": die_pivot,
+		"blender_die": blender_die,
 		"chamfer": chamfer_core,
 		"slabs": face_meshes,
 		"lock_ring": lock_ring,
@@ -1428,9 +1432,14 @@ func _refresh_visuals() -> void:
 		var val = current_dices[d_idx] if d_idx < current_dices.size() else 1
 		var is_held = d_idx in held_dice_indices
 		d_ui["lock_ring"].visible = is_held
-		(d_ui["chamfer"] as MeshInstance3D).material_override = mat_die_held_chamfer if is_held else mat_die_chamfer
-		for slab in d_ui["slabs"]:
-			(slab as MeshInstance3D).material_override = mat_die_held_ivory if is_held else mat_die_ivory
+		var b_die: MeshInstance3D = d_ui.get("blender_die", null)
+		if is_instance_valid(b_die):
+			Mobile3DAssets.set_die_body_material(b_die, mat_die_held_ivory if is_held else mat_die_ivory)
+		else:
+			if is_instance_valid(d_ui["chamfer"]):
+				(d_ui["chamfer"] as MeshInstance3D).material_override = mat_die_held_chamfer if is_held else mat_die_chamfer
+			for slab in d_ui["slabs"]:
+				(slab as MeshInstance3D).material_override = mat_die_held_ivory if is_held else mat_die_ivory
 
 		if d_ui.has("badge_cap"):
 			(d_ui["badge_cap"] as MeshInstance3D).material_override = mat_die_badge_held if is_held else mat_die_badge_idle

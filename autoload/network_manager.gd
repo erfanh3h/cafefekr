@@ -139,7 +139,7 @@ func _load_server_host() -> String:
 		if config.has_section_key("network", "host"):
 			return str(config.get_value("network", "host"))
 	_use_ssl = false
-	return "85.133.205.107"
+	return "127.0.0.1" # prod: 85.133.205.107
 
 func refresh_server_host() -> void:
 	_cached_server_host = _load_server_host()

@@ -1191,35 +1191,40 @@ func _build_single_3d_die(die_idx: int, slot_pos: Vector3) -> Dictionary:
 	die_pivot.position = Vector3(0, 0.052, 0)
 	slot_root.add_child(die_pivot)
 
-	var chamfer_core = MeshInstance3D.new()
-	var core_box = BoxMesh.new()
-	core_box.size = Vector3(DIE_SIZE * 0.94, DIE_SIZE * 0.94, DIE_SIZE * 0.94)
-	core_box.material = mat_die_chamfer
-	chamfer_core.mesh = core_box
-	die_pivot.add_child(chamfer_core)
-
+	var blender_die: MeshInstance3D = Mobile3DAssets.create_die(DIE_SIZE, mat_die_ivory)
+	var chamfer_core: MeshInstance3D = null
 	var face_meshes: Array[MeshInstance3D] = []
-	for slab_size in [
-		Vector3(DIE_SIZE, DIE_SIZE * 0.86, DIE_SIZE * 0.86),
-		Vector3(DIE_SIZE * 0.86, DIE_SIZE, DIE_SIZE * 0.86),
-		Vector3(DIE_SIZE * 0.86, DIE_SIZE * 0.86, DIE_SIZE),
-	]:
-		var slab_inst = MeshInstance3D.new()
-		var slab_box = BoxMesh.new()
-		slab_box.size = slab_size
-		slab_box.material = mat_die_ivory
-		slab_inst.mesh = slab_box
-		die_pivot.add_child(slab_inst)
-		face_meshes.append(slab_inst)
+	if blender_die != null:
+		die_pivot.add_child(blender_die)
+	else:
+		chamfer_core = MeshInstance3D.new()
+		var core_box = BoxMesh.new()
+		core_box.size = Vector3(DIE_SIZE * 0.94, DIE_SIZE * 0.94, DIE_SIZE * 0.94)
+		core_box.material = mat_die_chamfer
+		chamfer_core.mesh = core_box
+		die_pivot.add_child(chamfer_core)
 
-	if _cached_bg_pips_mesh == null:
-		var temp_pips = Node3D.new()
-		_add_3d_die_pips(temp_pips, DIE_SIZE * 0.5)
-		_cached_bg_pips_mesh = BaseGameBoard.bake_node_tree_to_mesh(temp_pips, true)
-		temp_pips.free()
-	var pips_mi = MeshInstance3D.new()
-	pips_mi.mesh = _cached_bg_pips_mesh
-	die_pivot.add_child(pips_mi)
+		for slab_size in [
+			Vector3(DIE_SIZE, DIE_SIZE * 0.86, DIE_SIZE * 0.86),
+			Vector3(DIE_SIZE * 0.86, DIE_SIZE, DIE_SIZE * 0.86),
+			Vector3(DIE_SIZE * 0.86, DIE_SIZE * 0.86, DIE_SIZE),
+		]:
+			var slab_inst = MeshInstance3D.new()
+			var slab_box = BoxMesh.new()
+			slab_box.size = slab_size
+			slab_box.material = mat_die_ivory
+			slab_inst.mesh = slab_box
+			die_pivot.add_child(slab_inst)
+			face_meshes.append(slab_inst)
+
+		if _cached_bg_pips_mesh == null:
+			var temp_pips = Node3D.new()
+			_add_3d_die_pips(temp_pips, DIE_SIZE * 0.5)
+			_cached_bg_pips_mesh = BaseGameBoard.bake_node_tree_to_mesh(temp_pips, true)
+			temp_pips.free()
+		var pips_mi = MeshInstance3D.new()
+		pips_mi.mesh = _cached_bg_pips_mesh
+		die_pivot.add_child(pips_mi)
 
 	# 4. Larger Framed 3D Brass & Obsidian Numeral Plaque below each die well
 	var badge_rim = MeshInstance3D.new()
@@ -1258,6 +1263,7 @@ func _build_single_3d_die(die_idx: int, slot_pos: Vector3) -> Dictionary:
 	return {
 		"slot": slot_root,
 		"pivot": die_pivot,
+		"blender_die": blender_die,
 		"chamfer": chamfer_core,
 		"slabs": face_meshes,
 		"lock_ring": lock_ring,
@@ -1330,6 +1336,14 @@ var _cached_bg_checker_meshes: Dictionary = {}
 
 func _build_3d_checker_piece(gamer_id: int) -> Node3D:
 	var root = Node3D.new()
+	var is_p1: bool = (gamer_id == 1)
+	var body_mat = mat_piece_p1 if is_p1 else mat_piece_p2
+	var trim_mat = mat_gold_trim if is_p1 else mat_platinum_trim
+	var blender_disc: MeshInstance3D = Mobile3DAssets.create_checker_disc(PIECE_RADIUS, PIECE_HEIGHT, body_mat, trim_mat)
+	if blender_disc != null:
+		BaseGameBoard.add_baked_contact_shadow(root, PIECE_RADIUS * 2.35, 0.0004)
+		root.add_child(blender_disc)
+		return root
 	if not _cached_bg_checker_meshes.has(gamer_id):
 		var temp = _build_3d_checker_piece_raw(gamer_id)
 		_cached_bg_checker_meshes[gamer_id] = BaseGameBoard.bake_node_tree_to_mesh(temp, true)
@@ -1797,8 +1811,12 @@ func _refresh_ui_and_highlights() -> void:
 				d_ui["badge_cap"].material_override = mat_die_badge_idle
 				d_ui["label"].text = "🎲 " + _fa_digits(prev_val)
 				d_ui["label"].modulate = Color(0.78, 0.76, 0.70)
-				for slab in d_ui["slabs"]:
-					slab.material_override = mat_die_preview
+				var b_die_prev: MeshInstance3D = d_ui.get("blender_die", null)
+				if is_instance_valid(b_die_prev):
+					Mobile3DAssets.set_die_body_material(b_die_prev, mat_die_preview)
+				else:
+					for slab in d_ui["slabs"]:
+						slab.material_override = mat_die_preview
 				if not _is_rolling_dice:
 					d_ui["pivot"].rotation = _get_die_target_rotation(prev_val)
 			else:
@@ -1811,8 +1829,12 @@ func _refresh_ui_and_highlights() -> void:
 				d_ui["label"].text = ("✓ تاس " + _fa_digits(d_val)) if is_sel else ("تاس " + _fa_digits(d_val))
 				d_ui["label"].modulate = Color(1.0, 0.98, 0.85) if is_playable else Color(0.55, 0.55, 0.55)
 
-				for slab in d_ui["slabs"]:
-					slab.material_override = mat_die_selected if is_sel else mat_die_ivory
+				var b_die_sel: MeshInstance3D = d_ui.get("blender_die", null)
+				if is_instance_valid(b_die_sel):
+					Mobile3DAssets.set_die_body_material(b_die_sel, mat_die_selected if is_sel else mat_die_ivory)
+				else:
+					for slab in d_ui["slabs"]:
+						slab.material_override = mat_die_selected if is_sel else mat_die_ivory
 
 				if not _is_rolling_dice:
 					d_ui["pivot"].rotation = _get_die_target_rotation(d_val)

@@ -92,21 +92,25 @@ func _ready() -> void:
 	super._ready()
 
 func _setup_materials() -> void:
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
+	var maple_tex := Mobile3DAssets.get_texture("maple_square_256.png")
+	var walnut_tex := Mobile3DAssets.get_texture("walnut_square_256.png")
+	var frame_tex := Mobile3DAssets.get_texture("walnut_frame_512.png")
+	var wood_tex := frame_tex if frame_tex != null else BaseGameBoard.get_shared_wood_texture()
 	var felt_tex := BaseGameBoard.get_shared_felt_texture()
 
 	# Light Square: Luxurious Antique Maple / Sycamore Ivory Wood (Satin Hand-Rubbed Oil)
 	mat_cell_light = StandardMaterial3D.new()
-	mat_cell_light.albedo_color = Color(0.91, 0.86, 0.78)
+	mat_cell_light.albedo_color = Color.WHITE if maple_tex != null else Color(0.91, 0.86, 0.78)
+	mat_cell_light.albedo_texture = maple_tex
 	mat_cell_light.metallic = 0.0
-	mat_cell_light.roughness = 0.56
+	mat_cell_light.roughness = 0.54
 	mat_cell_light.clearcoat_enabled = false
 
 	# Dark Square: Rich Roasted Espresso Walnut / Rosewood (Playable Checkers Squares)
 	mat_cell_dark = StandardMaterial3D.new()
-	mat_cell_dark.albedo_color = Color(0.56, 0.36, 0.24) if wood_tex != null else Color(0.24, 0.14, 0.09)
-	mat_cell_dark.albedo_texture = wood_tex
-	mat_cell_dark.uv1_scale = Vector3(2.0, 2.0, 2.0)
+	mat_cell_dark.albedo_color = Color.WHITE if walnut_tex != null else (Color(0.56, 0.36, 0.24) if wood_tex != null else Color(0.24, 0.14, 0.09))
+	mat_cell_dark.albedo_texture = walnut_tex if walnut_tex != null else wood_tex
+	mat_cell_dark.uv1_scale = Vector3.ONE if walnut_tex != null else Vector3(2.0, 2.0, 2.0)
 	mat_cell_dark.metallic = 0.0
 	mat_cell_dark.roughness = 0.50
 	mat_cell_dark.clearcoat_enabled = false
@@ -783,11 +787,19 @@ func _build_3d_checker_piece(gamer_id: int, is_super_pawn: bool) -> Node3D:
 	root.set_meta("gamer_id", gamer_id)
 	root.set_meta("is_super_pawn", is_super_pawn)
 
-	var base_mi = MeshInstance3D.new()
-	base_mi.name = "CheckerDisc1"
-	base_mi.mesh = _get_baked_checker_base_mesh(gamer_id)
-	base_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	root.add_child(base_mi)
+	var mat_main = mat_piece_p1 if gamer_id == 1 else mat_piece_p2
+	var mat_trim = mat_gold_trim if gamer_id == 1 else mat_platinum_trim
+	var blender_disc := Mobile3DAssets.create_checker_disc(0.048, 0.017, mat_main, mat_trim)
+	if blender_disc != null:
+		BaseGameBoard.add_baked_contact_shadow(root, 0.106, 0.0004)
+		blender_disc.name = "CheckerDisc1"
+		root.add_child(blender_disc)
+	else:
+		var base_mi = MeshInstance3D.new()
+		base_mi.name = "CheckerDisc1"
+		base_mi.mesh = _get_baked_checker_base_mesh(gamer_id)
+		base_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		root.add_child(base_mi)
 
 	# If Promoted Super Pawn (King / شاه چکرز): Second Stacked Puck + 3D Royal Crown!
 	if is_super_pawn:
