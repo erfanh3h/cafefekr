@@ -2,20 +2,22 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://caep3jd40mcaw"
-path="res://.godot/imported/carrier_deck_512.png-cb50936f339153f4928b70f7a2a28726.ctex"
+uid="uid://byfbshl5inggg"
+path.s3tc="res://.godot/imported/carrier_deck_512.png-cb50936f339153f4928b70f7a2a28726.s3tc.ctex"
+path.etc2="res://.godot/imported/carrier_deck_512.png-cb50936f339153f4928b70f7a2a28726.etc2.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc", "etc2_astc"],
+"vram_texture": true
 }
 
 [deps]
 
 source_file="res://assets/models/mobile/textures/carrier_deck_512.png"
-dest_files=["res://.godot/imported/carrier_deck_512.png-cb50936f339153f4928b70f7a2a28726.ctex"]
+dest_files=["res://.godot/imported/carrier_deck_512.png-cb50936f339153f4928b70f7a2a28726.s3tc.ctex", "res://.godot/imported/carrier_deck_512.png-cb50936f339153f4928b70f7a2a28726.etc2.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -23,7 +25,7 @@ compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
 compress/normal_map=0
 compress/channel_pack=0
-mipmaps/generate=false
+mipmaps/generate=true
 mipmaps/limit=-1
 roughness/mode=0
 roughness/src_normal=""

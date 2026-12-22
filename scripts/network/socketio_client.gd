@@ -26,7 +26,9 @@ var pending_auth: Dictionary = {} # namespace -> auth_dict
 func _ready() -> void:
 	set_process(true)
 
-func connect_to_host(host: String = "127.0.0.1", port: int = 5000, ssl: bool = false) -> Error: # prod: 85.133.205.107
+func connect_to_host(host: String = "", port: int = 5000, ssl: bool = false) -> Error:
+	if host.is_empty():
+		host = "127.0.0.1" if OS.is_debug_build() else "85.133.205.107"
 	var protocol = "wss://" if ssl else "ws://"
 	var url = "%s%s:%d/socket.io/?EIO=4&transport=websocket" % [protocol, host, port]
 	return connect_url(url)

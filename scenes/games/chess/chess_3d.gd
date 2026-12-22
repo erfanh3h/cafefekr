@@ -83,12 +83,11 @@ func _ready() -> void:
 	super._ready()
 
 func _load_3d_meshes() -> void:
-	piece_meshes["pawn"] = load("res://assets/models/chess/pawn.obj")
-	piece_meshes["rook"] = load("res://assets/models/chess/rook.obj")
-	piece_meshes["knight"] = load("res://assets/models/chess/knight.obj")
-	piece_meshes["bishop"] = load("res://assets/models/chess/bishop.obj")
-	piece_meshes["queen"] = load("res://assets/models/chess/queen.obj")
-	piece_meshes["king"] = load("res://assets/models/chess/king.obj")
+	for k in ["pawn", "rook", "knight", "bishop", "queen", "king"]:
+		var m: Mesh = Mobile3DAssets.get_mesh_from_path("res://assets/models/chess/chess_%s.glb" % k)
+		if m == null:
+			m = load("res://assets/models/chess/%s.obj" % k)
+		piece_meshes[k] = m
 
 func _setup_materials() -> void:
 	var maple_tex := Mobile3DAssets.get_texture("maple_square_256.png")

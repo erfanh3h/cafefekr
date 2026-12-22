@@ -226,13 +226,59 @@ static func create_board_cabinet(inner_size: float, top_texture_name: String = "
 		if tex != null:
 			var mat := StandardMaterial3D.new()
 			mat.albedo_texture = tex
-			mat.roughness = roughness
+			var micro_r := get_micro_roughness_texture()
+			if micro_r != null:
+				mat.roughness_texture = micro_r
+				mat.roughness = 1.0
+			else:
+				mat.roughness = roughness
 			mat.metallic = 0.0
 			_board_top_mats[key] = mat
 	if _board_top_mats.has(key):
 		var top_idx: int = get_surface_index("board_cabinet.glb", "BoardPlaySurface", 2)
 		mi.set_surface_override_material(top_idx, _board_top_mats[key])
 	return mi
+
+
+static func get_micro_roughness_texture() -> Texture2D:
+	return get_texture("micro_grain_rough_256.png")
+
+
+static func get_mesh_from_path(res_path: String) -> Mesh:
+	if not ResourceLoader.exists(res_path):
+		return null
+	var packed = load(res_path)
+	if packed == null or not (packed is PackedScene):
+		return null
+	var inst: Node = (packed as PackedScene).instantiate()
+	var mi: MeshInstance3D = _find_first_mesh_instance(inst)
+	var mesh: Mesh = mi.mesh if mi != null else null
+	inst.free()
+	return mesh
+
+
+## Batch many static identical pieces into a single GPU draw call via MultiMeshInstance3D.
+static func create_multimesh_batch(
+	mesh: Mesh,
+	transforms: Array[Transform3D],
+	override_mat: Material = null,
+	disable_shadow_on_mobile: bool = true
+) -> MultiMeshInstance3D:
+	if mesh == null or transforms.is_empty():
+		return null
+	var mm := MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	mm.mesh = mesh
+	mm.instance_count = transforms.size()
+	for i in range(transforms.size()):
+		mm.set_instance_transform(i, transforms[i])
+	var mmi := MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	if override_mat != null:
+		mmi.material_override = override_mat
+	if disable_shadow_on_mobile and (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")):
+		mmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	return mmi
 
 
 # ==============================================================================

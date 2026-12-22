@@ -681,6 +681,7 @@ func _create_royal_pawn(gamer_id: int) -> Node3D:
 
 	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_monopoly_token(gamer_id, 0.074, p_mat, _mat_brass_gold)
 	if blender_pawn != null:
+		BaseGameBoard.add_baked_contact_shadow(root, 0.046, 0.0004)
 		root.add_child(blender_pawn)
 		return root
 
@@ -868,6 +869,7 @@ func _rebuild_tile_houses(tid: int, houses: int) -> void:
 		# Grand Crimson Hotel (1-draw-call Blender mobile model)
 		var b_hotel: MeshInstance3D = Mobile3DAssets.create_monopoly_hotel(0.048)
 		if b_hotel != null:
+			BaseGameBoard.add_baked_contact_shadow(h_root, 0.056, 0.0004)
 			h_root.add_child(b_hotel)
 			return
 		var hotel = MeshInstance3D.new()
