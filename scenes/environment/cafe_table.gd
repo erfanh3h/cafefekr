@@ -2330,37 +2330,31 @@ func _build_desk_abajour(table_root: Node3D) -> void:
 	var mat_bulb: Material = _shared_mats["bulb_glow"]
 	var mat_baize: Material = _shared_mats["baize_border"]
 
-	# Protective Emerald Felt Coaster Pad & Stepped Antique Brass Plinth
-	_add_cyl(abajour, 0.078, 0.082, 0.005, Vector3(0.0, 0.0025, 0.0), mat_baize, Vector3.ZERO, 14)
-	_add_cyl(abajour, 0.068, 0.076, 0.016, Vector3(0.0, 0.012, 0.0), mat_aged_brass, Vector3.ZERO, 16)
-	_add_cyl(abajour, 0.048, 0.064, 0.018, Vector3(0.0, 0.028, 0.0), mat_brass, Vector3.ZERO, 16)
-	_add_torus(abajour, 0.036, 0.048, Vector3(0.0, 0.038, 0.0), mat_brass, Vector3.ZERO, 14)
-
-	# Turned Emerald-Jade & Gadrooned Brass Column Stem
-	_add_sphere(abajour, 0.042, 0.062, Vector3(0.0, 0.072, 0.0), mat_jade, Vector3.ZERO, 14)
-	_add_torus(abajour, 0.032, 0.044, Vector3(0.0, 0.072, 0.0), mat_brass, Vector3.ZERO, 14)
-	_add_cyl(abajour, 0.018, 0.024, 0.075, Vector3(0.0, 0.132, 0.0), mat_brass, Vector3.ZERO, 12)
-	_add_sphere(abajour, 0.024, 0.030, Vector3(0.0, 0.168, 0.0), mat_aged_brass, Vector3.ZERO, 12)
-
-	# Twin Delicate Brass Pull-Chains with Acorn Finials Beneath the Shade
-	for chain_s: float in [-1.0, 1.0]:
-		var cx: float = chain_s * 0.034
-		_add_cyl(abajour, 0.0025, 0.0025, 0.052, Vector3(cx, 0.155, 0.012), mat_brass, Vector3.ZERO, 6)
-		_add_sphere(abajour, 0.0065, 0.012, Vector3(cx, 0.126, 0.012), mat_brass, Vector3.ZERO, 8)
-
-	# Warm Glowing Bulb Core & Classic Pleated Empire Silk Abajour Shade
-	var shade_y: float = 0.228
-	_add_sphere(abajour, 0.026, 0.042, Vector3(0.0, shade_y - 0.02, 0.0), mat_bulb, Vector3.ZERO, 10)
-	_add_cyl(abajour, 0.066, 0.132, 0.128, Vector3(0.0, shade_y, 0.0), mat_shade, Vector3.ZERO, 20)
-
-	# Upper & Lower Braided Brass Shade Rims + Decorative Ribs + Crown Finial
-	_add_torus(abajour, 0.062, 0.070, Vector3(0.0, shade_y + 0.064, 0.0), mat_brass, Vector3.ZERO, 18)
-	_add_torus(abajour, 0.128, 0.136, Vector3(0.0, shade_y - 0.064, 0.0), mat_brass, Vector3.ZERO, 20)
-	_add_cyl(abajour, 0.006, 0.014, 0.026, Vector3(0.0, shade_y + 0.078, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_sphere(abajour, 0.010, 0.018, Vector3(0.0, shade_y + 0.095, 0.0), mat_brass, Vector3.ZERO, 10)
-
-	# Bake the Desk Abajour into a single multi-surface MeshInstance3D & register interactive lamp toggle
-	_bake_interactive_prop_branch(abajour, "BakedDeskAbajourMesh")
+	var b_lamp: MeshInstance3D = Mobile3DAssets.create_cafe_abajour(0.325, mat_brass, mat_shade)
+	if b_lamp != null:
+		abajour.add_child(b_lamp)
+	else:
+		# Protective Emerald Felt Coaster Pad & Stepped Antique Brass Plinth
+		_add_cyl(abajour, 0.078, 0.082, 0.005, Vector3(0.0, 0.0025, 0.0), mat_baize, Vector3.ZERO, 14)
+		_add_cyl(abajour, 0.068, 0.076, 0.016, Vector3(0.0, 0.012, 0.0), mat_aged_brass, Vector3.ZERO, 16)
+		_add_cyl(abajour, 0.048, 0.064, 0.018, Vector3(0.0, 0.028, 0.0), mat_brass, Vector3.ZERO, 16)
+		_add_torus(abajour, 0.036, 0.048, Vector3(0.0, 0.038, 0.0), mat_brass, Vector3.ZERO, 14)
+		_add_sphere(abajour, 0.042, 0.062, Vector3(0.0, 0.072, 0.0), mat_jade, Vector3.ZERO, 14)
+		_add_torus(abajour, 0.032, 0.044, Vector3(0.0, 0.072, 0.0), mat_brass, Vector3.ZERO, 14)
+		_add_cyl(abajour, 0.018, 0.024, 0.075, Vector3(0.0, 0.132, 0.0), mat_brass, Vector3.ZERO, 12)
+		_add_sphere(abajour, 0.024, 0.030, Vector3(0.0, 0.168, 0.0), mat_aged_brass, Vector3.ZERO, 12)
+		for chain_s: float in [-1.0, 1.0]:
+			var cx: float = chain_s * 0.034
+			_add_cyl(abajour, 0.0025, 0.0025, 0.052, Vector3(cx, 0.155, 0.012), mat_brass, Vector3.ZERO, 6)
+			_add_sphere(abajour, 0.0065, 0.012, Vector3(cx, 0.126, 0.012), mat_brass, Vector3.ZERO, 8)
+		var shade_y: float = 0.228
+		_add_sphere(abajour, 0.026, 0.042, Vector3(0.0, shade_y - 0.02, 0.0), mat_bulb, Vector3.ZERO, 10)
+		_add_cyl(abajour, 0.066, 0.132, 0.128, Vector3(0.0, shade_y, 0.0), mat_shade, Vector3.ZERO, 20)
+		_add_torus(abajour, 0.062, 0.070, Vector3(0.0, shade_y + 0.064, 0.0), mat_brass, Vector3.ZERO, 18)
+		_add_torus(abajour, 0.128, 0.136, Vector3(0.0, shade_y - 0.064, 0.0), mat_brass, Vector3.ZERO, 20)
+		_add_cyl(abajour, 0.006, 0.014, 0.026, Vector3(0.0, shade_y + 0.078, 0.0), mat_brass, Vector3.ZERO, 10)
+		_add_sphere(abajour, 0.010, 0.018, Vector3(0.0, shade_y + 0.095, 0.0), mat_brass, Vector3.ZERO, 10)
+		_bake_interactive_prop_branch(abajour, "BakedDeskAbajourMesh")
 	_desk_lamp_glow_pool = _create_warm_glow_pool(Vector2(0.58, 0.58), Vector3(0.0, 0.002, 0.0))
 	_desk_lamp_glow_pool.visible = _desk_lamp_on
 	abajour.add_child(_desk_lamp_glow_pool)
@@ -3559,27 +3553,31 @@ func _build_table_persian_tea_tray(parent: Node3D, pos: Vector3) -> void:
 	_add_cyl(tray, 0.095, 0.088, 0.008, Vector3(0.0, 0.004, 0.0), mat_aged, Vector3.ZERO, 12)
 	_add_torus(tray, 0.088, 0.098, Vector3(0.0, 0.010, 0.0), mat_brass, Vector3.ZERO, 12)
 
-	# Estekan Tea Glass & Porcelain Saucer (left side of tray)
-	var gx: float = -0.026
-	var gz: float = 0.014
-	_add_cyl(tray, 0.036, 0.024, 0.007, Vector3(gx, 0.012, gz), mat_porc, Vector3.ZERO, 10)
-	_add_torus(tray, 0.032, 0.037, Vector3(gx, 0.016, gz), mat_brass, Vector3.ZERO, 10)
-	# Waist-pinched Estekan glass filled with glowing amber Persian tea
-	_add_cyl(tray, 0.019, 0.024, 0.026, Vector3(gx, 0.028, gz), mat_tea, Vector3.ZERO, 10)
-	_add_cyl(tray, 0.025, 0.019, 0.030, Vector3(gx, 0.056, gz), mat_tea, Vector3.ZERO, 10)
-	_add_torus(tray, 0.023, 0.026, Vector3(gx, 0.071, gz), mat_brass, Vector3.ZERO, 10)
-	# Tiny brass teaspoon resting on saucer
-	_add_box(tray, Vector3(0.038, 0.003, 0.007), Vector3(gx + 0.024, 0.017, gz + 0.018), mat_brass, Vector3(0.0, 32.0, 0.0))
+	var b_cup: MeshInstance3D = Mobile3DAssets.create_cafe_teacup(0.062, mat_tea, mat_brass)
+	var b_pot: MeshInstance3D = Mobile3DAssets.create_cafe_teapot(0.078, mat_porc)
+	if b_cup != null and b_pot != null:
+		b_cup.position = Vector3(-0.030, 0.008, 0.014)
+		b_pot.position = Vector3(0.036, 0.008, -0.018)
+		b_pot.rotation_degrees.y = -28.0
+		tray.add_child(b_cup)
+		tray.add_child(b_pot)
+	else:
+		var gx: float = -0.026
+		var gz: float = 0.014
+		_add_cyl(tray, 0.036, 0.024, 0.007, Vector3(gx, 0.012, gz), mat_porc, Vector3.ZERO, 10)
+		_add_torus(tray, 0.032, 0.037, Vector3(gx, 0.016, gz), mat_brass, Vector3.ZERO, 10)
+		_add_cyl(tray, 0.019, 0.024, 0.026, Vector3(gx, 0.028, gz), mat_tea, Vector3.ZERO, 10)
+		_add_cyl(tray, 0.025, 0.019, 0.030, Vector3(gx, 0.056, gz), mat_tea, Vector3.ZERO, 10)
+		_add_torus(tray, 0.023, 0.026, Vector3(gx, 0.071, gz), mat_brass, Vector3.ZERO, 10)
+		_add_box(tray, Vector3(0.038, 0.003, 0.007), Vector3(gx + 0.024, 0.017, gz + 0.018), mat_brass, Vector3(0.0, 32.0, 0.0))
+		var sx: float = 0.038
+		var sz: float = -0.020
+		_add_cyl(tray, 0.018, 0.022, 0.010, Vector3(sx, 0.013, sz), mat_aged, Vector3.ZERO, 10)
+		_add_sphere(tray, 0.026, 0.032, Vector3(sx, 0.032, sz), mat_brass, Vector3.ZERO, 10)
+		_add_cyl(tray, 0.008, 0.020, 0.016, Vector3(sx, 0.050, sz), mat_aged, Vector3.ZERO, 10)
+		_add_sphere(tray, 0.007, 0.010, Vector3(sx, 0.062, sz), mat_brass, Vector3.ZERO, 8)
+		_bake_interactive_prop_branch(tray, "BakedPersianTeaTrayMesh")
 
-	# Petite Brass Sugar Bowl (Ghand-dan) on right side of tray
-	var sx: float = 0.038
-	var sz: float = -0.020
-	_add_cyl(tray, 0.018, 0.022, 0.010, Vector3(sx, 0.013, sz), mat_aged, Vector3.ZERO, 10)
-	_add_sphere(tray, 0.026, 0.032, Vector3(sx, 0.032, sz), mat_brass, Vector3.ZERO, 10)
-	_add_cyl(tray, 0.008, 0.020, 0.016, Vector3(sx, 0.050, sz), mat_aged, Vector3.ZERO, 10)
-	_add_sphere(tray, 0.007, 0.010, Vector3(sx, 0.062, sz), mat_brass, Vector3.ZERO, 8)
-
-	_bake_interactive_prop_branch(tray, "BakedPersianTeaTrayMesh")
 	_register_interactive_prop("desk_tea_tray", tray, Vector3(0.0, 0.04, 0.0), 0.13)
 
 
@@ -3594,18 +3592,19 @@ func _build_table_brass_hourglass(parent: Node3D, pos: Vector3) -> void:
 	var mat_aged: Material = _shared_mats["aged_brass"]
 	var mat_sand: Material = _shared_mats["stained_amber"]
 
-	# Symmetric Bottom & Top Brass Caps
-	_add_cyl(hg, 0.034, 0.038, 0.008, Vector3(0.0, -0.054, 0.0), mat_aged, Vector3.ZERO, 10)
-	_add_cyl(hg, 0.038, 0.034, 0.008, Vector3(0.0, 0.054, 0.0), mat_aged, Vector3.ZERO, 10)
-	# Twin Glass Bulbs with Warm Golden Sand
-	_add_cyl(hg, 0.005, 0.025, 0.048, Vector3(0.0, -0.026, 0.0), mat_sand, Vector3.ZERO, 10)
-	_add_cyl(hg, 0.025, 0.005, 0.048, Vector3(0.0, 0.026, 0.0), mat_sand, Vector3.ZERO, 10)
-	# 3 Slender Vertical Brass Pillars
-	for i: int in range(3):
-		var ang: float = float(i) * (TAU / 3.0) + 0.4
-		_add_cyl(hg, 0.003, 0.003, 0.104, Vector3(cos(ang) * 0.028, 0.0, sin(ang) * 0.028), mat_brass, Vector3.ZERO, 6)
+	var b_hg: MeshInstance3D = Mobile3DAssets.create_cafe_hourglass(0.116, mat_brass, mat_sand)
+	if b_hg != null:
+		hg.add_child(b_hg)
+	else:
+		_add_cyl(hg, 0.034, 0.038, 0.008, Vector3(0.0, -0.054, 0.0), mat_aged, Vector3.ZERO, 10)
+		_add_cyl(hg, 0.038, 0.034, 0.008, Vector3(0.0, 0.054, 0.0), mat_aged, Vector3.ZERO, 10)
+		_add_cyl(hg, 0.005, 0.025, 0.048, Vector3(0.0, -0.026, 0.0), mat_sand, Vector3.ZERO, 10)
+		_add_cyl(hg, 0.025, 0.005, 0.048, Vector3(0.0, 0.026, 0.0), mat_sand, Vector3.ZERO, 10)
+		for i: int in range(3):
+			var ang: float = float(i) * (TAU / 3.0) + 0.4
+			_add_cyl(hg, 0.003, 0.003, 0.104, Vector3(cos(ang) * 0.028, 0.0, sin(ang) * 0.028), mat_brass, Vector3.ZERO, 6)
+		_bake_interactive_prop_branch(hg, "BakedBrassHourglassMesh")
 
-	_bake_interactive_prop_branch(hg, "BakedBrassHourglassMesh")
 	_register_interactive_prop("desk_hourglass", hg, Vector3.ZERO, 0.10)
 
 
@@ -3847,15 +3846,19 @@ func _build_mini_brass_candle_lantern(parent: Node3D, pos: Vector3) -> void:
 	var mat_aged: Material = _shared_mats["aged_brass"]
 	var mat_glow: Material = _shared_mats["right_lantern_glow"]
 
-	_add_cyl(lan, 0.052, 0.060, 0.016, Vector3(0.0, 0.008, 0.0), mat_aged, Vector3.ZERO, 8)
-	_add_cyl(lan, 0.042, 0.046, 0.115, Vector3(0.0, 0.074, 0.0), mat_glow, Vector3.ZERO, 8)
-	for i: int in range(4):
-		var ang: float = float(i) * (PI * 0.5) + 0.4
-		_add_box(lan, Vector3(0.007, 0.122, 0.007), Vector3(cos(ang) * 0.046, 0.074, sin(ang) * 0.046), mat_brass)
-	_add_cyl(lan, 0.014, 0.056, 0.048, Vector3(0.0, 0.156, 0.0), mat_brass, Vector3.ZERO, 8)
-	_add_torus(lan, 0.012, 0.018, Vector3(0.0, 0.190, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
+	var b_lan: MeshInstance3D = Mobile3DAssets.create_cafe_lantern(0.195, mat_brass, mat_glow)
+	if b_lan != null:
+		lan.add_child(b_lan)
+	else:
+		_add_cyl(lan, 0.052, 0.060, 0.016, Vector3(0.0, 0.008, 0.0), mat_aged, Vector3.ZERO, 8)
+		_add_cyl(lan, 0.042, 0.046, 0.115, Vector3(0.0, 0.074, 0.0), mat_glow, Vector3.ZERO, 8)
+		for i: int in range(4):
+			var ang: float = float(i) * (PI * 0.5) + 0.4
+			_add_box(lan, Vector3(0.007, 0.122, 0.007), Vector3(cos(ang) * 0.046, 0.074, sin(ang) * 0.046), mat_brass)
+		_add_cyl(lan, 0.014, 0.056, 0.048, Vector3(0.0, 0.156, 0.0), mat_brass, Vector3.ZERO, 8)
+		_add_torus(lan, 0.012, 0.018, Vector3(0.0, 0.190, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
+		_bake_interactive_prop_branch(lan, "BakedRightTableLanternMesh")
 
-	_bake_interactive_prop_branch(lan, "BakedRightTableLanternMesh")
 	_right_lantern_glow_pool = _create_warm_glow_pool(Vector2(0.46, 0.46), Vector3(0.0, 0.002, 0.0))
 	_right_lantern_glow_pool.visible = _right_lantern_on
 	lan.add_child(_right_lantern_glow_pool)

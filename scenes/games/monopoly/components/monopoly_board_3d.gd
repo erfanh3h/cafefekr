@@ -679,7 +679,7 @@ func _create_royal_pawn(gamer_id: int) -> Node3D:
 	root.name = "Pawn_P%d" % gamer_id
 	var p_mat: StandardMaterial3D = _mat_faction_pawn.get(gamer_id, _mat_brass_gold)
 
-	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_royal_pawn(0.074, p_mat, _mat_brass_gold)
+	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_monopoly_token(gamer_id, 0.074, p_mat, _mat_brass_gold)
 	if blender_pawn != null:
 		root.add_child(blender_pawn)
 		return root

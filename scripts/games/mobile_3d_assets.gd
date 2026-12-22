@@ -393,3 +393,204 @@ static func create_rps_prop(choice_type: String, target_span: float) -> MeshInst
 	var s: float = target_span / max_dim
 	mi.scale = Vector3(s, s, s)
 	return mi
+
+
+# ==============================================================================
+# PHASE 3 MOBILE HELPERS (Cafe Lounge Hero Props, Monopoly Tokens, Rewards)
+# ==============================================================================
+
+static func create_cafe_abajour(target_height: float, brass_mat: Material = null, shade_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("cafe_abajour_lamp.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CafeAbajourMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if brass_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_abajour_lamp.glb", "LampBrass", 0), brass_mat)
+	if shade_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_abajour_lamp.glb", "LampShade", 1), shade_mat)
+	return mi
+
+
+static func create_cafe_lantern(target_height: float, brass_mat: Material = null, glass_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("cafe_lantern.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CafeLanternMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if brass_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_lantern.glb", "LanternBrass", 0), brass_mat)
+	if glass_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_lantern.glb", "LanternGlass", 1), glass_mat)
+	return mi
+
+
+static func create_cafe_teacup(target_height: float, cup_mat: Material = null, saucer_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("cafe_teacup.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CafeTeacupMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if cup_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_teacup.glb", "CupBody", 0), cup_mat)
+	if saucer_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_teacup.glb", "SaucerBrass", 1), saucer_mat)
+	return mi
+
+
+static func create_cafe_teapot(target_height: float, pot_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("cafe_teapot.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CafeTeapotMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if pot_mat != null:
+		mi.material_override = pot_mat
+	return mi
+
+
+static func create_cafe_samovar(target_height: float, brass_mat: Material = null, dark_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("cafe_samovar.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CafeSamovarMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if brass_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_samovar.glb", "BrassBody", 0), brass_mat)
+	if dark_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_samovar.glb", "AccentDark", 1), dark_mat)
+	return mi
+
+
+static func create_cafe_hourglass(target_height: float, brass_mat: Material = null, glass_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("cafe_hourglass.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CafeHourglassMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if brass_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_hourglass.glb", "HourglassBrass", 0), brass_mat)
+	if glass_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_hourglass.glb", "HourglassGlass", 1), glass_mat)
+	return mi
+
+
+static func create_cafe_book(target_size: Vector3, cover_mat: Material = null, pages_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("cafe_book.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CafeBookMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	mi.scale = Vector3(
+		target_size.x / maxf(0.001, aabb.size.x),
+		target_size.y / maxf(0.001, aabb.size.y),
+		target_size.z / maxf(0.001, aabb.size.z)
+	)
+	if cover_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_book.glb", "BookCover", 0), cover_mat)
+	if pages_mat != null:
+		mi.set_surface_override_material(get_surface_index("cafe_book.glb", "BookPages", 1), pages_mat)
+	return mi
+
+
+static func create_monopoly_token(gamer_id: int, target_height: float, body_mat: Material, trim_mat: Material = null) -> MeshInstance3D:
+	match gamer_id:
+		1:
+			var hat := _make_instance("monopoly_hat.glb", true)
+			if hat != null:
+				hat.name = "Token_Hat"
+				var s: float = target_height / maxf(0.001, hat.mesh.get_aabb().size.y)
+				hat.scale = Vector3(s * 0.9, s * 0.9, s * 0.9)
+				if body_mat != null:
+					hat.material_override = body_mat
+				return hat
+		2:
+			var car := _make_instance("monopoly_car.glb", true)
+			if car != null:
+				car.name = "Token_Car"
+				var s: float = target_height / maxf(0.001, car.mesh.get_aabb().size.y)
+				car.scale = Vector3(s * 0.72, s * 0.72, s * 0.72)
+				if body_mat != null:
+					car.material_override = body_mat
+				return car
+		3:
+			var ship := _make_instance("monopoly_ship.glb", true)
+			if ship != null:
+				ship.name = "Token_Ship"
+				var s: float = target_height / maxf(0.001, ship.mesh.get_aabb().size.y)
+				ship.scale = Vector3(s * 0.85, s * 0.85, s * 0.85)
+				if body_mat != null:
+					ship.material_override = body_mat
+				return ship
+	return create_royal_pawn(target_height, body_mat, trim_mat)
+
+
+static func create_card_deck(target_size: Vector3, back_mat: Material = null, edge_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("card_deck.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CardDeckMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	mi.scale = Vector3(
+		target_size.x / maxf(0.001, aabb.size.x),
+		target_size.y / maxf(0.001, aabb.size.y),
+		target_size.z / maxf(0.001, aabb.size.z)
+	)
+	if back_mat != null:
+		mi.set_surface_override_material(get_surface_index("card_deck.glb", "CardBack", 0), back_mat)
+	if edge_mat != null:
+		mi.set_surface_override_material(get_surface_index("card_deck.glb", "CardEdge", 1), edge_mat)
+	return mi
+
+
+static func create_trophy_cup(target_height: float, gold_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("trophy_cup.glb", true)
+	if mi == null:
+		return null
+	mi.name = "TrophyCupMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if gold_mat != null:
+		mi.material_override = gold_mat
+	return mi
+
+
+static func create_reward_chest(target_width: float, wood_mat: Material = null, brass_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("reward_chest.glb", true)
+	if mi == null:
+		return null
+	mi.name = "RewardChestMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_width / maxf(0.001, aabb.size.x)
+	mi.scale = Vector3(s, s, s)
+	if wood_mat != null:
+		mi.set_surface_override_material(get_surface_index("reward_chest.glb", "ChestWood", 0), wood_mat)
+	if brass_mat != null:
+		mi.set_surface_override_material(get_surface_index("reward_chest.glb", "ChestBrass", 1), brass_mat)
+	return mi
+
+
+static func create_doubling_cube(target_size: float, mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("doubling_cube.glb", true)
+	if mi == null:
+		return null
+	mi.name = "DoublingCubeMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_size / maxf(0.001, aabb.size.x)
+	mi.scale = Vector3(s, s, s)
+	if mat != null:
+		mi.material_override = mat
+	return mi

@@ -276,8 +276,14 @@ func _build_tabletop() -> void:
 	_draw_highlight_frame.material_override = dh_mat
 	_draw_highlight_frame.visible = false
 
-	# 3D Paper Deck Block
-	_draw_stack_body = _add_box(draw_pile_root, Vector3(0.172, 0.046, 0.252), Vector3(0.0, 0.026, 0.0), mat_paper)
+	# 3D Paper Deck Block (rounded Blender mobile card deck)
+	var b_deck: MeshInstance3D = Mobile3DAssets.create_card_deck(Vector3(0.174, 0.048, 0.254), mat_uno_back, mat_paper)
+	if b_deck != null:
+		b_deck.position = Vector3(0.0, 0.003, 0.0)
+		draw_pile_root.add_child(b_deck)
+		_draw_stack_body = b_deck
+	else:
+		_draw_stack_body = _add_box(draw_pile_root, Vector3(0.172, 0.046, 0.252), Vector3(0.0, 0.026, 0.0), mat_paper)
 
 	# Top Face-Down UNO Card on the Draw Pile
 	_draw_top_card = Node3D.new()
