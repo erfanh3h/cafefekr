@@ -170,7 +170,6 @@ func _submit_avatar_change() -> void:
 			GameManager.user_data["image"] = selected_avatar_id
 			GameManager.user_data["avatar"] = selected_avatar_id
 			GameManager.set_session(GameManager.token, GameManager.user_data, true)
-			GameManager.user_logged_in.emit(GameManager.user_data)
 			_update_bottom_button()
 			_refresh_card_highlights()
 			get_tree().create_timer(1.2).timeout.connect(func():
@@ -195,7 +194,7 @@ func _on_claim_free_coin() -> void:
 			var res = data.get("result", {})
 			var new_coin = res.get("coin", GameManager.get_coins())
 			GameManager.user_data["coin"] = new_coin
-			GameManager.user_logged_in.emit(GameManager.user_data)
+			GameManager.user_data_updated.emit(GameManager.user_data)
 			lbl_status.text = "سکه رایگان دریافت شد! 🪙"
 			lbl_status.modulate = Color(0.2, 0.9, 0.4)
 			AudioManager.sfx_bell()

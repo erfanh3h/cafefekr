@@ -163,6 +163,8 @@ func _connect_network_signals() -> void:
 		NetworkManager.select_mine_wrong_received.connect(_on_internal_select_mine_wrong)
 	if not NetworkManager.player_score_received.is_connected(_on_internal_player_score):
 		NetworkManager.player_score_received.connect(_on_internal_player_score)
+	if not NetworkManager.game_command_send_failed.is_connected(_on_internal_command_send_failed):
+		NetworkManager.game_command_send_failed.connect(_on_internal_command_send_failed)
 
 func _disconnect_network_signals() -> void:
 	if NetworkManager.turn_data_received.is_connected(_on_internal_turn_data):
@@ -213,11 +215,22 @@ func _disconnect_network_signals() -> void:
 		NetworkManager.select_mine_wrong_received.disconnect(_on_internal_select_mine_wrong)
 	if NetworkManager.player_score_received.is_connected(_on_internal_player_score):
 		NetworkManager.player_score_received.disconnect(_on_internal_player_score)
+	if NetworkManager.game_command_send_failed.is_connected(_on_internal_command_send_failed):
+		NetworkManager.game_command_send_failed.disconnect(_on_internal_command_send_failed)
 
 # --- Internal Network Callbacks (Dispatches to Virtual Hooks) ---
 
 func _on_internal_turn_data(payload: Dictionary) -> void:
 	on_turn_data(payload)
+
+func _on_internal_command_send_failed(_command_id: String) -> void:
+	if GameManager.is_spectating or not GameManager.is_game_active:
+		return
+	if GameRegistry.is_simultaneous(game_type) or current_turn == my_player_index:
+		is_my_turn = true
+		is_board_locked = false
+	if has_method("show_hint"):
+		call("show_hint", "اتصال با سرور قطع است؛ حرکت ارسال نشد. لطفاً دوباره تلاش کنید.")
 
 func _on_internal_roll_result(payload: Dictionary) -> void:
 	on_roll_result(payload)

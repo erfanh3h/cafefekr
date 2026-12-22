@@ -27,6 +27,8 @@ signal user_reconnected(user_id: String, remaining_time: int)
 signal reconnect_data_received(data: Dictionary)
 signal finish_reconnect_time_received(user_id: String)
 signal connection_status_changed(connected: bool)
+signal namespace_connect_error(ns: String, reason: String)
+signal game_command_send_failed(command_id: String)
 signal not_played_turns_received(gamer_id: int, count: int)
 signal wait_time_received(time: int)
 signal start_game_received()
@@ -112,6 +114,7 @@ var _reconnect_attempt: int = 0
 var _should_auto_reconnect: bool = false
 var _app_paused: bool = false
 var _cached_server_host: String = ""
+var _use_ssl: bool = false
 
 # Cached server host loaded once from user://server.cfg to avoid repeated disk reads
 var server_host: String:
@@ -120,16 +123,29 @@ var server_host: String:
 			_cached_server_host = _load_server_host()
 		return _cached_server_host
 
+var use_ssl: bool:
+	get:
+		if _cached_server_host.is_empty():
+			_cached_server_host = _load_server_host()
+		return _use_ssl
+
 func _load_server_host() -> String:
 	var config = ConfigFile.new()
-	if config.load("user://server.cfg") == OK and config.has_section_key("network", "host"):
-		return str(config.get_value("network", "host"))
+	if config.load("user://server.cfg") == OK:
+		if config.has_section_key("network", "use_ssl"):
+			_use_ssl = bool(config.get_value("network", "use_ssl", false))
+		else:
+			_use_ssl = false
+		if config.has_section_key("network", "host"):
+			return str(config.get_value("network", "host"))
+	_use_ssl = false
 	return "85.133.205.107"
 
 func refresh_server_host() -> void:
 	_cached_server_host = _load_server_host()
+	var scheme: String = "https" if _use_ssl else "http"
 	if is_instance_valid(api):
-		api.set_base_url("http://%s:%d" % [server_host, api_port])
+		api.set_base_url("%s://%s:%d" % [scheme, server_host, api_port])
 
 var is_online: bool:
 	get:
@@ -142,7 +158,8 @@ var is_social_connected: bool:
 func _ready() -> void:
 	# Initialize REST API Client
 	api = APIClient.new()
-	api.set_base_url("http://%s:%d" % [server_host, api_port])
+	var scheme: String = "https" if use_ssl else "http"
+	api.set_base_url("%s://%s:%d" % [scheme, server_host, api_port])
 	add_child(api)
 	
 	# Initialize Socket.IO Client
@@ -152,6 +169,8 @@ func _ready() -> void:
 	socket.connected_to_server.connect(_on_socket_connected)
 	socket.disconnected_from_server.connect(_on_socket_disconnected)
 	socket.namespace_connected.connect(_on_namespace_connected)
+	socket.namespace_connect_error.connect(_on_namespace_connect_error)
+	socket.emit_failed.connect(_on_socket_emit_failed)
 	socket.event_received.connect(_on_socket_event)
 	
 	GameManager.user_logged_in.connect(func(_user_data):
@@ -269,7 +288,7 @@ func _notification(what: int) -> void:
 
 func connect_to_game_server() -> void:
 	_should_auto_reconnect = true
-	socket.connect_to_host(server_host, game_port, false)
+	socket.connect_to_host(server_host, game_port, use_ssl)
 	if not is_online:
 		_schedule_next_reconnect()
 
@@ -295,8 +314,17 @@ func _on_reconnect_timeout() -> void:
 	if not is_online and _should_auto_reconnect and not _app_paused:
 		if OS.is_debug_build():
 			print("[NetworkManager] Attempting to reconnect to game backend (%s:%d)..." % [server_host, game_port])
-		socket.connect_to_host(server_host, game_port, false)
+		socket.connect_to_host(server_host, game_port, use_ssl)
 		_schedule_next_reconnect()
+
+func _on_namespace_connect_error(ns: String, reason: String) -> void:
+	namespace_connect_error.emit(ns, reason)
+	if ns == "/game":
+		connection_status_changed.emit(false)
+
+func _on_socket_emit_failed(ns: String, event_name: String, data: Variant) -> void:
+	if ns == "/game" and event_name == "user_command" and typeof(data) == TYPE_DICTIONARY:
+		game_command_send_failed.emit(str(data.get("id", "")))
 
 func _on_presence_heartbeat() -> void:
 	if not is_online or not GameManager.is_logged_in or GameManager.token.is_empty():

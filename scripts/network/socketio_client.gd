@@ -6,6 +6,8 @@ signal connected_to_server()
 signal disconnected_from_server()
 signal namespace_connected(ns: String)
 signal namespace_disconnected(ns: String)
+signal namespace_connect_error(ns: String, reason: String)
+signal emit_failed(ns: String, event_name: String, data: Variant)
 signal event_received(ns: String, event_name: String, data: Variant)
 
 var ws: WebSocketPeer = WebSocketPeer.new()
@@ -61,11 +63,25 @@ func _process(delta: float) -> void:
 			while ws.get_available_packet_count() > 0:
 				var packet = ws.get_packet().get_string_from_utf8()
 				_handle_packet(packet)
+			# Detect half-open / dead mobile sockets when no server heartbeat arrives in time
+			if is_connected_to_server and last_ping_time > 0.0:
+				var now_sec: float = Time.get_ticks_msec() / 1000.0
+				var max_silence: float = maxf(20.0, ping_interval + ping_timeout + 5.0)
+				if now_sec - last_ping_time > max_silence:
+					push_warning("[SocketIO] Ping timeout exceeded (%.1fs silence). Closing stale socket." % (now_sec - last_ping_time))
+					ws.close()
+					ws = WebSocketPeer.new()
+					is_connected_to_server = false
+					last_ping_time = 0.0
+					connected_namespaces.clear()
+					connecting_namespaces.clear()
+					disconnected_from_server.emit()
 		WebSocketPeer.STATE_CLOSING:
 			pass
 		WebSocketPeer.STATE_CLOSED:
 			if is_connected_to_server:
 				is_connected_to_server = false
+				last_ping_time = 0.0
 				connected_namespaces.clear()
 				connecting_namespaces.clear()
 				disconnected_from_server.emit()
@@ -96,10 +112,11 @@ func disconnect_namespace(ns: String) -> void:
 			_send_packet("41" + ns + ",")
 		namespace_disconnected.emit(ns)
 
-func emit_event(ns: String, event_name: String, data: Variant = null) -> void:
-	if not is_connected_to_server:
+func emit_event(ns: String, event_name: String, data: Variant = null) -> bool:
+	if not is_connected_to_server or ws.get_ready_state() != WebSocketPeer.STATE_OPEN:
 		push_warning("[SocketIO] Cannot emit %s, not connected." % event_name)
-		return
+		emit_failed.emit(ns, event_name, data)
+		return false
 	
 	var payload_array = [event_name]
 	if data != null:
@@ -107,7 +124,12 @@ func emit_event(ns: String, event_name: String, data: Variant = null) -> void:
 	
 	var payload_str = JSON.stringify(payload_array)
 	var packet = "42" + (ns + "," if ns != "/" else "") + payload_str
-	_send_packet(packet)
+	var err: Error = ws.send_text(packet)
+	if err != OK:
+		push_warning("[SocketIO] Failed to send %s (err=%d)." % [event_name, err])
+		emit_failed.emit(ns, event_name, data)
+		return false
+	return true
 
 func _send_namespace_connect(ns: String, auth: Dictionary = {}) -> void:
 	if connected_namespaces.has(ns) or connecting_namespaces.has(ns):
@@ -126,6 +148,7 @@ func _handle_packet(packet: String) -> void:
 	if packet.is_empty():
 		return
 	
+	last_ping_time = Time.get_ticks_msec() / 1000.0
 	var engine_type = packet.substr(0, 1)
 	var body = packet.substr(1)
 
@@ -206,3 +229,4 @@ func _handle_socketio_packet(body: String) -> void:
 			connecting_namespaces.erase(ns)
 			pending_auth.erase(ns)
 			push_error("[SocketIO] Namespace '%s' connect error: %s" % [ns, remaining])
+			namespace_connect_error.emit(ns, remaining)

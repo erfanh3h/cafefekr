@@ -97,6 +97,8 @@ func _handle_unauthorized_if_needed(response_code: int, custom_headers: PackedSt
 			break
 	if had_auth and is_instance_valid(GameManager) and GameManager.is_logged_in:
 		auth_token = ""
+		if GameManager.last_auth_error.is_empty():
+			GameManager.last_auth_error = "نشست کاربری شما منقضی شده است. لطفاً دوباره وارد شوید."
 		GameManager.logout()
 
 const REQUEST_TIMEOUT_SEC: float = 12.0

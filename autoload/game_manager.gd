@@ -705,7 +705,6 @@ func add_xp(amount: int) -> void:
 	if OS.is_debug_build():
 		print("[GameManager] Added %d XP. New total: %d" % [amount, user_data["xp"]])
 	user_data_updated.emit(user_data)
-	user_logged_in.emit(user_data)
 
 func add_coins(amount: int) -> void:
 	if amount == 0:
@@ -716,7 +715,6 @@ func add_coins(amount: int) -> void:
 	if OS.is_debug_build():
 		print("[GameManager] Added %d Coins. New total: %d" % [amount, user_data["coin"]])
 	user_data_updated.emit(user_data)
-	user_logged_in.emit(user_data)
 
 func apply_ranked_rewards(score_delta: int, xp_delta: int, coin_delta: int) -> void:
 	if score_delta != 0:
@@ -729,7 +727,6 @@ func apply_ranked_rewards(score_delta: int, xp_delta: int, coin_delta: int) -> v
 	if OS.is_debug_build():
 		print("[GameManager] Applied ranked rewards: score %+d, xp +%d, coin %+d" % [score_delta, xp_delta, coin_delta])
 	user_data_updated.emit(user_data)
-	user_logged_in.emit(user_data)
 
 # ==============================================================================
 # LEVEL & XP PROGRESSION SYSTEM

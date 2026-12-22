@@ -185,8 +185,8 @@ func _update_platform_links_visibility() -> void:
 		return
 	var os_name: String = OS.get_name()
 	if os_name == "Android":
-		platform_links_frame.visible = true
-		btn_windows.visible = true
+		platform_links_frame.visible = false
+		btn_windows.visible = false
 		btn_bazaar.visible = false
 		btn_myket.visible = false
 	elif os_name == "Windows":
