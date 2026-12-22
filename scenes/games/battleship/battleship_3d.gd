@@ -93,10 +93,10 @@ const CMD_BERTH_LENGTHS: Array[int] = [5, 4, 3, 2]
 # Shared Materials (Strictly Opaque for Board/Grid to prevent Z-Fighting!)
 var _mat_mahogany: StandardMaterial3D
 var _mat_brass: StandardMaterial3D
-var _mat_ocean_cell: StandardMaterial3D
-var _mat_ocean_alt: StandardMaterial3D
-var _mat_radar_cell: StandardMaterial3D
-var _mat_radar_alt: StandardMaterial3D
+var _mat_ocean_cell: Material
+var _mat_ocean_alt: Material
+var _mat_radar_cell: Material
+var _mat_radar_alt: Material
 var _mat_ghost_valid: StandardMaterial3D
 var _mat_ghost_invalid: StandardMaterial3D
 var _mat_ship_hull: StandardMaterial3D
@@ -230,25 +230,71 @@ func _init_materials() -> void:
 	_mat_brass.metallic = 0.85
 	_mat_brass.roughness = 0.22
 
-	_mat_ocean_cell = StandardMaterial3D.new()
-	_mat_ocean_cell.albedo_color = Color(0.06, 0.25, 0.40)
-	_mat_ocean_cell.roughness = 0.22
-	_mat_ocean_cell.metallic = 0.20
+	var ocean_shader: Shader = null
+	if ResourceLoader.exists("res://scripts/shaders/mobile_ocean.gdshader"):
+		ocean_shader = load("res://scripts/shaders/mobile_ocean.gdshader") as Shader
 
-	_mat_ocean_alt = StandardMaterial3D.new()
-	_mat_ocean_alt.albedo_color = Color(0.09, 0.31, 0.47)
-	_mat_ocean_alt.roughness = 0.22
-	_mat_ocean_alt.metallic = 0.20
+	if ocean_shader != null:
+		var m_oc := ShaderMaterial.new()
+		m_oc.shader = ocean_shader
+		m_oc.set_shader_parameter("deep_color", Color(0.03, 0.20, 0.36))
+		m_oc.set_shader_parameter("shallow_color", Color(0.08, 0.40, 0.56))
+		m_oc.set_shader_parameter("wave_speed", 1.0)
+		m_oc.set_shader_parameter("wave_scale", 12.5)
+		_mat_ocean_cell = m_oc
 
-	_mat_radar_cell = StandardMaterial3D.new()
-	_mat_radar_cell.albedo_color = Color(0.05, 0.20, 0.30)
-	_mat_radar_cell.roughness = 0.22
-	_mat_radar_cell.metallic = 0.25
+		var m_oa := ShaderMaterial.new()
+		m_oa.shader = ocean_shader
+		m_oa.set_shader_parameter("deep_color", Color(0.05, 0.25, 0.42))
+		m_oa.set_shader_parameter("shallow_color", Color(0.11, 0.46, 0.62))
+		m_oa.set_shader_parameter("wave_speed", 1.0)
+		m_oa.set_shader_parameter("wave_scale", 12.5)
+		_mat_ocean_alt = m_oa
 
-	_mat_radar_alt = StandardMaterial3D.new()
-	_mat_radar_alt.albedo_color = Color(0.08, 0.26, 0.37)
-	_mat_radar_alt.roughness = 0.22
-	_mat_radar_alt.metallic = 0.25
+		# Phase 2 enemy tactical sea: deeper sapphire ocean with calm rolling ripples
+		var m_rc := ShaderMaterial.new()
+		m_rc.shader = ocean_shader
+		m_rc.set_shader_parameter("deep_color", Color(0.025, 0.14, 0.24))
+		m_rc.set_shader_parameter("shallow_color", Color(0.065, 0.29, 0.42))
+		m_rc.set_shader_parameter("foam_color", Color(0.55, 0.85, 0.92))
+		m_rc.set_shader_parameter("wave_speed", 0.85)
+		m_rc.set_shader_parameter("wave_scale", 14.0)
+		m_rc.set_shader_parameter("foam_threshold", 0.74)
+		_mat_radar_cell = m_rc
+
+		var m_ra := ShaderMaterial.new()
+		m_ra.shader = ocean_shader
+		m_ra.set_shader_parameter("deep_color", Color(0.04, 0.18, 0.29))
+		m_ra.set_shader_parameter("shallow_color", Color(0.09, 0.34, 0.48))
+		m_ra.set_shader_parameter("foam_color", Color(0.55, 0.85, 0.92))
+		m_ra.set_shader_parameter("wave_speed", 0.85)
+		m_ra.set_shader_parameter("wave_scale", 14.0)
+		m_ra.set_shader_parameter("foam_threshold", 0.74)
+		_mat_radar_alt = m_ra
+	else:
+		var oc := StandardMaterial3D.new()
+		oc.albedo_color = Color(0.06, 0.25, 0.40)
+		oc.roughness = 0.22
+		oc.metallic = 0.20
+		_mat_ocean_cell = oc
+
+		var oa := StandardMaterial3D.new()
+		oa.albedo_color = Color(0.09, 0.31, 0.47)
+		oa.roughness = 0.22
+		oa.metallic = 0.20
+		_mat_ocean_alt = oa
+
+		var rc := StandardMaterial3D.new()
+		rc.albedo_color = Color(0.05, 0.20, 0.30)
+		rc.roughness = 0.22
+		rc.metallic = 0.25
+		_mat_radar_cell = rc
+
+		var ra := StandardMaterial3D.new()
+		ra.albedo_color = Color(0.08, 0.26, 0.37)
+		ra.roughness = 0.22
+		ra.metallic = 0.25
+		_mat_radar_alt = ra
 
 	_mat_cell_ship_sel = StandardMaterial3D.new()
 	_mat_cell_ship_sel.albedo_color = Color(0.16, 0.58, 0.44)

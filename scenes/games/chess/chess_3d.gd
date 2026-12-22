@@ -84,10 +84,7 @@ func _ready() -> void:
 
 func _load_3d_meshes() -> void:
 	for k in ["pawn", "rook", "knight", "bishop", "queen", "king"]:
-		var m: Mesh = Mobile3DAssets.get_mesh_from_path("res://assets/models/chess/chess_%s.glb" % k)
-		if m == null:
-			m = load("res://assets/models/chess/%s.obj" % k)
-		piece_meshes[k] = m
+		piece_meshes[k] = Mobile3DAssets.get_mesh_from_path("res://assets/models/chess/chess_%s.glb" % k)
 
 func _setup_materials() -> void:
 	var maple_tex := Mobile3DAssets.get_texture("maple_square_256.png")

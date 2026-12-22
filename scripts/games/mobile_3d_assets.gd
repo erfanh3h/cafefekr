@@ -237,6 +237,17 @@ static func create_board_cabinet(inner_size: float, top_texture_name: String = "
 	if _board_top_mats.has(key):
 		var top_idx: int = get_surface_index("board_cabinet.glb", "BoardPlaySurface", 2)
 		mi.set_surface_override_material(top_idx, _board_top_mats[key])
+	if not _board_top_mats.has("__walnut_frame__"):
+		var wf_tex := get_texture("walnut_frame_512.png")
+		if wf_tex != null:
+			var wf_mat := StandardMaterial3D.new()
+			wf_mat.albedo_texture = wf_tex
+			wf_mat.roughness = 0.42
+			wf_mat.metallic = 0.0
+			_board_top_mats["__walnut_frame__"] = wf_mat
+	if _board_top_mats.has("__walnut_frame__"):
+		var wf_idx: int = get_surface_index("board_cabinet.glb", "WalnutFrame", 0)
+		mi.set_surface_override_material(wf_idx, _board_top_mats["__walnut_frame__"])
 	return mi
 
 

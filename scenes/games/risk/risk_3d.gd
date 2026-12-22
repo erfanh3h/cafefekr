@@ -191,12 +191,9 @@ func _exit_tree() -> void:
 	super._exit_tree()
 
 func _load_3d_meshes() -> void:
-	if ResourceLoader.exists("res://assets/models/chess/rook.obj"):
-		_rook_mesh = load("res://assets/models/chess/rook.obj")
-	if ResourceLoader.exists("res://assets/models/chess/knight.obj"):
-		_knight_mesh = load("res://assets/models/chess/knight.obj")
-	if ResourceLoader.exists("res://assets/models/chess/king.obj"):
-		_king_mesh = load("res://assets/models/chess/king.obj")
+	_rook_mesh = Mobile3DAssets.get_mesh_from_path("res://assets/models/chess/chess_rook.glb")
+	_knight_mesh = Mobile3DAssets.get_mesh_from_path("res://assets/models/chess/chess_knight.glb")
+	_king_mesh = Mobile3DAssets.get_mesh_from_path("res://assets/models/chess/chess_king.glb")
 	if ResourceLoader.exists("res://assets/models/risk/crown.obj"):
 		_crown_mesh = load("res://assets/models/risk/crown.obj")
 	else:
