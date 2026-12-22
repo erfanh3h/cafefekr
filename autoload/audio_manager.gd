@@ -51,6 +51,12 @@ const COOLDOWN_MS := {
 	"hit": 45,
 	"chat": 120,
 	"time": 110,
+	"card_deal": 40,
+	"card_snap": 40,
+	"card_flip": 45,
+	"card_shuffle": 180,
+	"coin_clink": 60,
+	"wax_stamp": 100,
 }
 
 const PITCH_VARIANCE := {
@@ -61,6 +67,10 @@ const PITCH_VARIANCE := {
 	"remove_peace": 0.05,
 	"hit": 0.06,
 	"dice": 0.06,
+	"card_deal": 0.07,
+	"card_snap": 0.06,
+	"card_flip": 0.05,
+	"coin_clink": 0.05,
 }
 
 const DUCK_SETTINGS := {
@@ -202,7 +212,8 @@ func _load_audio_assets() -> void:
 	var sound_names := [
 		"add_peace", "bell", "chat", "correct", "dice", "draw", "explode",
 		"hit", "lose", "miss_turn", "move_peace", "queue-finded", "remove_peace",
-		"start_game", "start_turn", "tap", "tap_button", "tap_wrong", "time", "win"
+		"start_game", "start_turn", "tap", "tap_button", "tap_wrong", "time", "win",
+		"card_deal", "card_snap", "card_flip", "card_shuffle", "coin_clink", "wax_stamp"
 	]
 
 	for s_name in sound_names:

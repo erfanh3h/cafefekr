@@ -10,6 +10,7 @@ extends BaseGameBoard
 #   and a compact `[-] +N [+]` reinforcement stepper during combat.
 # ==============================================================================
 
+const CardTabletopFX = preload("res://scenes/games/shared/card_tabletop_fx.gd")
 const RiskMaterials = preload("res://scenes/games/risk/components/risk_materials.gd")
 const Risk3DFactory = preload("res://scenes/games/risk/components/risk_3d_factory.gd")
 const FontHekayat: Font = preload("res://assets/fonts/hekayat.ttf")
@@ -1109,8 +1110,29 @@ func _build_hand_card_widget(
 	hit_btn.add_theme_stylebox_override("focus", empty_sb)
 	hit_btn.add_theme_stylebox_override("disabled", empty_sb)
 	var idx_copy: int = card_idx
+	var zoom_title: String = title_txt
+	var zoom_sub: String = sub_txt
+	var zoom_col: Color = accent_col
+	var zoom_art_path: String = art_path
+	var lp_state := {"fired": false, "timer": null}
+	hit_btn.button_down.connect(func() -> void:
+		lp_state["fired"] = false
+		var t: SceneTreeTimer = get_tree().create_timer(0.42)
+		lp_state["timer"] = t
+		t.timeout.connect(func() -> void:
+			if is_instance_valid(hit_btn) and hit_btn.is_pressed():
+				lp_state["fired"] = true
+				var ztex: Texture2D = load(zoom_art_path) as Texture2D if (not zoom_art_path.is_empty() and ResourceLoader.exists(zoom_art_path)) else null
+				CardTabletopFX.show_zoom_preview(_hud_root, zoom_title, zoom_sub, ztex, zoom_col)
+		)
+	)
 	hit_btn.pressed.connect(func() -> void:
-		AudioManager.sfx_tap()
+		if bool(lp_state["fired"]):
+			lp_state["fired"] = false
+			return
+		CardTabletopFX.sfx("card_snap")
+		CardTabletopFX.haptic(16)
+		CardTabletopFX.pop_bounce(card_panel, 0.94, 0.14)
 		_on_hand_card_selected(idx_copy)
 	)
 	wrapper.add_child(hit_btn)
@@ -1138,6 +1160,7 @@ func on_player_surrendered(gamer_id: int) -> void:
 
 func on_start_game() -> void:
 	_match_started = true
+	CardTabletopFX.sfx("card_shuffle")
 	if game_state == "StartGame":
 		game_state = "Draw"
 	_update_hud_visibility()
@@ -3565,53 +3588,52 @@ func _build_inspector_card_widget(
 	card_panel.add_child(ins_layers)
 
 	if is_mystery_back:
-		# Ornate embossed royal card-back pattern for hidden opponent strategy cards
-		var back_inner := Panel.new()
-		back_inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-		back_inner.offset_left = 7
-		back_inner.offset_right = -7
-		back_inner.offset_top = 7
-		back_inner.offset_bottom = -10
-		back_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		var bi_sb := StyleBoxFlat.new()
-		bi_sb.bg_color = Color(0.16, 0.04, 0.06, 0.92)
-		bi_sb.border_color = Color(0.96, 0.78, 0.34, 0.85)
-		bi_sb.set_border_width_all(2)
-		bi_sb.set_corner_radius_all(9)
-		back_inner.add_theme_stylebox_override("panel", bi_sb)
-		ins_layers.add_child(back_inner)
-
-		var diamond := ColorRect.new()
-		diamond.color = Color(0.88, 0.66, 0.24, 0.16)
-		diamond.custom_minimum_size = Vector2(54, 54)
-		diamond.size = Vector2(54, 54)
-		diamond.pivot_offset = Vector2(27, 27)
-		diamond.rotation_degrees = 45.0
-		diamond.position = Vector2(39, 52)
-		diamond.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		ins_layers.add_child(diamond)
+		# Real painted Persian-Renaissance Risk card back for hidden opponent strategy cards!
+		var rb_p: String = "res://assets/images/cards/back_risk.png"
+		if ResourceLoader.exists(rb_p):
+			var rb_tr := TextureRect.new()
+			rb_tr.texture = load(rb_p) as Texture2D
+			rb_tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			rb_tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			rb_tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			rb_tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ins_layers.add_child(rb_tr)
+			var rb_dim := ColorRect.new()
+			rb_dim.color = Color(0.06, 0.03, 0.02, 0.34)
+			rb_dim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			rb_dim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			ins_layers.add_child(rb_dim)
+		else:
+			var back_inner := Panel.new()
+			back_inner.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			back_inner.offset_left = 7
+			back_inner.offset_right = -7
+			back_inner.offset_top = 7
+			back_inner.offset_bottom = -10
+			back_inner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var bi_sb := StyleBoxFlat.new()
+			bi_sb.bg_color = Color(0.16, 0.04, 0.06, 0.92)
+			bi_sb.border_color = Color(0.96, 0.78, 0.34, 0.85)
+			bi_sb.set_border_width_all(2)
+			bi_sb.set_corner_radius_all(9)
+			back_inner.add_theme_stylebox_override("panel", bi_sb)
+			ins_layers.add_child(back_inner)
 
 		var bv := VBoxContainer.new()
 		bv.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		bv.alignment = BoxContainer.ALIGNMENT_CENTER
-		bv.add_theme_constant_override("separation", 4)
+		bv.add_theme_constant_override("separation", 2)
 		bv.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ins_layers.add_child(bv)
-
-		var q_lbl := Label.new()
-		q_lbl.text = "⚔"
-		q_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		q_lbl.add_theme_font_size_override("font_size", 36)
-		q_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.42))
-		q_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		bv.add_child(q_lbl)
 
 		var c_lbl := Label.new()
 		c_lbl.text = "×" + Risk3DFactory.fa_digits(count)
 		c_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		c_lbl.add_theme_font_override("font", FontHekayat)
-		c_lbl.add_theme_font_size_override("font_size", 28)
-		c_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.68))
+		c_lbl.add_theme_font_size_override("font_size", 36)
+		c_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.62))
+		c_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+		c_lbl.add_theme_constant_override("outline_size", 4)
 		c_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bv.add_child(c_lbl)
 
@@ -3619,8 +3641,10 @@ func _build_inspector_card_widget(
 		t_lbl.text = title_txt
 		t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		t_lbl.add_theme_font_override("font", FontHekayat)
-		t_lbl.add_theme_font_size_override("font_size", 17)
-		t_lbl.add_theme_color_override("font_color", Color(0.95, 0.82, 0.56))
+		t_lbl.add_theme_font_size_override("font_size", 18)
+		t_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+		t_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.95))
+		t_lbl.add_theme_constant_override("outline_size", 3)
 		t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		bv.add_child(t_lbl)
 		return card_panel

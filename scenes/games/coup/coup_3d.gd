@@ -750,6 +750,27 @@ func _build_roles_modal() -> void:
 		r_title_lbl.add_theme_constant_override("outline_size", 2)
 		badge_p.add_child(r_title_lbl)
 
+		# Real illustrated mini role portrait on cheat-sheet row!
+		var port_frame := PanelContainer.new()
+		port_frame.custom_minimum_size = Vector2(46, 58)
+		port_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		port_frame.clip_contents = true
+		var pf_st := StyleBoxFlat.new()
+		pf_st.bg_color = r_col.darkened(0.45)
+		pf_st.border_color = Color(0.96, 0.80, 0.36)
+		pf_st.set_border_width_all(2)
+		pf_st.set_corner_radius_all(8)
+		port_frame.add_theme_stylebox_override("panel", pf_st)
+		var r_tex: Texture2D = CoupCardWidgetScript.get_role_art(r_id)
+		if r_tex != null:
+			var tr := TextureRect.new()
+			tr.texture = r_tex
+			tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			tr.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			port_frame.add_child(tr)
+		row_hb.add_child(port_frame)
+
 		vbox.add_child(row_p)
 
 	var note_p: PanelContainer = PanelContainer.new()
@@ -1569,7 +1590,14 @@ func _refresh_exchange_modal() -> void:
 func _on_action_button_pressed(act_id: String) -> void:
 	if not is_my_turn or phase != "action" or not GameManager.is_game_active:
 		return
-	AudioManager.sfx_button()
+	if act_id in ["income", "foreign_aid", "tax", "steal"]:
+		AudioManager.play_sfx("coin_clink")
+	elif act_id in ["coup", "assassinate"]:
+		AudioManager.play_sfx("wax_stamp")
+	else:
+		AudioManager.play_sfx("card_snap")
+	if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) and AudioManager.is_haptics_enabled:
+		Input.vibrate_handheld(22 if act_id in ["coup", "assassinate"] else 16)
 	if act_id in ["coup", "assassinate", "steal"]:
 		var opps: Array[int] = _get_alive_opponents()
 		if opps.is_empty():
@@ -1619,7 +1647,9 @@ func _on_challenge_pressed() -> void:
 func _on_block_pressed(role_id: String) -> void:
 	if not _is_my_response_needed() or phase != "block_action":
 		return
-	AudioManager.sfx_button()
+	AudioManager.play_sfx("card_snap")
+	if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) and AudioManager.is_haptics_enabled:
+		Input.vibrate_handheld(20)
 	send_move(Commands.Coup_Block, {"block_role": role_id})
 
 func _on_my_card_clicked(card_idx: int, card_dict: Dictionary, _widget: Control) -> void:

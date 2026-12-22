@@ -210,13 +210,23 @@ func _build_tabletop() -> void:
 
 	_add_box(_deck_top_card, Vector3(0.154, 0.003, 0.224), Vector3.ZERO, mat_gold)
 	_add_box(_deck_top_card, Vector3(0.142, 0.0035, 0.212), Vector3(0.0, 0.0005, 0.0), mat_card_back)
-	_add_torus(_deck_top_card, 0.036, 0.042, Vector3(0.0, 0.0025, 0.0), mat_gold)
 	BaseGameBoard.bake_and_replace_static_meshes(_deck_top_card, "BakedDeckTopCard", true)
 
-	var coup_logo: Label3D = _create_label_3d("COUP", 46, Color(1.0, 0.88, 0.36), 0.00125)
-	coup_logo.position = Vector3(0.0, 0.004, 0.0)
-	coup_logo.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	_deck_top_card.add_child(coup_logo)
+	var coup_back_path: String = "res://assets/images/cards/back_coup.png"
+	if ResourceLoader.exists(coup_back_path):
+		var c_tex := load(coup_back_path) as Texture2D
+		if c_tex != null:
+			var cb_mat := StandardMaterial3D.new()
+			cb_mat.albedo_texture = c_tex
+			cb_mat.roughness = 0.28
+			var cb_mi := MeshInstance3D.new()
+			var cb_qm := QuadMesh.new()
+			cb_qm.size = Vector2(0.142, 0.212)
+			cb_mi.mesh = cb_qm
+			cb_mi.material_override = cb_mat
+			cb_mi.position = Vector3(0.0, 0.0028, 0.0)
+			cb_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			_deck_top_card.add_child(cb_mi)
 
 	_deck_count_lbl = _create_label_3d("۷ کارت دربار", 40, Color(0.98, 0.95, 0.86), 0.00128)
 	_deck_count_lbl.position = Vector3(0.0, 0.007, 0.155)
@@ -375,6 +385,12 @@ func update_opponent_stations(seat_data: Dictionary, active_seat: int) -> void:
 	var mat_card_back: StandardMaterial3D = StandardMaterial3D.new()
 	mat_card_back.albedo_color = Color(0.10, 0.09, 0.14)
 	mat_card_back.roughness = 0.26
+	var opp_back_tex: Texture2D = load("res://assets/images/cards/back_coup.png") as Texture2D if ResourceLoader.exists("res://assets/images/cards/back_coup.png") else null
+	var mat_opp_back_face: StandardMaterial3D = StandardMaterial3D.new()
+	if opp_back_tex != null:
+		mat_opp_back_face.albedo_texture = opp_back_tex
+		mat_opp_back_face.roughness = 0.28
+		mat_opp_back_face.cull_mode = BaseMaterial3D.CULL_DISABLED
 
 	var mat_dead_back: StandardMaterial3D = StandardMaterial3D.new()
 	mat_dead_back.albedo_color = Color(0.24, 0.14, 0.14)
@@ -454,7 +470,16 @@ func update_opponent_stations(seat_data: Dictionary, active_seat: int) -> void:
 
 				_add_box(c_piv, Vector3(0.072, 0.102, 0.003), Vector3.ZERO, mat_gold)
 				_add_box(c_piv, Vector3(0.065, 0.094, 0.0035), Vector3(0.0, 0.0, 0.0004), mat_card_back)
-				_add_box(c_piv, Vector3(0.030, 0.044, 0.004), Vector3(0.0, 0.0, 0.0006), trim_mat)
+				if opp_back_tex != null:
+					var ob_mi := MeshInstance3D.new()
+					var ob_qm := QuadMesh.new()
+					ob_qm.size = Vector2(0.065, 0.094)
+					ob_mi.mesh = ob_qm
+					ob_mi.material_override = mat_opp_back_face
+					ob_mi.position = Vector3(0.0, 0.0, 0.0024)
+					c_piv.add_child(ob_mi)
+				else:
+					_add_box(c_piv, Vector3(0.030, 0.044, 0.004), Vector3(0.0, 0.0, 0.0006), trim_mat)
 			else:
 				var role_str: String = String(c_dict.get("role", ""))
 				var role_col: Color = CoupCardWidgetScript.get_role_color(role_str)

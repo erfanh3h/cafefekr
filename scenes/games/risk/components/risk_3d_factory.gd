@@ -436,6 +436,20 @@ static func _build_draw_deck(
 		layer_mi.mesh = layer_bm
 		layer_mi.position = Vector3(0.0, 0.007 + float(i) * 0.0025, 0.0)
 		stack_node.add_child(layer_mi)
+		if i == 7 and deck_type == "strategy" and ResourceLoader.exists("res://assets/images/cards/back_risk.png"):
+			var rb_tex := load("res://assets/images/cards/back_risk.png") as Texture2D
+			if rb_tex != null:
+				var rb_mat := StandardMaterial3D.new()
+				rb_mat.albedo_texture = rb_tex
+				rb_mat.roughness = 0.30
+				var rb_mi := MeshInstance3D.new()
+				var rb_qm := QuadMesh.new()
+				rb_qm.size = Vector2(0.094, 0.122)
+				rb_mi.mesh = rb_qm
+				rb_mi.material_override = rb_mat
+				rb_mi.position = Vector3(0.0, 0.0016, 0.0)
+				rb_mi.rotation_degrees = Vector3(-90.0, 90.0, 0.0)
+				layer_mi.add_child(rb_mi)
 		card_layers.append(layer_mi)
 
 	var glow_mi: MeshInstance3D = MeshInstance3D.new()

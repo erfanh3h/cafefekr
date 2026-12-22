@@ -5,6 +5,7 @@ extends BaseGameBoard
 # - Complete 2-4 player Monopoly rules: Buy/Auction, Houses/Hotels, Mortgage/Unmortgage, Jail options, Debt resolution, and Player Trade.
 # - Gamer-friendly high-contrast typography (24px-38px UI, 34px-54px 3D).
 
+const CardTabletopFX = preload("res://scenes/games/shared/card_tabletop_fx.gd")
 const MonopolyData = preload("res://scenes/games/monopoly/components/monopoly_data.gd")
 const MonopolyBoard3DScript = preload("res://scenes/games/monopoly/components/monopoly_board_3d.gd")
 const FontHekayat: Font = preload("res://assets/fonts/hekayat.ttf")
@@ -73,6 +74,9 @@ var dock_panel: Panel
 var dock_panel_style: StyleBoxFlat
 var my_cash_lbl: Label
 var my_props_lbl: Label
+var _my_deed_dots_hb: HBoxContainer
+var _last_my_cash: int = -1
+var _card_progress_bar: ColorRect
 var my_jail_lbl: Label
 var guide_banner_panel: Panel
 var guide_banner_style: StyleBoxFlat
@@ -518,6 +522,13 @@ func _build_hud() -> void:
 	my_cash_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sb_hb.add_child(my_cash_lbl)
 
+	# Mini colored deed dots strip showing owned streets at a glance!
+	_my_deed_dots_hb = HBoxContainer.new()
+	_my_deed_dots_hb.add_theme_constant_override("separation", 3)
+	_my_deed_dots_hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	_my_deed_dots_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sb_hb.add_child(_my_deed_dots_hb)
+
 	# Row 2 (Height 44px): Highlighted Step-by-Step Guidance Callout Strip
 	guide_banner_panel = Panel.new()
 	guide_banner_panel.custom_minimum_size = Vector2(0, 44)
@@ -792,6 +803,18 @@ func _build_card_popup() -> void:
 	card_popup_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pl_vb.add_child(card_popup_desc)
 
+	# Subtle reading progress bar
+	var prog_bg := ColorRect.new()
+	prog_bg.custom_minimum_size = Vector2(0, 4)
+	prog_bg.color = Color(0.28, 0.20, 0.12, 0.55)
+	prog_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(prog_bg)
+	_card_progress_bar = ColorRect.new()
+	_card_progress_bar.color = Color(0.98, 0.80, 0.28)
+	_card_progress_bar.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	_card_progress_bar.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	prog_bg.add_child(_card_progress_bar)
+
 
 func _build_hint_banner() -> void:
 	hint_banner_panel = PanelContainer.new()
@@ -976,6 +999,36 @@ func _refresh_hud_dock() -> void:
 	if is_instance_valid(my_cash_lbl):
 		my_cash_lbl.text = "💵 $%s" % MonopolyData.fa_num(my_cash)
 		my_cash_lbl.add_theme_color_override("font_color", Color(1.0, 0.36, 0.36) if my_cash < 100 else Color(0.42, 0.98, 0.56))
+		if _last_my_cash >= 0 and my_cash != _last_my_cash and is_instance_valid(hud_root):
+			var delta_c: int = my_cash - _last_my_cash
+			var origin_p: Vector2 = my_cash_lbl.global_position if my_cash_lbl.is_inside_tree() else Vector2(460, 960)
+			CardTabletopFX.spawn_cash_delta(hud_root, delta_c, origin_p + Vector2(-40, -18))
+		_last_my_cash = my_cash
+	if is_instance_valid(_my_deed_dots_hb):
+		for ch in _my_deed_dots_hb.get_children():
+			ch.queue_free()
+		var seen_cnt: int = 0
+		for t_idx in range(tiles_state.size()):
+			if seen_cnt >= 10:
+				break
+			var t_st_var: Variant = tiles_state[t_idx]
+			if typeof(t_st_var) != TYPE_DICTIONARY:
+				continue
+			var t_st: Dictionary = t_st_var as Dictionary
+			if int(t_st.get("owner", 0)) == my_id:
+				var tid_real: int = int(t_st.get("tile_id", t_idx))
+				var tm := MonopolyData.get_tile(tid_real)
+				var gc: Color = MonopolyData.GROUP_COLORS.get(str(tm.get("group", "")), Color(0.86, 0.72, 0.34))
+				var dot := Panel.new()
+				dot.custom_minimum_size = Vector2(9, 14)
+				var d_sb := StyleBoxFlat.new()
+				d_sb.bg_color = gc
+				d_sb.border_color = Color(1, 1, 1, 0.72)
+				d_sb.set_border_width_all(1)
+				d_sb.set_corner_radius_all(3)
+				dot.add_theme_stylebox_override("panel", d_sb)
+				_my_deed_dots_hb.add_child(dot)
+				seen_cnt += 1
 	if is_instance_valid(my_props_lbl):
 		my_props_lbl.text = "🏠 %s ملک" % MonopolyData.fa_num(my_owned)
 	if is_instance_valid(my_jail_lbl):
@@ -1740,16 +1793,28 @@ func _show_chance_chest_card(card: Dictionary, deck: String) -> void:
 	card_popup_title.text = icon_prefix + str(card.get("title", ""))
 	card_popup_desc.text = str(card.get("desc", ""))
 	var art_node: TextureRect = card_popup_panel.find_child("CardArtRect", true, false) as TextureRect
-	if is_instance_valid(art_node):
-		var art_path: String = "res://assets/images/cards/monopoly_chance.png" if deck == "chance" else "res://assets/images/cards/monopoly_chest.png"
-		if ResourceLoader.exists(art_path):
-			art_node.texture = load(art_path) as Texture2D
+	var next_tex: Texture2D = null
+	var back_tex: Texture2D = null
+	var art_path: String = "res://assets/images/cards/monopoly_chance.png" if deck == "chance" else "res://assets/images/cards/monopoly_chest.png"
+	var back_path: String = "res://assets/images/cards/back_monopoly_chance.png" if deck == "chance" else "res://assets/images/cards/back_monopoly_chest.png"
+	if ResourceLoader.exists(art_path):
+		next_tex = load(art_path) as Texture2D
+	if ResourceLoader.exists(back_path):
+		back_tex = load(back_path) as Texture2D
 	card_popup_panel.visible = true
-	card_popup_panel.pivot_offset = card_popup_panel.custom_minimum_size * 0.5
-	card_popup_panel.scale = Vector2(0.05, 0.92)
-	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(card_popup_panel, "scale", Vector2.ONE, 0.28)
-	await get_tree().create_timer(3.2).timeout
+	if is_instance_valid(art_node):
+		art_node.texture = back_tex
+	CardTabletopFX.haptic(18)
+	CardTabletopFX.flip_reveal(card_popup_panel, func() -> void:
+		if is_instance_valid(art_node):
+			art_node.texture = next_tex
+	, 0.34)
+	var read_sec: float = 5.5
+	if is_instance_valid(_card_progress_bar):
+		_card_progress_bar.anchor_right = 1.0
+		var ptw := create_tween()
+		ptw.tween_property(_card_progress_bar, "anchor_right", 0.0, read_sec)
+	await get_tree().create_timer(read_sec).timeout
 	if _card_popup_seq == my_seq and is_instance_valid(card_popup_panel):
 		card_popup_panel.visible = false
 

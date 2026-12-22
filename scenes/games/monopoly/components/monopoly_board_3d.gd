@@ -283,8 +283,8 @@ func _build_cabinet_and_tiles() -> void:
 	_board_root.add_child(inner_brass)
 
 	# Decorative Chance & Chest 3D Card Stacks on the Baize Felt
-	_build_center_card_stack(Vector3(-0.22, SURFACE_Y + 0.004, -0.22), Color(0.86, 0.44, 0.12), "شانس")
-	_build_center_card_stack(Vector3(0.22, SURFACE_Y + 0.004, 0.22), Color(0.16, 0.56, 0.82), "صندوق")
+	_build_center_card_stack(Vector3(-0.22, SURFACE_Y + 0.004, -0.22), Color(0.86, 0.44, 0.12), "شانس", "res://assets/images/cards/back_monopoly_chance.png")
+	_build_center_card_stack(Vector3(0.22, SURFACE_Y + 0.004, 0.22), Color(0.16, 0.56, 0.82), "صندوق", "res://assets/images/cards/back_monopoly_chest.png")
 
 	# Build all 32 Perimeter Tiles
 	_tile_owner_strips.resize(32)
@@ -304,7 +304,7 @@ func _build_cabinet_and_tiles() -> void:
 	_vfx_root.add_child(_active_tile_marker)
 
 
-func _build_center_card_stack(pos: Vector3, col: Color, title_fa: String) -> void:
+func _build_center_card_stack(pos: Vector3, col: Color, title_fa: String, tex_path: String = "") -> void:
 	var st = Node3D.new()
 	st.position = pos
 	st.rotation_degrees.y = 35.0
@@ -323,15 +323,30 @@ func _build_center_card_stack(pos: Vector3, col: Color, title_fa: String) -> voi
 	deck.material_override = mat
 	st.add_child(deck)
 
+	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
+		var c_tex := load(tex_path) as Texture2D
+		if c_tex != null:
+			var top_mat := StandardMaterial3D.new()
+			top_mat.albedo_texture = c_tex
+			top_mat.roughness = 0.28
+			var top_mi := MeshInstance3D.new()
+			var top_qm := QuadMesh.new()
+			top_qm.size = Vector2(0.093, 0.143)
+			top_mi.mesh = top_qm
+			top_mi.material_override = top_mat
+			top_mi.position = Vector3(0.0, 0.0148, 0.0)
+			top_mi.rotation_degrees = Vector3(-90.0, 90.0, 0.0)
+			st.add_child(top_mi)
+
 	var lbl = Label3D.new()
 	lbl.text = title_fa
 	lbl.font = FontHekayat
-	lbl.font_size = 58
+	lbl.font_size = 52
 	lbl.outline_size = 14
-	lbl.pixel_size = 0.00108
+	lbl.pixel_size = 0.00105
 	lbl.modulate = Color(1.0, 0.97, 0.86)
 	lbl.outline_modulate = Color(0.05, 0.03, 0.02, 0.96)
-	lbl.position = Vector3(0.0, 0.017, 0.0)
+	lbl.position = Vector3(0.0, 0.018, 0.068)
 	lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	st.add_child(lbl)
 

@@ -8,6 +8,7 @@ extends Control
 
 signal card_clicked(card_index: int, card_data: Dictionary, widget: Control)
 
+const CardTabletopFX = preload("res://scenes/games/shared/card_tabletop_fx.gd")
 const FontHekayat: Font = preload("res://assets/fonts/hekayat.ttf")
 
 const ROLE_META: Dictionary = {
@@ -117,6 +118,12 @@ func _build_ui(card_size: Vector2) -> void:
 	var is_compact_horizontal: bool = (card_size.y <= 130.0)
 	if is_compact_horizontal:
 		custom_minimum_size = Vector2(120.0, card_size.y)
+	# Physically tilt revealed/lost cards slightly crooked like tossed face-up on the felt
+	if is_revealed:
+		pivot_offset = card_size * 0.5
+		rotation_degrees = -4.0 if (card_index % 2 == 0) else 3.5
+	else:
+		rotation_degrees = 0.0
 
 	_btn = Button.new()
 	_btn.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -160,7 +167,18 @@ func _build_ui(card_size: Vector2) -> void:
 	_btn.add_theme_stylebox_override("pressed", _card_style)
 	_btn.pressed.connect(func() -> void:
 		if is_selectable:
+			CardTabletopFX.haptic(18)
+			CardTabletopFX.sfx("card_snap")
+			CardTabletopFX.pop_bounce(_btn, 0.94, 0.14)
 			card_clicked.emit(card_index, card_data, self)
+		elif not is_revealed:
+			CardTabletopFX.show_zoom_preview(
+				_find_zoom_host(),
+				String(ROLE_META.get(role_id, ROLE_META["duke"])["name_fa"]),
+				String(ROLE_META.get(role_id, ROLE_META["duke"])["ability_tall"]),
+				_get_role_art(role_id),
+				ROLE_META.get(role_id, ROLE_META["duke"])["color"]
+			)
 	)
 	add_child(_btn)
 
@@ -334,15 +352,35 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 			sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
 			art_layers.add_child(sheen)
 		if is_revealed:
+			var seal_box := PanelContainer.new()
+			seal_box.custom_minimum_size = Vector2(68, 34)
+			seal_box.pivot_offset = Vector2(34, 17)
+			seal_box.rotation_degrees = -14.0
+			seal_box.anchor_left = 0.5
+			seal_box.anchor_top = 0.5
+			seal_box.anchor_right = 0.5
+			seal_box.anchor_bottom = 0.5
+			seal_box.offset_left = -34
+			seal_box.offset_right = 34
+			seal_box.offset_top = -17
+			seal_box.offset_bottom = 17
+			seal_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			var sb_seal := StyleBoxFlat.new()
+			sb_seal.bg_color = Color(0.62, 0.09, 0.11, 0.94)
+			sb_seal.border_color = Color(0.96, 0.72, 0.42, 0.92)
+			sb_seal.set_border_width_all(2)
+			sb_seal.set_corner_radius_all(12)
+			seal_box.add_theme_stylebox_override("panel", sb_seal)
 			var burn_lbl := Label.new()
-			burn_lbl.text = "✖"
+			burn_lbl.text = "سوخت"
 			burn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 			burn_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-			burn_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			burn_lbl.add_theme_font_size_override("font_size", 42)
-			burn_lbl.add_theme_color_override("font_color", Color(1.0, 0.28, 0.28, 0.92))
+			burn_lbl.add_theme_font_override("font", FontHekayat)
+			burn_lbl.add_theme_font_size_override("font_size", 20)
+			burn_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.80))
 			burn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			art_layers.add_child(burn_lbl)
+			seal_box.add_child(burn_lbl)
+			art_layers.add_child(seal_box)
 	else:
 		var icon_lbl: Label = Label.new()
 		icon_lbl.text = "💀" if is_revealed else String(meta["icon"])
@@ -433,6 +471,18 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_sel_badge.add_child(b_lbl)
 		vbox.add_child(_sel_badge)
+
+func _find_zoom_host() -> Control:
+	var n: Node = get_parent()
+	var top_ctrl: Control = self
+	while n != null:
+		if n is Control:
+			top_ctrl = n as Control
+		n = n.get_parent()
+	return top_ctrl
+
+static func get_role_art(role: String) -> Texture2D:
+	return _get_role_art(role.to_lower())
 
 static func get_role_name_fa(role: String) -> String:
 	var r: String = role.to_lower()

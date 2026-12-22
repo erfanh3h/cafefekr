@@ -292,26 +292,29 @@ func _build_tabletop() -> void:
 
 	_add_box(_draw_top_card, Vector3(0.174, 0.003, 0.254), Vector3.ZERO, mat_white_card)
 	_add_box(_draw_top_card, Vector3(0.158, 0.0035, 0.238), Vector3(0.0, 0.0005, 0.0), mat_uno_back)
-
-	var dt_oval: MeshInstance3D = MeshInstance3D.new()
-	var dto_cyl: CylinderMesh = CylinderMesh.new()
-	dto_cyl.top_radius = 0.062
-	dto_cyl.bottom_radius = 0.062
-	dto_cyl.height = 0.002
-	dto_cyl.radial_segments = 16 if GameManager.is_mobile else 24
-	dt_oval.mesh = dto_cyl
-	dt_oval.scale = Vector3(1.0, 1.0, 1.42)
-	dt_oval.position = Vector3(0.0, 0.0022, 0.0)
-	dt_oval.rotation_degrees = Vector3(0.0, -18.0, 0.0)
-	dt_oval.material_override = mat_uno_red
-	_draw_top_card.add_child(dt_oval)
 	BaseGameBoard.bake_and_replace_static_meshes(_draw_top_card, "BakedDrawTopCard", true)
 
-	var uno_logo_3d: Label3D = _create_label_3d("UNO", 46, Color(1.0, 0.86, 0.18), 0.00115)
-	uno_logo_3d.outline_size = 12
-	uno_logo_3d.position = Vector3(0.0, 0.004, 0.0)
-	uno_logo_3d.rotation_degrees = Vector3(-90.0, 0.0, -15.0)
-	_draw_top_card.add_child(uno_logo_3d)
+	var uno_back_path: String = "res://assets/images/cards/back_uno.png"
+	if ResourceLoader.exists(uno_back_path):
+		var u_tex := load(uno_back_path) as Texture2D
+		if u_tex != null:
+			var ub_mat := StandardMaterial3D.new()
+			ub_mat.albedo_texture = u_tex
+			ub_mat.roughness = 0.26
+			var ub_mi := MeshInstance3D.new()
+			var ub_qm := QuadMesh.new()
+			ub_qm.size = Vector2(0.168, 0.244)
+			ub_mi.mesh = ub_qm
+			ub_mi.material_override = ub_mat
+			ub_mi.position = Vector3(0.0, 0.0028, 0.0)
+			ub_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+			_draw_top_card.add_child(ub_mi)
+	else:
+		var uno_logo_3d: Label3D = _create_label_3d("UNO", 46, Color(1.0, 0.86, 0.18), 0.00115)
+		uno_logo_3d.outline_size = 12
+		uno_logo_3d.position = Vector3(0.0, 0.004, 0.0)
+		uno_logo_3d.rotation_degrees = Vector3(-90.0, 0.0, -15.0)
+		_draw_top_card.add_child(uno_logo_3d)
 
 	_draw_count_label = _create_label_3d("۸۰ کارت", 34, Color(0.95, 0.96, 0.90), 0.00118)
 	_draw_count_label.position = Vector3(0.0, 0.007, 0.168)

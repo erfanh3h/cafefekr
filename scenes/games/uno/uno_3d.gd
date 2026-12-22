@@ -6,6 +6,7 @@ extends BaseGameBoard
 # - Gamer-friendly, zero-clutter HUD: Open floating curved card fan at the bottom (1-tap play!)
 #   with contextual floating pills ONLY when needed (Pass Turn after drawing, UNO shout, or Draw prompt)
 
+const CardTabletopFX = preload("res://scenes/games/shared/card_tabletop_fx.gd")
 const UnoCardWidgetScript = preload("res://scenes/games/uno/components/uno_card_widget.gd")
 const UnoTable3DScript = preload("res://scenes/games/uno/components/uno_table_3d.gd")
 const UnoVFXOverlayScript = preload("res://scenes/games/uno/components/uno_vfx_layer.gd")
@@ -171,6 +172,7 @@ var _card_widget_pool: Array[UnoCardWidget] = []
 var _sort_by_value_first: bool = false
 var _uno_pulse_tween: Tween
 var _draw_pulse_tween: Tween
+var _last_crest_color: String = ""
 var _last_top_pill_y: float = -1.0
 var _is_mobile_gpu: bool = false
 var _hud_vis_accum: float = 0.0
@@ -812,6 +814,9 @@ func _refresh_top_status_pill(_playable_cnt: int) -> void:
 	if active_color_chip_label:
 		active_color_chip_label.text = "رنگ: " + String(UNO_COLOR_NAMES_FA.get(current_color, "قرمز"))
 		active_color_chip_label.add_theme_color_override("font_color", Color.WHITE if current_color != "yellow" else Color(0.14, 0.12, 0.04))
+	if current_color != _last_crest_color and is_instance_valid(active_color_chip):
+		_last_crest_color = current_color
+		CardTabletopFX.pop_bounce(active_color_chip, 0.80, 0.24)
 
 	if direction_chip_label:
 		direction_chip_label.text = "↻ ساعتگرد" if direction >= 0 else "↺ پادساعتگرد"
@@ -1035,7 +1040,8 @@ func _get_my_hand_center_screen_pos() -> Vector2:
 # ==============================================================================
 
 func _on_hand_card_tapped(uid: int, card_data: Dictionary, _widget: Control) -> void:
-	AudioManager.sfx_tap()
+	CardTabletopFX.sfx("card_deal")
+	CardTabletopFX.haptic(12)
 	if not is_my_turn:
 		if is_instance_valid(vfx_layer):
 			vfx_layer.show_contextual_toast("⏳ هنوز نوبت شما نرسیده است", Color(0.95, 0.78, 0.30), 1.5)
@@ -1067,6 +1073,8 @@ func _on_hand_card_play_confirmed(uid: int, card_data: Dictionary, widget: Contr
 		if is_instance_valid(vfx_layer):
 			vfx_layer.show_contextual_toast("⚠️ این کارت قابل بازی نیست!", Color(1.0, 0.45, 0.45), 1.6)
 		return
+	CardTabletopFX.sfx("card_snap")
+	CardTabletopFX.haptic(20)
 
 	var c_col: String = String(card_data.get("color", ""))
 	var c_val: String = String(card_data.get("value", ""))
