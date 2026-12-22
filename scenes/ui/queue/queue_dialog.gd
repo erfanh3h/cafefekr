@@ -55,15 +55,7 @@ func _is_mobile() -> bool:
 
 
 static func _fa_digits(val: Variant) -> String:
-	var s: String = str(val)
-	var fa: Array[String] = ["۰", "۱", "۲", "۳", "۴", "۵", "۶", "۷", "۸", "۹"]
-	var out: String = ""
-	for ch in s:
-		if ch >= "0" and ch <= "9":
-			out += fa[int(ch)]
-		else:
-			out += ch
-	return out
+	return GameManager.to_fa_num(val)
 
 
 func _ready() -> void:
@@ -135,6 +127,9 @@ func _setup_accept_ui() -> void:
 
 
 func _apply_responsive_size() -> void:
+	if ResponsiveUI != null:
+		ResponsiveUI.fit_dialog(self, 580.0, 740.0, 320.0, 380.0, true)
+		return
 	var vp_w: float = get_viewport_rect().size.x if get_viewport() != null else 720.0
 	var target_w: float = clampf(vp_w - 36.0, 320.0, 600.0)
 	custom_minimum_size = Vector2(target_w, 0.0)

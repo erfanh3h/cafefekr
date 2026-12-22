@@ -134,13 +134,10 @@ func _make_modal_panel_style(modulate_col: Color = Color.WHITE, compact: bool = 
 
 
 func _load_avatar_tex(avatar_id: int) -> Texture2D:
-	var path: String = "res://assets/icons/Avatars/%d.png" % avatar_id
-	if ResourceLoader.exists(path):
-		return load(path)
-	var fallback: String = "res://assets/icons/Avatars/0.png"
-	if ResourceLoader.exists(fallback):
-		return load(fallback)
-	return null
+	var cached: Texture2D = CafeSocialTheme.get_avatar_texture(avatar_id)
+	if cached != null:
+		return cached
+	return CafeSocialTheme.get_avatar_texture(0)
 
 
 func _format_mode_tag(is_friendly: bool) -> String:
@@ -533,6 +530,41 @@ func _build_multiplayer_podium(winner_player_index: int, my_idx: int) -> void:
 		var fid: int = GameManager.get_player_frame_id(pd)
 		var av_ctrl: Control = CafeSocialTheme.make_avatar_badge(av_id, fid, 68.0)
 		rh.add_child(av_ctrl)
+
+		var target_uid: String = str(pd.get("user_id", pd.get("_id", "")))
+		var can_add_friend: bool = (not is_me) and (not GameManager.is_spectating) and (not target_uid.is_empty()) and (not GameManager.is_bot_user_id(target_uid)) and (not bool(pd.get("is_bot", false)))
+		if can_add_friend:
+			var btn_add: Button = Button.new()
+			btn_add.text = "+ دوستی"
+			btn_add.custom_minimum_size = Vector2(90, 44)
+			btn_add.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+			btn_add.focus_mode = Control.FOCUS_NONE
+			btn_add.add_theme_font_override("font", FONT_VAZIR)
+			ResponsiveUI.apply_text(btn_add, UITypography.Role.CAPTION, {"min_px": 14, "max_px": 17})
+			KenneyUI.style_button(btn_add, KenneyUI.COLOR_BLUE)
+			ActionVFXManager.apply_button_juice(btn_add, "tap_button")
+			btn_add.pressed.connect(func():
+				AudioManager.sfx_tap()
+				btn_add.disabled = true
+				btn_add.text = "..."
+				NetworkManager.api.send_friend_request(target_uid, "", func(ok: bool, _code: int, data: Variant):
+					if not is_instance_valid(btn_add):
+						return
+					if ok:
+						btn_add.text = "✓ ارسال شد"
+						KenneyUI.style_button(btn_add, KenneyUI.COLOR_GREEN)
+					else:
+						var detail: String = str(data.get("detail", "")) if typeof(data) == TYPE_DICTIONARY else ""
+						if "دوست" in detail or "friend" in detail.to_lower():
+							btn_add.text = "دوست هستید"
+						elif "ارسال" in detail or "pending" in detail.to_lower():
+							btn_add.text = "در انتظار"
+						else:
+							btn_add.disabled = false
+							btn_add.text = "+ دوستی"
+				)
+			)
+			rh.add_child(btn_add)
 
 		_multi_podium_box.add_child(row_card)
 

@@ -100,6 +100,12 @@ func _ready() -> void:
 		ResponsiveUI.layout_changed.connect(_on_responsive_layout_changed)
 	_sync_responsive_shell()
 
+	if is_instance_valid(sound_settings_popup) and not sound_settings_requested.is_connected(sound_settings_popup.open):
+		sound_settings_requested.connect(func():
+			if is_instance_valid(sound_settings_popup):
+				sound_settings_popup.open()
+		)
+
 	switch_to_tab("play")
 
 
@@ -263,6 +269,8 @@ func _wire_tab_signals(tab_name: String, tab_inst: Control) -> void:
 			tab_inst.lobby_pressed.connect(func(): lobby_pressed.emit())
 			if tab_inst.has_signal("watch_live_requested"):
 				tab_inst.watch_live_requested.connect(func(): watch_live_requested.emit())
+			if tab_inst.has_signal("sound_settings_requested"):
+				tab_inst.sound_settings_requested.connect(func(): sound_settings_requested.emit())
 			if tab_inst.has_signal("exit_requested"):
 				tab_inst.exit_requested.connect(func(): exit_confirm_dialog.open())
 			if tab_inst.has_signal("notifications_page_requested"):

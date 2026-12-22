@@ -61,6 +61,7 @@ const RESEND_COOLDOWN_SEC: int = 60
 
 var current_phone: String = ""
 var is_mandatory_username: bool = false
+var _dialog_mode: String = "login" # "login" | "username" | "phone_upgrade"
 
 var _otp_slots: Array[PanelContainer] = []
 var _resend_seconds_left: int = 0
@@ -159,14 +160,15 @@ func _recenter_vertical() -> void:
 	if is_instance_valid(vp):
 		var vp_h: float = vp.get_visible_rect().size.y
 		if vp_h > 0.0:
-			h = minf(h, minf(560.0, vp_h - 40.0))
-	h = clampf(h, 320.0, 580.0)
+			h = minf(h, vp_h - 40.0)
+	h = maxf(h, 320.0)
 	offset_top = -h * 0.5
 	offset_bottom = h * 0.5
 	pivot_offset = Vector2(custom_minimum_size.x * 0.5, h * 0.5)
 
 
 func open() -> void:
+	_dialog_mode = "login"
 	is_mandatory_username = false
 	btn_close_top.visible = false
 	btn_guest_login.visible = false
@@ -179,6 +181,7 @@ func open() -> void:
 
 
 func open_for_username_completion() -> void:
+	_dialog_mode = "username"
 	is_mandatory_username = true
 	btn_close_top.visible = false
 	lbl_title.text = "انتخاب نام کاربری"
@@ -189,6 +192,7 @@ func open_for_username_completion() -> void:
 
 
 func open_for_phone_upgrade(reason: String = "") -> void:
+	_dialog_mode = "phone_upgrade"
 	is_mandatory_username = false
 	btn_close_top.visible = false
 	btn_guest_login.visible = false
@@ -217,6 +221,9 @@ func close() -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and visible:
+		if step2_container.visible and not _is_verifying_code:
+			AudioManager.sfx_tap()
+			_show_step1()
 		get_viewport().set_input_as_handled()
 
 
@@ -284,7 +291,7 @@ func _show_step1() -> void:
 	step2_container.visible = false
 	step3_container.visible = false
 	_update_stepper(1)
-	if lbl_title.text == "تأیید شماره موبایل" or lbl_title.text == "انتخاب نام کاربری":
+	if _dialog_mode != "phone_upgrade":
 		lbl_title.text = "به کافه فکر خوش آمدید"
 	lbl_tagline.text = "با شماره موبایل وارد شوید تا امتیاز و پیشرفت شما همیشه محفوظ بماند"
 	_clear_status()

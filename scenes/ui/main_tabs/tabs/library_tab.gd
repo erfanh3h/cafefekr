@@ -28,6 +28,7 @@ var _current_filter: String = "all"
 var _all_games_data: Array[Dictionary] = []
 var _game_cards_built: bool = false
 var _game_card_entries: Array[Dictionary] = []
+var _empty_search_box: VBoxContainer = null
 var _game_icon_cache: Dictionary = {}
 var _shared_card_style: StyleBoxTexture = null
 var _shared_tut_btn_style: StyleBoxFlat = null
@@ -182,24 +183,88 @@ func get_first_tutorial_button_control() -> Control:
 	return null
 
 
+static func _normalize_search_text(raw: String) -> String:
+	var s: String = raw.strip_edges().to_lower()
+	s = s.replace("ي", "ی").replace("ك", "ک").replace("ة", "ه").replace("أ", "ا").replace("إ", "ا").replace("آ", "ا")
+	s = s.replace("\u200c", "").replace(" ", "")
+	return s
+
+
+static func _truncate_narrative(text: String, max_chars: int = 58) -> String:
+	var clean: String = text.strip_edges()
+	if clean.length() <= max_chars:
+		return clean
+	var cut: String = clean.substr(0, max_chars)
+	var last_space: int = cut.rfind(" ")
+	if last_space > int(max_chars * 0.55):
+		cut = cut.substr(0, last_space)
+	return cut.strip_edges() + "…"
+
+
 func _populate_grid() -> void:
 	_ensure_grid_cards_built()
 
-	var query: String = search_input.text.strip_edges()
+	var query: String = _normalize_search_text(search_input.text)
 	var allowed: Array = CATEGORY_MAP.get(_current_filter, []) if _current_filter != "all" else []
+	var visible_count: int = 0
 
 	for entry in _game_card_entries:
 		var card: PanelContainer = entry["card"] as PanelContainer
 		if not is_instance_valid(card):
 			continue
-		var gid: String = str(entry["id"])
-		var name_fa: String = str(entry["name_fa"])
+		var gid_norm: String = _normalize_search_text(str(entry["id"]))
+		var name_norm: String = _normalize_search_text(str(entry["name_fa"]))
+		var gid_raw: String = str(entry["id"])
 		var visible_match: bool = true
-		if not query.is_empty() and query not in name_fa and query not in gid:
+		if not query.is_empty() and query not in name_norm and query not in gid_norm:
 			visible_match = false
-		elif _current_filter != "all" and gid not in allowed:
+		elif _current_filter != "all" and gid_raw not in allowed:
 			visible_match = false
 		card.visible = visible_match
+		if visible_match:
+			visible_count += 1
+
+	if is_instance_valid(browse_scroll):
+		browse_scroll.scroll_vertical = 0
+
+	if not is_instance_valid(_empty_search_box) and is_instance_valid(grid_container):
+		var parent_node: Node = grid_container.get_parent()
+		if parent_node is Control:
+			_empty_search_box = VBoxContainer.new()
+			_empty_search_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_empty_search_box.alignment = BoxContainer.ALIGNMENT_CENTER
+			_empty_search_box.add_theme_constant_override("separation", 12)
+			_empty_search_box.add_child(CafeSocialTheme.make_empty_state(
+				CafeSocialTheme.ICO_INFO,
+				"نتیجه‌ای یافت نشد",
+				"هیچ بازی‌ای با این نام یا دسته‌بندی پیدا نشد."
+			))
+			var btn_clear_search: Button = Button.new()
+			btn_clear_search.text = "پاک کردن جستجو"
+			btn_clear_search.custom_minimum_size = Vector2(200, 50)
+			btn_clear_search.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			btn_clear_search.focus_mode = Control.FOCUS_NONE
+			KenneyUI.style_button(btn_clear_search, KenneyUI.COLOR_BLUE)
+			ActionVFXManager.apply_button_juice(btn_clear_search, "tap_button")
+			btn_clear_search.pressed.connect(func():
+				AudioManager.sfx_tap()
+				search_input.text = ""
+				_current_filter = "all"
+				_update_filter_button_styles()
+				_populate_grid()
+			)
+			_empty_search_box.add_child(btn_clear_search)
+			if parent_node is ScrollContainer:
+				# Place outside GridContainer inside BrowseView so it doesn't distort grid columns
+				browse_view.add_child(_empty_search_box)
+				browse_view.move_child(_empty_search_box, browse_scroll.get_index())
+			else:
+				parent_node.add_child(_empty_search_box)
+
+	if is_instance_valid(_empty_search_box):
+		_empty_search_box.visible = (visible_count == 0)
+	if is_instance_valid(browse_scroll):
+		browse_scroll.visible = (visible_count > 0)
 
 
 func _bind_scroll_safe_tap(btn: BaseButton, on_tap: Callable) -> void:
@@ -317,7 +382,7 @@ func _create_game_card(g: Dictionary) -> PanelContainer:
 	desc_lbl.add_theme_font_override("font", CafeSocialTheme.FONT_BODY)
 	ResponsiveUI.apply_text(desc_lbl, UITypography.Role.BODY_SM, {"min_px": 15, "max_px": 20, "ellipsis": true})
 	desc_lbl.add_theme_color_override("font_color", CafeSocialTheme.COL_WARM_CREAM)
-	desc_lbl.text = str(g["narrative"]).substr(0, 56) + "..."
+	desc_lbl.text = _truncate_narrative(str(g["narrative"]), 58)
 	desc_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	text_col.add_child(desc_lbl)
 

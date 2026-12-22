@@ -193,7 +193,7 @@ func _render_ai_level_bar() -> void:
 	# RTL visual order (rightmost = Easy [1], Medium [2], Hard [3])
 	var levels: Array[Dictionary] = [
 		{"level": GameRegistry.CLASSIC_AI_LEVEL_HARD, "diff": "hard", "label": "سخت"},
-		{"level": GameRegistry.CLASSIC_AI_LEVEL_MEDIUM, "diff": "normal", "label": "متوسط (پیش‌فرض)"},
+		{"level": GameRegistry.CLASSIC_AI_LEVEL_MEDIUM, "diff": "normal", "label": "متوسط"},
 		{"level": GameRegistry.CLASSIC_AI_LEVEL_EASY, "diff": "easy", "label": "آسان"}
 	]
 

@@ -104,8 +104,20 @@ const KORIS: Array[String] = [
 	"هنوز اول راحته!"
 ]
 
+# Indices of polite / sportsmanlike phrases in KORIS (preserves exact network IDs 101..178)
+const POLITE_KORI_INDICES: Array[int] = [
+	1, 4, 7, 10, 13, 16, 19, 22, 25, 28, 31, 34, 37, 40, 43, 46, 49, 52, 55, 58, 61, 64, 65, 67, 70, 73, 74, 76
+]
+# Exact / near duplicate indices hidden from UI while preserving array indices for network compatibility
+const HIDDEN_DUPLICATE_KORI_INDICES: Array[int] = [35, 45, 58]
+
+var _kori_tab_bar: HBoxContainer = null
+var _btn_kori_polite: Button = null
+var _btn_kori_taunt: Button = null
+var _kori_category: String = "polite" # "polite" | "taunt"
 var _kori_scroll: ScrollContainer = null
 var _kori_grid: GridContainer = null
+var _kori_cards: Array[Dictionary] = []
 var _pop_tween: Tween = null
 
 
@@ -165,8 +177,45 @@ func _build_grid() -> void:
 
 
 func _build_kori_list() -> void:
+	if _kori_tab_bar and is_instance_valid(_kori_tab_bar):
+		_kori_tab_bar.queue_free()
 	if _kori_scroll and is_instance_valid(_kori_scroll):
 		_kori_scroll.queue_free()
+	_kori_cards.clear()
+
+	_kori_tab_bar = HBoxContainer.new()
+	_kori_tab_bar.name = "KoriTabBar"
+	_kori_tab_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_kori_tab_bar.add_theme_constant_override("separation", 8)
+	_kori_tab_bar.visible = false
+
+	_btn_kori_taunt = Button.new()
+	_btn_kori_taunt.text = "کری‌خوانی"
+	_btn_kori_taunt.custom_minimum_size = Vector2(0, 44)
+	_btn_kori_taunt.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_kori_taunt.focus_mode = Control.FOCUS_NONE
+	_btn_kori_taunt.add_theme_font_override("font", FONT_UI)
+	ResponsiveUI.apply_text(_btn_kori_taunt, UITypography.Role.BUTTON_SM, {"min_px": 15, "max_px": 19})
+	_btn_kori_taunt.pressed.connect(func():
+		AudioManager.sfx_tap()
+		_set_kori_category("taunt")
+	)
+	_kori_tab_bar.add_child(_btn_kori_taunt)
+
+	_btn_kori_polite = Button.new()
+	_btn_kori_polite.text = "محترمانه و تشویق"
+	_btn_kori_polite.custom_minimum_size = Vector2(0, 44)
+	_btn_kori_polite.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_btn_kori_polite.focus_mode = Control.FOCUS_NONE
+	_btn_kori_polite.add_theme_font_override("font", FONT_UI)
+	ResponsiveUI.apply_text(_btn_kori_polite, UITypography.Role.BUTTON_SM, {"min_px": 15, "max_px": 19})
+	_btn_kori_polite.pressed.connect(func():
+		AudioManager.sfx_tap()
+		_set_kori_category("polite")
+	)
+	_kori_tab_bar.add_child(_btn_kori_polite)
+	vbox.add_child(_kori_tab_bar)
+
 	_kori_scroll = ScrollContainer.new()
 	_kori_scroll.name = "KoriScroll"
 	_kori_scroll.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -190,8 +239,8 @@ func _build_kori_list() -> void:
 	normal_style.set_corner_radius_all(12)
 	normal_style.content_margin_left = 10
 	normal_style.content_margin_right = 10
-	normal_style.content_margin_top = 4
-	normal_style.content_margin_bottom = 4
+	normal_style.content_margin_top = 8
+	normal_style.content_margin_bottom = 8
 	normal_style.shadow_color = Color(0, 0, 0, 0.30)
 	normal_style.shadow_size = 0 if ResponsiveUI.is_mobile() else 3
 
@@ -200,9 +249,11 @@ func _build_kori_list() -> void:
 	hover_style.border_color = Color(1.0, 0.86, 0.35, 1.0)
 
 	for idx in range(KORIS.size()):
+		if idx in HIDDEN_DUPLICATE_KORI_INDICES:
+			continue
 		var card := PanelContainer.new()
 		card.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		card.custom_minimum_size = Vector2(0, 46)
+		card.custom_minimum_size = Vector2(0, 50)
 		card.mouse_filter = Control.MOUSE_FILTER_PASS
 		card.add_theme_stylebox_override("panel", normal_style)
 
@@ -250,8 +301,25 @@ func _build_kori_list() -> void:
 					_kori_scroll.scroll_vertical = max(0, int(drag_state["start_scroll"]) - int(dy))
 		)
 		_kori_grid.add_child(card)
+		var cat: String = "polite" if idx in POLITE_KORI_INDICES else "taunt"
+		_kori_cards.append({"node": card, "cat": cat})
 
 	vbox.add_child(_kori_scroll)
+	_set_kori_category(_kori_category)
+
+
+func _set_kori_category(cat: String) -> void:
+	_kori_category = cat if cat in ["polite", "taunt"] else "polite"
+	for entry in _kori_cards:
+		var node: Control = entry["node"] as Control
+		if is_instance_valid(node):
+			node.visible = (str(entry["cat"]) == _kori_category)
+	if is_instance_valid(_kori_scroll):
+		_kori_scroll.scroll_vertical = 0
+	if is_instance_valid(_btn_kori_polite):
+		HudTheme.apply_rail_button_style(_btn_kori_polite, _kori_category == "polite")
+	if is_instance_valid(_btn_kori_taunt):
+		HudTheme.apply_rail_button_style(_btn_kori_taunt, _kori_category == "taunt")
 
 
 func _open_downward(anchor_btn: Control) -> void:
@@ -304,6 +372,8 @@ func open_stickers(anchor_btn: Control = null) -> void:
 		lbl_title.text = "😊 استیکرها و ایموجی‌ها"
 	if is_instance_valid(sticker_scroll):
 		sticker_scroll.visible = true
+	if is_instance_valid(_kori_tab_bar):
+		_kori_tab_bar.visible = false
 	if is_instance_valid(_kori_scroll):
 		_kori_scroll.visible = false
 	_open_downward(anchor_btn)
@@ -313,9 +383,11 @@ func open_koris(anchor_btn: Control = null) -> void:
 	if GameManager.chat_and_stickers_disabled:
 		return
 	if is_instance_valid(lbl_title):
-		lbl_title.text = "💬 کری‌خوانی سریع"
+		lbl_title.text = "💬 پیام و کری‌خوانی سریع"
 	if is_instance_valid(sticker_scroll):
 		sticker_scroll.visible = false
+	if is_instance_valid(_kori_tab_bar):
+		_kori_tab_bar.visible = true
 	if is_instance_valid(_kori_scroll):
 		_kori_scroll.visible = true
 	_open_downward(anchor_btn)

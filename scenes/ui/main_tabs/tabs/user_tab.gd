@@ -41,6 +41,13 @@ var _cosmetics_built: bool = false
 var _avatar_entries: Array[Dictionary] = []
 var _frames_built: bool = false
 var _frame_entries: Array[Dictionary] = []
+var _toast_token: int = 0
+var _saved_privacy_snapshot: Dictionary = {}
+var _privacy_toggle_map: Dictionary = {}
+var _sticky_save_bar: PanelContainer = null
+var _lbl_save_hint: Label = null
+var _btn_sticky_save: Button = null
+var _save_busy: bool = false
 
 
 func _ready() -> void:
@@ -78,11 +85,152 @@ func _ready() -> void:
 	if GameManager.has_signal("user_data_updated"):
 		GameManager.user_data_updated.connect(func(_u): refresh_all())
 
+	_build_sticky_save_bar()
 	switch_subtab("cosmetics")
+
+
+func _build_sticky_save_bar() -> void:
+	var outer_vbox: VBoxContainer = get_node_or_null("OuterMargin/MainPanel/InnerMargin/VBox") as VBoxContainer
+	if not is_instance_valid(outer_vbox):
+		return
+	_sticky_save_bar = PanelContainer.new()
+	_sticky_save_bar.name = "StickySaveBar"
+	_sticky_save_bar.visible = false
+	var bar_sb: StyleBoxFlat = StyleBoxFlat.new()
+	bar_sb.bg_color = Color(0.11, 0.072, 0.042, 0.96)
+	bar_sb.border_color = Color("#E5B84B")
+	bar_sb.set_border_width_all(2)
+	bar_sb.set_corner_radius_all(16)
+	bar_sb.content_margin_left = 14.0
+	bar_sb.content_margin_right = 14.0
+	bar_sb.content_margin_top = 10.0
+	bar_sb.content_margin_bottom = 10.0
+	_sticky_save_bar.add_theme_stylebox_override("panel", bar_sb)
+
+	var hbox: HBoxContainer = HBoxContainer.new()
+	hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	hbox.add_theme_constant_override("separation", 12)
+	_sticky_save_bar.add_child(hbox)
+
+	_btn_sticky_save = Button.new()
+	_btn_sticky_save.text = "ذخیره تغییرات"
+	_btn_sticky_save.custom_minimum_size = Vector2(180, 56)
+	_btn_sticky_save.focus_mode = Control.FOCUS_NONE
+	_btn_sticky_save.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	_btn_sticky_save.add_theme_font_override("font", CafeSocialTheme.FONT_TITLE)
+	ResponsiveUI.apply_text(_btn_sticky_save, UITypography.Role.BUTTON_MD, {"min_px": 18, "max_px": 24})
+	KenneyUI.style_button(_btn_sticky_save, KenneyUI.COLOR_GREEN)
+	ActionVFXManager.apply_button_juice(_btn_sticky_save, "tap_button")
+	_btn_sticky_save.pressed.connect(_on_sticky_save_pressed)
+	hbox.add_child(_btn_sticky_save)
+
+	_lbl_save_hint = Label.new()
+	_lbl_save_hint.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_lbl_save_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_lbl_save_hint.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_lbl_save_hint.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_lbl_save_hint.add_theme_font_override("font", CafeSocialTheme.FONT_BODY)
+	ResponsiveUI.apply_text(_lbl_save_hint, UITypography.Role.BODY_SM, {"min_px": 16, "max_px": 20, "wrap": true})
+	_lbl_save_hint.add_theme_color_override("font_color", CafeSocialTheme.COL_GOLD_BRIGHT)
+	_lbl_save_hint.text = "تغییرات ذخیره نشده است"
+	hbox.add_child(_lbl_save_hint)
+
+	outer_vbox.add_child(_sticky_save_bar)
+
+
+func _is_current_subtab_dirty() -> bool:
+	match active_subtab:
+		"cosmetics":
+			return _selected_avatar_id >= 0 and _selected_avatar_id != GameManager.get_avatar_id()
+		"frames":
+			return _selected_frame_id >= 1 and _selected_frame_id != GameManager.get_frame_id()
+		"privacy":
+			for k in _privacy_toggle_map.keys():
+				var cb: CheckButton = _privacy_toggle_map[k] as CheckButton
+				if is_instance_valid(cb) and cb.button_pressed != bool(_saved_privacy_snapshot.get(k, true)):
+					return true
+			return false
+	return false
+
+
+func _update_sticky_save_bar() -> void:
+	if not is_instance_valid(_sticky_save_bar):
+		return
+	var dirty: bool = _is_current_subtab_dirty()
+	_sticky_save_bar.visible = dirty
+	if is_instance_valid(_btn_sticky_save):
+		_btn_sticky_save.disabled = _save_busy or not dirty
+		_btn_sticky_save.text = "در حال ذخیره..." if _save_busy else "ذخیره تغییرات"
+	if is_instance_valid(_lbl_save_hint):
+		match active_subtab:
+			"cosmetics":
+				_lbl_save_hint.text = "تصویر نمایه تغییر کرده؛ برای ثبت دکمه ذخیره را بزنید."
+			"frames":
+				_lbl_save_hint.text = "قاب آواتار تغییر کرده؛ برای ثبت دکمه ذخیره را بزنید."
+			"privacy":
+				_lbl_save_hint.text = "تنظیمات حریم خصوصی ذخیره نشده است."
+
+
+func _on_sticky_save_pressed() -> void:
+	if _save_busy or not _is_current_subtab_dirty():
+		return
+	AudioManager.sfx_button()
+	_save_busy = true
+	_update_sticky_save_bar()
+	match active_subtab:
+		"cosmetics":
+			var target_av: int = _selected_avatar_id
+			NetworkManager.api.update_avatar(target_av, func(ok: bool, _c: int, _d: Variant):
+				_save_busy = false
+				if ok:
+					GameManager.user_data["image"] = target_av
+					GameManager.user_data["avatar"] = target_av
+					GameManager.set_session(GameManager.token, GameManager.user_data, true)
+					if is_instance_valid(user_header) and user_header.has_method("update_ui"):
+						user_header.update_ui()
+					show_toast("تصویر نمایه شما با موفقیت ذخیره شد.")
+				else:
+					show_toast("خطا در ذخیره تصویر نمایه.", CafeSocialTheme.COL_CRIMSON_TEXT)
+				_update_sticky_save_bar()
+			)
+		"frames":
+			var target_fid: int = _selected_frame_id
+			NetworkManager.api.update_frame(target_fid, func(ok: bool, _c: int, _d: Variant):
+				_save_busy = false
+				if ok:
+					GameManager.user_data["profile_frame"] = target_fid
+					GameManager.user_data["avatar_frame"] = target_fid
+					GameManager.set_session(GameManager.token, GameManager.user_data, true)
+					if is_instance_valid(user_header) and user_header.has_method("update_ui"):
+						user_header.update_ui()
+					show_toast("قاب آواتار شما با موفقیت ذخیره و فعال شد.")
+				else:
+					show_toast("خطا در ذخیره قاب آواتار.", CafeSocialTheme.COL_CRIMSON_TEXT)
+				_update_sticky_save_bar()
+			)
+		"privacy":
+			var new_priv: Dictionary = {}
+			for k in _privacy_toggle_map.keys():
+				var cb_node: CheckButton = _privacy_toggle_map[k] as CheckButton
+				if is_instance_valid(cb_node):
+					new_priv[k] = cb_node.button_pressed
+			NetworkManager.api.customize_my_profile({"privacy": new_priv}, func(ok: bool, _c: int, _data: Variant):
+				_save_busy = false
+				if ok:
+					GameManager.user_data["privacy"] = new_priv
+					_saved_privacy_snapshot = new_priv.duplicate()
+					GameManager.set_session(GameManager.token, GameManager.user_data, true)
+					show_toast("تنظیمات حریم خصوصی با موفقیت ذخیره شد.")
+				else:
+					show_toast("خطا در برقراری ارتباط با سرور.", CafeSocialTheme.COL_CRIMSON_TEXT)
+				_update_sticky_save_bar()
+			)
 
 
 func switch_subtab(tab_name: String) -> void:
 	var resolved: String = tab_name if tab_name in ["cosmetics", "frames", "privacy"] else "cosmetics"
+	if resolved != active_subtab and _is_current_subtab_dirty():
+		show_toast("تغییرات قبلی ذخیره نشده بود و لغو شد.", CafeSocialTheme.COL_GOLD_ANTIQUE)
 	active_subtab = resolved
 
 	_style_subnav_btn(subtab_cosmetics, resolved == "cosmetics")
@@ -100,6 +248,7 @@ func switch_subtab(tab_name: String) -> void:
 			_render_frames()
 		"privacy":
 			_render_privacy()
+	_update_sticky_save_bar()
 
 
 func _style_subnav_btn(btn: Button, is_act: bool, font_size: int = 20) -> void:
@@ -109,11 +258,13 @@ func _style_subnav_btn(btn: Button, is_act: bool, font_size: int = 20) -> void:
 func show_toast(msg: String, col: Color = CafeSocialTheme.COL_EMERALD_TEXT) -> void:
 	if not is_instance_valid(lbl_toast) or not is_instance_valid(toast_panel):
 		return
+	_toast_token += 1
+	var my_token: int = _toast_token
 	lbl_toast.text = msg
 	lbl_toast.add_theme_color_override("font_color", col)
 	toast_panel.visible = true
 	get_tree().create_timer(3.5).timeout.connect(func():
-		if is_instance_valid(toast_panel):
+		if _toast_token == my_token and is_instance_valid(toast_panel):
 			toast_panel.visible = false
 	)
 
@@ -378,7 +529,7 @@ func _render_cosmetics() -> void:
 			var cur_entry: Dictionary = entry_ref[0]
 			if bool(cur_entry["locked"]):
 				AudioManager.sfx_tap()
-				show_toast("این تصویر نمایه هنوز آزاد نشده است.", CafeSocialTheme.COL_GOLD_ANTIQUE)
+				show_toast("این تصویر نمایه قفل است و پس از آزادسازی قابل انتخاب خواهد بود.", CafeSocialTheme.COL_GOLD_ANTIQUE)
 				return
 			AudioManager.sfx_tap()
 			if _selected_avatar_id == current_i and bool(cur_entry["active"]):
@@ -388,47 +539,15 @@ func _render_cosmetics() -> void:
 				var should_select: bool = (other == cur_entry)
 				if bool(other["active"]) != should_select:
 					_apply_cosmetic_tile_state(other, should_select, true)
+			_update_sticky_save_bar()
 
 		var entry: Dictionary = _create_cosmetic_tile(current_i, tex, current_i == _selected_avatar_id, is_locked, on_tap)
 		entry_ref.append(entry)
 		_avatar_entries.append(entry)
 		grid.add_child(entry["tile"] as PanelContainer)
 
-	var save_box: HBoxContainer = HBoxContainer.new()
-	save_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	content_cosmetics.add_child(save_box)
-
-	var btn_save: TextureButton = TextureButton.new()
-	btn_save.custom_minimum_size = Vector2(83, 83)
-	btn_save.ignore_texture_size = true
-	btn_save.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	btn_save.texture_normal = preload("res://assets/images/frames/check.png")
-	btn_save.focus_mode = Control.FOCUS_NONE
-	btn_save.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	ActionVFXManager.apply_button_juice(btn_save, "tap_button")
-
-	btn_save.pressed.connect(func():
-		AudioManager.sfx_button()
-		if _selected_avatar_id >= 0:
-			btn_save.disabled = true
-			NetworkManager.api.update_avatar(_selected_avatar_id, func(ok: bool, _c: int, _d: Variant):
-				if is_instance_valid(btn_save):
-					btn_save.disabled = false
-				if ok:
-					GameManager.user_data["image"] = _selected_avatar_id
-					GameManager.user_data["avatar"] = _selected_avatar_id
-					GameManager.set_session(GameManager.token, GameManager.user_data, true)
-					if is_instance_valid(user_header) and user_header.has_method("update_ui"):
-						user_header.update_ui()
-					show_toast("تصویر نمایه شما با موفقیت بروزرسانی شد.")
-				else:
-					show_toast("خطا در ذخیره تصویر نمایه.", CafeSocialTheme.COL_CRIMSON_TEXT)
-			)
-	)
-	save_box.add_child(btn_save)
-
 	var av_spacer: Control = Control.new()
-	av_spacer.custom_minimum_size = Vector2(0, 44)
+	av_spacer.custom_minimum_size = Vector2(0, 28)
 	av_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_cosmetics.add_child(av_spacer)
 	_cosmetics_built = true
@@ -475,7 +594,7 @@ func _render_frames() -> void:
 			var cur_entry: Dictionary = entry_ref[0]
 			if bool(cur_entry["locked"]):
 				AudioManager.sfx_tap()
-				show_toast("این قاب آواتار هنوز آزاد نشده است.", CafeSocialTheme.COL_GOLD_ANTIQUE)
+				show_toast("این قاب آواتار قفل است و پس از آزادسازی قابل انتخاب خواهد بود.", CafeSocialTheme.COL_GOLD_ANTIQUE)
 				return
 			AudioManager.sfx_tap()
 			if _selected_frame_id == cur_fid and bool(cur_entry["active"]):
@@ -485,48 +604,15 @@ func _render_frames() -> void:
 				var should_select: bool = (other == cur_entry)
 				if bool(other["active"]) != should_select:
 					_apply_cosmetic_tile_state(other, should_select, true)
+			_update_sticky_save_bar()
 
 		var entry: Dictionary = _create_cosmetic_tile(cur_fid, f_tex, cur_fid == _selected_frame_id, is_locked, on_tap)
 		entry_ref.append(entry)
 		_frame_entries.append(entry)
 		grid.add_child(entry["tile"] as PanelContainer)
 
-	var save_box: HBoxContainer = HBoxContainer.new()
-	save_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	content_frames.add_child(save_box)
-
-	var btn_save: TextureButton = TextureButton.new()
-	btn_save.custom_minimum_size = Vector2(83, 83)
-	btn_save.ignore_texture_size = true
-	btn_save.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	btn_save.texture_normal = preload("res://assets/images/frames/check.png")
-	btn_save.focus_mode = Control.FOCUS_NONE
-	btn_save.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	ActionVFXManager.apply_button_juice(btn_save, "tap_button")
-
-	btn_save.pressed.connect(func():
-		AudioManager.sfx_button()
-		if _selected_frame_id >= 1:
-			btn_save.disabled = true
-			NetworkManager.api.update_frame(_selected_frame_id, func(ok: bool, _c: int, _d: Variant):
-				if is_instance_valid(btn_save):
-					btn_save.disabled = false
-				if ok:
-					GameManager.user_data["profile_frame"] = _selected_frame_id
-					GameManager.user_data["avatar_frame"] = _selected_frame_id
-					GameManager.set_session(GameManager.token, GameManager.user_data, true)
-					NetworkManager.api.customize_my_profile({"profile_frame": _selected_frame_id})
-					if is_instance_valid(user_header) and user_header.has_method("update_ui"):
-						user_header.update_ui()
-					show_toast("قاب آواتار شما با موفقیت بروزرسانی و فعال شد.")
-				else:
-					show_toast("خطا در ذخیره قاب آواتار.", CafeSocialTheme.COL_CRIMSON_TEXT)
-			)
-	)
-	save_box.add_child(btn_save)
-
 	var fr_spacer: Control = Control.new()
-	fr_spacer.custom_minimum_size = Vector2(0, 44)
+	fr_spacer.custom_minimum_size = Vector2(0, 28)
 	fr_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_frames.add_child(fr_spacer)
 	_frames_built = true
@@ -638,7 +724,7 @@ func _render_privacy() -> void:
 		AudioManager.music_volume * 100.0,
 		func(p: bool):
 			AudioManager.set_music_enabled(p)
-			if p and not AudioManager.music_player.playing:
+			if p and not AudioManager.is_music_playing_or_loading():
 				AudioManager.play_theme_music(),
 		func(v: float):
 			AudioManager.set_music_volume(v / 100.0)
@@ -656,6 +742,71 @@ func _render_privacy() -> void:
 			AudioManager.set_sfx_volume(v / 100.0)
 			AudioManager.play_sfx_preview()
 	))
+
+	# Independent Haptics (Vibration) Toggle for mobile
+	var hap_row: HBoxContainer = HBoxContainer.new()
+	hap_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hap_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	hap_row.add_theme_constant_override("separation", 10)
+	var hap_chk: CheckButton = CheckButton.new()
+	hap_chk.text = ""
+	hap_chk.custom_minimum_size = Vector2(64, 42)
+	hap_chk.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	hap_chk.button_pressed = AudioManager.is_haptics_enabled
+	CafeSocialTheme.style_parlor_check_button(hap_chk)
+	hap_chk.toggled.connect(func(p: bool):
+		AudioManager.set_haptics_enabled(p)
+		AudioManager.sfx_tap()
+	)
+	hap_row.add_child(hap_chk)
+	var hap_lbl: Label = Label.new()
+	hap_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	hap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	hap_lbl.text = "لرزش و بازخورد لمسی (ویبره)"
+	hap_lbl.add_theme_font_override("font", CafeSocialTheme.FONT_TITLE)
+	ResponsiveUI.apply_text(hap_lbl, UITypography.Role.TITLE_SM, {"min_px": 18, "max_px": 25})
+	hap_lbl.add_theme_color_override("font_color", CafeSocialTheme.COL_IVORY)
+	hap_row.add_child(hap_lbl)
+	a_vbox.add_child(hap_row)
+
+	# Text Scale Accessibility Slider (already supported in ResponsiveUI)
+	var ts_row: HBoxContainer = HBoxContainer.new()
+	ts_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ts_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	ts_row.add_theme_constant_override("separation", 10)
+	var ts_pct_init: int = int(round(ResponsiveUI.get_user_text_scale() * 100.0))
+	var ts_lbl_name: Label = Label.new()
+	ts_lbl_name.custom_minimum_size = Vector2(124, 0)
+	ts_lbl_name.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	ts_lbl_name.text = "اندازه متن"
+	ts_lbl_name.add_theme_font_override("font", CafeSocialTheme.FONT_TITLE)
+	ResponsiveUI.apply_text(ts_lbl_name, UITypography.Role.TITLE_SM, {"min_px": 18, "max_px": 26})
+	ts_lbl_name.add_theme_color_override("font_color", CafeSocialTheme.COL_IVORY)
+	var ts_slider: HSlider = HSlider.new()
+	ts_slider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	ts_slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	ts_slider.custom_minimum_size = Vector2(0, 38)
+	ts_slider.min_value = 90.0
+	ts_slider.max_value = 120.0
+	ts_slider.step = 5.0
+	ts_slider.value = float(ts_pct_init)
+	CafeSocialTheme.style_parlor_slider(ts_slider)
+	var ts_lbl_val: Label = Label.new()
+	ts_lbl_val.custom_minimum_size = Vector2(54, 0)
+	ts_lbl_val.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	ts_lbl_val.add_theme_font_override("font", CafeSocialTheme.FONT_BODY)
+	ResponsiveUI.apply_text(ts_lbl_val, UITypography.Role.BODY, {"min_px": 16, "max_px": 22})
+	ts_lbl_val.add_theme_color_override("font_color", CafeSocialTheme.COL_GOLD_BRIGHT)
+	ts_lbl_val.text = "%s٪" % GameManager.to_fa_num(ts_pct_init)
+	ts_slider.value_changed.connect(func(v: float):
+		var iv: int = int(round(v))
+		ts_lbl_val.text = "%s٪" % GameManager.to_fa_num(iv)
+		ResponsiveUI.set_user_text_scale(float(iv) / 100.0)
+	)
+	ts_row.add_child(ts_lbl_val)
+	ts_row.add_child(ts_slider)
+	ts_row.add_child(ts_lbl_name)
+	a_vbox.add_child(ts_row)
 
 	var p_title: Label = Label.new()
 	p_title.add_theme_font_override("font", CafeSocialTheme.FONT_TITLE)
@@ -701,10 +852,13 @@ func _render_privacy() -> void:
 	]
 
 	var toggle_map: Dictionary = {}
+	_privacy_toggle_map = toggle_map
+	_saved_privacy_snapshot.clear()
 
 	for item in items:
 		var key: String = str(item["key"])
 		var current_val: bool = bool(current_priv.get(key, item["default"]))
+		_saved_privacy_snapshot[key] = current_val
 
 		var item_margin: MarginContainer = MarginContainer.new()
 		item_margin.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -728,7 +882,10 @@ func _render_privacy() -> void:
 		toggle.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		toggle.button_pressed = current_val
 		CafeSocialTheme.style_parlor_check_button(toggle)
-		toggle.toggled.connect(func(_p: bool): AudioManager.sfx_tap())
+		toggle.toggled.connect(func(_p: bool):
+			AudioManager.sfx_tap()
+			_update_sticky_save_bar()
+		)
 		h.add_child(toggle)
 		toggle_map[key] = toggle
 
@@ -758,42 +915,7 @@ func _render_privacy() -> void:
 
 		content_privacy.add_child(item_margin)
 
-	var save_priv_box: HBoxContainer = HBoxContainer.new()
-	save_priv_box.alignment = BoxContainer.ALIGNMENT_CENTER
-	content_privacy.add_child(save_priv_box)
-
-	var btn_save_priv: TextureButton = TextureButton.new()
-	btn_save_priv.custom_minimum_size = Vector2(83, 83)
-	btn_save_priv.ignore_texture_size = true
-	btn_save_priv.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-	btn_save_priv.texture_normal = preload("res://assets/images/frames/check.png")
-	btn_save_priv.focus_mode = Control.FOCUS_NONE
-	btn_save_priv.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	ActionVFXManager.apply_button_juice(btn_save_priv, "tap_button")
-
-	btn_save_priv.pressed.connect(func():
-		AudioManager.sfx_button()
-		btn_save_priv.disabled = true
-		var new_priv: Dictionary = {}
-		for k in toggle_map:
-			var cb_node: CheckButton = toggle_map[k] as CheckButton
-			if is_instance_valid(cb_node):
-				new_priv[k] = cb_node.button_pressed
-
-		NetworkManager.api.customize_my_profile({"privacy": new_priv}, func(ok: bool, _c: int, _data: Variant):
-			if is_instance_valid(btn_save_priv):
-				btn_save_priv.disabled = false
-			if ok:
-				GameManager.user_data["privacy"] = new_priv
-				GameManager.set_session(GameManager.token, GameManager.user_data, true)
-				show_toast("تنظیمات حریم خصوصی با موفقیت در سرور ذخیره شد.")
-			else:
-				show_toast("خطا در برقراری ارتباط با سرور.", CafeSocialTheme.COL_CRIMSON_TEXT)
-		)
-	)
-	save_priv_box.add_child(btn_save_priv)
-
 	var bottom_spacer: Control = Control.new()
-	bottom_spacer.custom_minimum_size = Vector2(0, 44)
+	bottom_spacer.custom_minimum_size = Vector2(0, 28)
 	bottom_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	content_privacy.add_child(bottom_spacer)

@@ -258,7 +258,7 @@ func _create_game_card(g_type: String, initial_h: float = 240.0) -> Control:
 	cap_pill.add_theme_stylebox_override("panel", p_style)
 
 	var d_lbl: Label = Label.new()
-	d_lbl.text = "۴ نفره"
+	d_lbl.text = "۲ تا ۴ نفره"
 	d_lbl.add_theme_font_override("font", FONT_VAZIR)
 	ResponsiveUI.apply_text(d_lbl, UITypography.Role.CAPTION, {"min_px": 14, "max_px": 18})
 	d_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.42))

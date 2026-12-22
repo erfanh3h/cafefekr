@@ -85,6 +85,7 @@ var _last_preview_ms: int = 0
 
 var is_music_enabled: bool = true
 var is_sound_enabled: bool = true
+var is_haptics_enabled: bool = true
 var music_volume: float = 0.5
 var sfx_volume: float = 1.0
 
@@ -512,12 +513,22 @@ func sfx_coin() -> void:
 	play_sound_pitched("bell", randf_range(1.18, 1.26), -3.0)
 
 
+func is_music_playing_or_loading() -> bool:
+	return (is_instance_valid(music_player) and music_player.playing) or not _pending_music_path.is_empty()
+
+
 func _haptic_pulse(duration_ms: int) -> void:
-	if _is_mobile and is_sound_enabled:
+	if _is_mobile and is_haptics_enabled:
 		Input.vibrate_handheld(duration_ms)
 
 
 # --- SETTINGS TOGGLE ---
+
+func set_haptics_enabled(enabled: bool) -> void:
+	is_haptics_enabled = enabled
+	_save_settings()
+	if enabled and _is_mobile:
+		Input.vibrate_handheld(20)
 
 func set_music_enabled(enabled: bool) -> void:
 	is_music_enabled = enabled
@@ -585,6 +596,7 @@ func _load_settings() -> void:
 	if config.load(SETTINGS_PATH) == OK:
 		is_music_enabled = bool(config.get_value("audio", "music", true))
 		is_sound_enabled = bool(config.get_value("audio", "sound", true))
+		is_haptics_enabled = bool(config.get_value("audio", "haptics", true))
 		music_volume = clampf(float(config.get_value("audio", "music_volume", 0.5)), 0.0, 1.0)
 		sfx_volume = clampf(float(config.get_value("audio", "sfx_volume", 1.0)), 0.0, 1.0)
 	else:
@@ -598,6 +610,7 @@ func _save_settings() -> void:
 	config.load(SETTINGS_PATH)
 	config.set_value("audio", "music", is_music_enabled)
 	config.set_value("audio", "sound", is_sound_enabled)
+	config.set_value("audio", "haptics", is_haptics_enabled)
 	config.set_value("audio", "music_volume", music_volume)
 	config.set_value("audio", "sfx_volume", sfx_volume)
 	config.save(SETTINGS_PATH)

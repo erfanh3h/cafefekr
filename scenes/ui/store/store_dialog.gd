@@ -26,7 +26,6 @@ func _ready() -> void:
 		AudioManager.sfx_button()
 		close()
 	)
-	btn_free_coin.pressed.connect(_on_claim_free_coin)
 	_populate_avatars()
 	ResponsiveUI.register_dialog(self, 660.0, 1160.0, 320.0, 480.0)
 
@@ -72,8 +71,8 @@ func _populate_avatars() -> void:
 	
 	# Avatars range from 0 to 71 in assets/icons/Avatars
 	for i in range(72):
-		var path = "res://assets/icons/Avatars/%d.png" % i
-		if ResourceLoader.exists(path):
+		var av_tex: Texture2D = CafeSocialTheme.get_avatar_texture(i)
+		if av_tex != null:
 			var card = PanelContainer.new()
 			# Sized to perfectly fit 4 per row within 660px modal width with no overflow
 			card.custom_minimum_size = Vector2(130, 130)
@@ -88,7 +87,7 @@ func _populate_avatars() -> void:
 			btn.size_flags_vertical = Control.SIZE_EXPAND_FILL
 			btn.ignore_texture_size = true
 			btn.stretch_mode = TextureButton.STRETCH_KEEP_ASPECT_CENTERED
-			btn.texture_normal = load(path)
+			btn.texture_normal = av_tex
 			
 			var img_id = i
 			btn.mouse_filter = Control.MOUSE_FILTER_PASS

@@ -25,6 +25,9 @@ const _DEFAULT_AVATAR: Texture2D = preload("res://assets/icons/Avatars/0.png")
 var _row_style_cache: Dictionary = {}
 var _rank_badge_style_cache: Dictionary = {}
 var _empty_panel_style: StyleBoxEmpty = null
+var _lb_cache: Dictionary = {} # lb_type -> { "list": Array, "meta": Dictionary, "ts": int }
+const LB_CACHE_TTL_MS: int = 30000
+var _btn_refresh: Button = null
 
 func _ready() -> void:
 	ActionVFXManager.apply_button_juice(btn_lb_score, "tap_button")
@@ -48,6 +51,23 @@ func _ready() -> void:
 		AudioManager.sfx_tap()
 		switch_lb_tab("clans")
 	)
+
+	# Compact mobile-friendly refresh button in the subnav row
+	var subnav_hbox: HBoxContainer = btn_lb_score.get_parent() as HBoxContainer
+	if is_instance_valid(subnav_hbox):
+		_btn_refresh = Button.new()
+		_btn_refresh.text = "↻"
+		_btn_refresh.tooltip_text = "بروزرسانی"
+		_btn_refresh.custom_minimum_size = Vector2(48, 44)
+		_btn_refresh.focus_mode = Control.FOCUS_NONE
+		_btn_refresh.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		CafeSocialTheme.style_parlor_tab_button(_btn_refresh, false, 22, false, 10.0, 6.0)
+		ActionVFXManager.apply_button_juice(_btn_refresh, "tap_button")
+		_btn_refresh.pressed.connect(func():
+			AudioManager.sfx_tap()
+			_load_leaderboard(active_lb_tab, true)
+		)
+		subnav_hbox.add_child(_btn_refresh)
 
 	switch_lb_tab("score")
 
@@ -96,14 +116,22 @@ func _create_compact_row_style(is_me: bool, state: String = "normal") -> StyleBo
 	return sb
 
 
-func _load_leaderboard(lb_type: String) -> void:
+func _load_leaderboard(lb_type: String, force_refresh: bool = false) -> void:
 	for c in lb_list_vbox.get_children():
 		c.queue_free()
-	lb_list_vbox.add_child(CafeSocialTheme.make_loading_state("در حال دریافت رتبه‌بندی..."))
 	if is_instance_valid(your_rank_footer):
 		your_rank_footer.visible = false
 		your_rank_footer.custom_minimum_size = Vector2.ZERO
 	_update_your_rank_footer([], lb_type, {})
+
+	# Use short TTL cache when toggling tabs to avoid unnecessary network & rebuild churn
+	if not force_refresh and _lb_cache.has(lb_type):
+		var cached: Dictionary = _lb_cache[lb_type] as Dictionary
+		if Time.get_ticks_msec() - int(cached.get("ts", 0)) < LB_CACHE_TTL_MS:
+			_render_leaderboard_list(cached["list"] as Array, lb_type, cached["meta"] as Dictionary)
+			return
+
+	lb_list_vbox.add_child(CafeSocialTheme.make_loading_state("در حال دریافت رتبه‌بندی..."))
 
 	var on_received := func(ok: bool, _c: int, data: Variant) -> void:
 		if not is_instance_valid(lb_list_vbox):
@@ -115,14 +143,39 @@ func _load_leaderboard(lb_type: String) -> void:
 		if ok and typeof(data) == TYPE_DICTIONARY and typeof(data.get("result")) == TYPE_ARRAY:
 			var resp_dict: Dictionary = data
 			var list: Array = resp_dict["result"]
+			_lb_cache[lb_type] = {"list": list, "meta": resp_dict, "ts": Time.get_ticks_msec()}
 			_render_leaderboard_list(list, lb_type, resp_dict)
-		else:
+		elif ok:
 			_update_your_rank_footer([], lb_type, {})
 			lb_list_vbox.add_child(CafeSocialTheme.make_empty_state(
 				CafeSocialTheme.ICO_INFO,
 				"رتبه‌بندی خالی است",
 				"هنوز رکوردی در این بخش به ثبت نرسیده است."
 			))
+		else:
+			_update_your_rank_footer([], lb_type, {})
+			var err_box: VBoxContainer = VBoxContainer.new()
+			err_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			err_box.alignment = BoxContainer.ALIGNMENT_CENTER
+			err_box.add_theme_constant_override("separation", 12)
+			err_box.add_child(CafeSocialTheme.make_empty_state(
+				CafeSocialTheme.ICO_INFO,
+				"خطا در دریافت رتبه‌بندی",
+				"اتصال با سرور برقرار نشد. لطفاً دوباره تلاش کنید."
+			))
+			var btn_retry: Button = Button.new()
+			btn_retry.text = "تلاش مجدد"
+			btn_retry.custom_minimum_size = Vector2(180, 52)
+			btn_retry.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+			btn_retry.focus_mode = Control.FOCUS_NONE
+			KenneyUI.style_button(btn_retry, KenneyUI.COLOR_GREEN)
+			ActionVFXManager.apply_button_juice(btn_retry, "tap_button")
+			btn_retry.pressed.connect(func():
+				AudioManager.sfx_button()
+				_load_leaderboard(lb_type, true)
+			)
+			err_box.add_child(btn_retry)
+			lb_list_vbox.add_child(err_box)
 
 	match lb_type:
 		"score":
@@ -150,7 +203,7 @@ func _render_leaderboard_list(list: Array, lb_type: String, extra_meta: Dictiona
 		var item_uid: String = str(item_dict.get("_id", item_dict.get("user_id", item_dict.get("id", ""))))
 		if lb_type == "friends" and item_uid == my_uid and not my_uid.is_empty():
 			continue
-		if item_uid.begins_with("bot_") or item_uid.begins_with("test_bot"):
+		if lb_type != "clans" and GameManager.is_bot_user_id(item_uid):
 			continue
 		filtered_list.append(item_dict)
 

@@ -9,6 +9,7 @@ signal multi_rank_pressed()
 signal classic_rank_pressed()
 signal lobby_pressed()
 signal watch_live_requested()
+signal sound_settings_requested()
 signal exit_requested()
 signal history_page_requested()
 signal friends_page_requested()
@@ -58,6 +59,34 @@ func _ready() -> void:
 		AudioManager.sfx_tap()
 		watch_live_requested.emit()
 	)
+
+	# Quick 1-tap Sound Settings button beside Watch Live (opens SoundSettingsPopup)
+	var watch_hbox: HBoxContainer = btn_watch_live.get_parent() as HBoxContainer
+	if is_instance_valid(watch_hbox):
+		var btn_sound_quick: Button = Button.new()
+		btn_sound_quick.name = "BtnSoundQuick"
+		btn_sound_quick.text = "🔊"
+		btn_sound_quick.tooltip_text = "تنظیمات صدا"
+		btn_sound_quick.custom_minimum_size = Vector2(52, 52)
+		btn_sound_quick.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+		btn_sound_quick.focus_mode = Control.FOCUS_NONE
+		btn_sound_quick.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+		var sq_sb: StyleBoxFlat = StyleBoxFlat.new()
+		sq_sb.bg_color = Color(0.14, 0.08, 0.04, 0.92)
+		sq_sb.border_color = Color(0.92, 0.74, 0.3, 0.92)
+		sq_sb.set_border_width_all(2)
+		sq_sb.set_corner_radius_all(26)
+		btn_sound_quick.add_theme_stylebox_override("normal", sq_sb)
+		btn_sound_quick.add_theme_stylebox_override("hover", sq_sb)
+		btn_sound_quick.add_theme_stylebox_override("pressed", sq_sb)
+		btn_sound_quick.add_theme_stylebox_override("focus", StyleBoxEmpty.new())
+		ActionVFXManager.apply_button_juice(btn_sound_quick, "tap_button")
+		btn_sound_quick.pressed.connect(func():
+			AudioManager.sfx_tap()
+			sound_settings_requested.emit()
+		)
+		watch_hbox.add_child(btn_sound_quick)
+		watch_hbox.move_child(btn_sound_quick, btn_watch_live.get_index() + 1)
 
 	btn_history.pressed.connect(func():
 		AudioManager.sfx_tap()
