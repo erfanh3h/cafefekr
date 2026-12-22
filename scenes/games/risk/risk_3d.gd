@@ -872,10 +872,10 @@ func _build_hand_card_widget(
 	var cid: String = str(entry.get("id", ""))
 	var count: int = _to_int(entry.get("count", 1), 1)
 
-	var card_w: float = 114.0 if compact_combat else 124.0
-	var card_h: float = 88.0 if compact_combat else 108.0
-	var panel_w: float = 110.0 if compact_combat else 120.0
-	var panel_h: float = 82.0 if compact_combat else 100.0
+	var card_w: float = 116.0 if compact_combat else 128.0
+	var card_h: float = 96.0 if compact_combat else 126.0
+	var panel_w: float = 112.0 if compact_combat else 124.0
+	var panel_h: float = 90.0 if compact_combat else 120.0
 
 	var wrapper: Control = Control.new()
 	wrapper.custom_minimum_size = Vector2(card_w, card_h)
@@ -922,18 +922,51 @@ func _build_hand_card_widget(
 
 	card_panel.add_theme_stylebox_override(
 		"panel",
-		_make_panel_style(card_bg, border_col, 12, border_w, 5, 3)
+		_make_panel_style(card_bg, border_col, 12, border_w, 0, 0)
 	)
+	card_panel.clip_contents = true
 	if compact_combat and not is_playable_now:
 		card_panel.modulate = Color(0.75, 0.75, 0.78, 0.42)
 	elif not compact_combat and kind == "strategy" and cid == "Cancel":
 		card_panel.modulate = Color(0.86, 0.92, 0.96, 0.74)
 	wrapper.add_child(card_panel)
 
+	var card_layers: Control = Control.new()
+	card_layers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	card_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_panel.add_child(card_layers)
+
+	# Full-card illustrated strategy/continent artwork behind a soft dark scrim (real game card!)
+	var art_path: String = ""
+	if kind == "strategy":
+		art_path = "res://assets/images/cards/risk_%s.png" % cid.to_lower()
+	elif kind == "continent":
+		art_path = "res://assets/images/cards/risk_continent_%s.png" % cid.to_lower()
+	if not art_path.is_empty() and ResourceLoader.exists(art_path):
+		var art_tex := load(art_path) as Texture2D
+		if art_tex != null:
+			var art_bg := TextureRect.new()
+			art_bg.texture = art_tex
+			art_bg.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+			art_bg.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+			art_bg.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			art_bg.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card_layers.add_child(art_bg)
+			var scrim := ColorRect.new()
+			scrim.color = Color(0.05, 0.03, 0.02, 0.40)
+			scrim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			scrim.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			card_layers.add_child(scrim)
+
 	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vbox.offset_left = 4
+	vbox.offset_right = -4
+	vbox.offset_top = 3
+	vbox.offset_bottom = -3
 	vbox.add_theme_constant_override("separation", 1)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_panel.add_child(vbox)
+	card_layers.add_child(vbox)
 
 	var banner: PanelContainer = PanelContainer.new()
 	banner.custom_minimum_size = Vector2(0, 24 if compact_combat else 28)
@@ -982,7 +1015,9 @@ func _build_hand_card_widget(
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_override("font", FontHekayat)
 	ResponsiveUI.apply_scaled_font(title_lbl, 20 if compact_combat else 22, 16, 26)
-	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if (is_selected or highlight_combat) else Color(0.96, 0.93, 0.86))
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if (is_selected or highlight_combat) else Color(0.99, 0.97, 0.92))
+	title_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	title_lbl.add_theme_constant_override("outline_size", 4)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(title_lbl)
 
@@ -3456,13 +3491,49 @@ func _build_inspector_card_widget(
 	var border_col: Color = Color(0.86, 0.66, 0.28) if is_mystery_back else accent_col.lightened(0.22)
 	card_panel.add_theme_stylebox_override(
 		"panel",
-		_make_panel_style(card_bg, border_col, 12, 2, 7, 5)
+		_make_panel_style(card_bg, border_col, 12, 2, 0, 0)
 	)
+	card_panel.clip_contents = true
+
+	var ins_layers: Control = Control.new()
+	ins_layers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	ins_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card_panel.add_child(ins_layers)
+
+	if not is_mystery_back:
+		var ins_art_path: String = ""
+		if not continent_id.is_empty():
+			ins_art_path = "res://assets/images/cards/risk_continent_%s.png" % continent_id.to_lower()
+		else:
+			for sk: String in Risk3DFactory.STRATEGY_META.keys():
+				if str(Risk3DFactory.STRATEGY_META[sk].get("fa", "")) == title_txt:
+					ins_art_path = "res://assets/images/cards/risk_%s.png" % sk.to_lower()
+					break
+		if not ins_art_path.is_empty() and ResourceLoader.exists(ins_art_path):
+			var itex := load(ins_art_path) as Texture2D
+			if itex != null:
+				var iart := TextureRect.new()
+				iart.texture = itex
+				iart.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+				iart.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+				iart.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				iart.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ins_layers.add_child(iart)
+				var isc := ColorRect.new()
+				isc.color = Color(0.05, 0.03, 0.02, 0.42)
+				isc.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+				isc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+				ins_layers.add_child(isc)
 
 	var vbox: VBoxContainer = VBoxContainer.new()
+	vbox.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vbox.offset_left = 5
+	vbox.offset_right = -5
+	vbox.offset_top = 4
+	vbox.offset_bottom = -4
 	vbox.add_theme_constant_override("separation", 2)
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	card_panel.add_child(vbox)
+	ins_layers.add_child(vbox)
 
 	var banner: PanelContainer = PanelContainer.new()
 	banner.custom_minimum_size = Vector2(0, 30)

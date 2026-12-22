@@ -224,17 +224,33 @@ func _build_ui() -> void:
 	top_corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(top_corner)
 
-	# Center White Oval Container
+	# Center Tilted White Glossy Oval (classic real UNO playing card design!)
 	var center_oval: PanelContainer = PanelContainer.new()
 	center_oval.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	center_oval.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	center_oval.pivot_offset = Vector2(_card_w * 0.42, _card_h * 0.28)
+	center_oval.rotation_degrees = -12.0
 	var oval_style: StyleBoxFlat = StyleBoxFlat.new()
-	oval_style.bg_color = Color(0.99, 0.99, 0.99, 0.96) if card_color != "wild" else Color(0.18, 0.19, 0.24, 0.98)
-	oval_style.set_corner_radius_all(maxi(20, int(roundf(28.0 * sc))))
-	oval_style.set_border_width_all(2)
-	oval_style.border_color = Color(1.0, 1.0, 1.0, 0.85) if card_color == "wild" else base_col.darkened(0.15)
+	oval_style.bg_color = Color(0.99, 0.99, 0.99, 0.97) if card_color != "wild" else Color(0.14, 0.15, 0.20, 0.98)
+	oval_style.set_corner_radius_all(maxi(26, int(roundf(38.0 * sc))))
+	oval_style.set_border_width_all(3)
+	oval_style.border_color = Color(1.0, 0.90, 0.45, 0.92) if card_color == "wild" else base_col.darkened(0.20)
 	center_oval.add_theme_stylebox_override("panel", oval_style)
 	vbox.add_child(center_oval)
+
+	# Subtle glossy card-face top sheen band
+	var sheen := Panel.new()
+	sheen.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sheen.position = Vector2(4, 4)
+	sheen.size = Vector2(_card_w - 8.0, _card_h * 0.34)
+	var sheen_st := StyleBoxFlat.new()
+	sheen_st.bg_color = Color(1.0, 1.0, 1.0, 0.11 if card_color != "yellow" else 0.22)
+	sheen_st.corner_radius_top_left = maxi(10, int(roundf(13.0 * sc)))
+	sheen_st.corner_radius_top_right = maxi(10, int(roundf(13.0 * sc)))
+	sheen_st.corner_radius_bottom_left = maxi(16, int(roundf(28.0 * sc)))
+	sheen_st.corner_radius_bottom_right = maxi(2, int(roundf(4.0 * sc)))
+	sheen.add_theme_stylebox_override("panel", sheen_st)
+	_card_face.add_child(sheen)
 
 	if card_value == "wild":
 		var w_oval: WildColorOval = WildColorOval.new()

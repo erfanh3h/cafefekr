@@ -736,10 +736,36 @@ func _build_card_popup() -> void:
 	m.add_theme_constant_override("margin_bottom", 16)
 	card_popup_panel.add_child(m)
 
+	var hb := HBoxContainer.new()
+	hb.alignment = BoxContainer.ALIGNMENT_CENTER
+	hb.add_theme_constant_override("separation", 14)
+	m.add_child(hb)
+
+	# Real illustrated Chance / Community Chest card portrait frame
+	var art_frame := PanelContainer.new()
+	art_frame.custom_minimum_size = Vector2(92, 114)
+	art_frame.clip_contents = true
+	art_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	var af_st := StyleBoxFlat.new()
+	af_st.bg_color = Color(0.18, 0.11, 0.05)
+	af_st.border_color = Color(1.0, 0.84, 0.30)
+	af_st.set_border_width_all(2)
+	af_st.set_corner_radius_all(12)
+	art_frame.add_theme_stylebox_override("panel", af_st)
+	hb.add_child(art_frame)
+
+	var art_rect := TextureRect.new()
+	art_rect.name = "CardArtRect"
+	art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+	art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+	art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	art_frame.add_child(art_rect)
+
 	var vb := VBoxContainer.new()
+	vb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	vb.alignment = BoxContainer.ALIGNMENT_CENTER
 	vb.add_theme_constant_override("separation", 8)
-	m.add_child(vb)
+	hb.add_child(vb)
 
 	card_popup_title = _make_lbl("🎴 کارت شانس", 28, Color(1.0, 0.88, 0.36), HORIZONTAL_ALIGNMENT_CENTER, 3)
 	vb.add_child(card_popup_title)
@@ -1604,7 +1630,16 @@ func _show_chance_chest_card(card: Dictionary, deck: String) -> void:
 	var icon_prefix: String = "🎲 کارت شانس: " if deck == "chance" else "📦 صندوق شانس: "
 	card_popup_title.text = icon_prefix + str(card.get("title", ""))
 	card_popup_desc.text = str(card.get("desc", ""))
+	var art_node: TextureRect = card_popup_panel.find_child("CardArtRect", true, false) as TextureRect
+	if is_instance_valid(art_node):
+		var art_path: String = "res://assets/images/cards/monopoly_chance.png" if deck == "chance" else "res://assets/images/cards/monopoly_chest.png"
+		if ResourceLoader.exists(art_path):
+			art_node.texture = load(art_path) as Texture2D
 	card_popup_panel.visible = true
+	card_popup_panel.pivot_offset = card_popup_panel.size * 0.5
+	card_popup_panel.scale = Vector2(0.86, 0.86)
+	var tw := create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(card_popup_panel, "scale", Vector2.ONE, 0.24)
 	await get_tree().create_timer(3.2).timeout
 	if _card_popup_seq == my_seq and is_instance_valid(card_popup_panel):
 		card_popup_panel.visible = false

@@ -53,6 +53,27 @@ const ROLE_META: Dictionary = {
 	},
 }
 
+const ROLE_ART_PATHS: Dictionary = {
+	"duke": "res://assets/images/cards/coup_duke.png",
+	"assassin": "res://assets/images/cards/coup_assassin.png",
+	"captain": "res://assets/images/cards/coup_captain.png",
+	"ambassador": "res://assets/images/cards/coup_ambassador.png",
+	"contessa": "res://assets/images/cards/coup_contessa.png",
+}
+
+static var _art_cache: Dictionary = {}
+
+static func _get_role_art(role_key: String) -> Texture2D:
+	if _art_cache.has(role_key):
+		return _art_cache[role_key]
+	var p: String = String(ROLE_ART_PATHS.get(role_key, ""))
+	if not p.is_empty() and ResourceLoader.exists(p):
+		var tex := load(p) as Texture2D
+		if tex != null:
+			_art_cache[role_key] = tex
+			return tex
+	return null
+
 var card_index: int = 0
 var card_data: Dictionary = {}
 var role_id: String = "duke"
@@ -196,26 +217,48 @@ func _build_compact_horizontal_body(meta: Dictionary, base_col: Color, accent_co
 	ab_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	text_vb.add_child(ab_lbl)
 
-	# Right Crest Medallion
-	var crest_box: PanelContainer = PanelContainer.new()
-	crest_box.custom_minimum_size = Vector2(50, 50)
-	crest_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	crest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var crest_st: StyleBoxFlat = StyleBoxFlat.new()
-	crest_st.bg_color = base_col.darkened(0.38)
-	crest_st.border_color = accent_col
-	crest_st.set_border_width_all(2)
-	crest_st.set_corner_radius_all(25)
-	crest_box.add_theme_stylebox_override("panel", crest_st)
-	hbox.add_child(crest_box)
+	# Right Real Illustrated Character Portrait Frame
+	var art_frame: PanelContainer = PanelContainer.new()
+	art_frame.custom_minimum_size = Vector2(54, 62)
+	art_frame.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	art_frame.clip_contents = true
+	art_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var af_st: StyleBoxFlat = StyleBoxFlat.new()
+	af_st.bg_color = base_col.darkened(0.45)
+	af_st.border_color = Color(0.95, 0.78, 0.34) if not is_revealed else accent_col
+	af_st.set_border_width_all(2)
+	af_st.set_corner_radius_all(10)
+	art_frame.add_theme_stylebox_override("panel", af_st)
+	hbox.add_child(art_frame)
 
-	var icon_lbl: Label = Label.new()
-	icon_lbl.text = "💀" if is_revealed else String(meta["icon"])
-	icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	icon_lbl.add_theme_font_size_override("font_size", 26)
-	icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crest_box.add_child(icon_lbl)
+	var role_tex := _get_role_art(role_id)
+	if role_tex != null:
+		var art_rect := TextureRect.new()
+		art_rect.texture = role_tex
+		art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art_rect.modulate = Color(0.45, 0.25, 0.25, 0.75) if is_revealed else Color.WHITE
+		art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_frame.add_child(art_rect)
+		if is_revealed:
+			var burn_lbl := Label.new()
+			burn_lbl.text = "✖"
+			burn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			burn_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			burn_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			burn_lbl.add_theme_font_size_override("font_size", 28)
+			burn_lbl.add_theme_color_override("font_color", Color(1.0, 0.28, 0.28, 0.95))
+			burn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			art_frame.add_child(burn_lbl)
+	else:
+		var icon_lbl: Label = Label.new()
+		icon_lbl.text = "💀" if is_revealed else String(meta["icon"])
+		icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		icon_lbl.add_theme_font_size_override("font_size", 26)
+		icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_frame.add_child(icon_lbl)
 
 func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: Color, accent_col: Color) -> void:
 	var is_large: bool = card_size.x >= 162.0
@@ -236,27 +279,50 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 	vbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	margin.add_child(vbox)
 
-	# Inner crest medallion
-	var crest_sz: float = 56.0 if is_large else (48.0 if is_medium else 42.0)
-	var crest_box: PanelContainer = PanelContainer.new()
-	crest_box.custom_minimum_size = Vector2(crest_sz, crest_sz)
-	crest_box.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-	crest_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var crest_st: StyleBoxFlat = StyleBoxFlat.new()
-	crest_st.bg_color = base_col.darkened(0.36)
-	crest_st.border_color = accent_col
-	crest_st.set_border_width_all(2)
-	crest_st.set_corner_radius_all(int(crest_sz * 0.5))
-	crest_box.add_theme_stylebox_override("panel", crest_st)
-	vbox.add_child(crest_box)
+	# Full-Card Ornate Portrait Art Window (real tabletop card look!)
+	var role_tex := _get_role_art(role_id)
+	var art_h: float = card_size.y * (0.48 if (is_selected or is_selectable) else 0.54)
+	var art_box := PanelContainer.new()
+	art_box.custom_minimum_size = Vector2(0, art_h)
+	art_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	art_box.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	art_box.clip_contents = true
+	art_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var art_st := StyleBoxFlat.new()
+	art_st.bg_color = base_col.darkened(0.45)
+	art_st.border_color = Color(0.96, 0.80, 0.36) if not is_revealed else accent_col
+	art_st.set_border_width_all(2)
+	art_st.set_corner_radius_all(12)
+	art_box.add_theme_stylebox_override("panel", art_st)
+	vbox.add_child(art_box)
 
-	var icon_lbl: Label = Label.new()
-	icon_lbl.text = "💀" if is_revealed else String(meta["icon"])
-	icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	icon_lbl.add_theme_font_size_override("font_size", 28 if is_large else (24 if is_medium else 22))
-	icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	crest_box.add_child(icon_lbl)
+	if role_tex != null:
+		var art_rect := TextureRect.new()
+		art_rect.texture = role_tex
+		art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		art_rect.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		art_rect.modulate = Color(0.42, 0.24, 0.24, 0.72) if is_revealed else Color.WHITE
+		art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_box.add_child(art_rect)
+		if is_revealed:
+			var burn_lbl := Label.new()
+			burn_lbl.text = "✖"
+			burn_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			burn_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			burn_lbl.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+			burn_lbl.add_theme_font_size_override("font_size", 42)
+			burn_lbl.add_theme_color_override("font_color", Color(1.0, 0.28, 0.28, 0.92))
+			burn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			art_box.add_child(burn_lbl)
+	else:
+		var icon_lbl: Label = Label.new()
+		icon_lbl.text = "💀" if is_revealed else String(meta["icon"])
+		icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		icon_lbl.add_theme_font_size_override("font_size", 32)
+		icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_box.add_child(icon_lbl)
 
 	# Persian Role Name
 	var name_lbl: Label = Label.new()
