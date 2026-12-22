@@ -439,19 +439,19 @@ func _init_materials() -> void:
 	_mat_btn_roll_idle.roughness = 0.45
 	_mat_btn_roll_idle.metallic = 0.10
 
-	# Luxury Yatzy-style 3D Die Materials
+	# Luxury Yatzy-style 3D Die Materials (warm bone with crisp visible chamfer edges)
 	_mat_die_ivory = StandardMaterial3D.new()
-	_mat_die_ivory.albedo_color = Color(0.99, 0.97, 0.93)
-	_mat_die_ivory.roughness = 0.12
-	_mat_die_ivory.metallic = 0.02
+	_mat_die_ivory.albedo_color = Color(0.86, 0.81, 0.71)
+	_mat_die_ivory.roughness = 0.26
+	_mat_die_ivory.metallic = 0.04
 	_mat_die_ivory.clearcoat_enabled = false
-	_mat_die_ivory.clearcoat = 0.90
-	_mat_die_ivory.clearcoat_roughness = 0.06
+	_mat_die_ivory.clearcoat = 0.60
+	_mat_die_ivory.clearcoat_roughness = 0.14
 
 	_mat_die_chamfer = StandardMaterial3D.new()
-	_mat_die_chamfer.albedo_color = Color(0.94, 0.90, 0.80)
-	_mat_die_chamfer.roughness = 0.18
-	_mat_die_chamfer.metallic = 0.10
+	_mat_die_chamfer.albedo_color = Color(0.66, 0.58, 0.46)
+	_mat_die_chamfer.roughness = 0.34
+	_mat_die_chamfer.metallic = 0.14
 	_mat_die_chamfer.clearcoat_enabled = false
 	_mat_die_chamfer.clearcoat = 0.75
 

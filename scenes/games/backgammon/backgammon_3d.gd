@@ -459,21 +459,22 @@ func _init_materials() -> void:
 	mat_point_dark.clearcoat_enabled = false
 	mat_point_dark.clearcoat = 0.40
 
-	# Player 1 (White / شما) Checker Puck: Imperial Ivory Pearl Lacquer
+	# Player 1 (White / شما) Checker Puck: Warm Sculpted Antique Ivory / Boxwood (crisp visible edges!)
 	mat_piece_p1 = StandardMaterial3D.new()
-	mat_piece_p1.albedo_color = Color(0.96, 0.95, 0.92)
-	mat_piece_p1.metallic = 0.04
-	mat_piece_p1.roughness = 0.15
+	mat_piece_p1.albedo_color = Color(0.80, 0.74, 0.62)
+	mat_piece_p1.vertex_color_use_as_albedo = true
+	mat_piece_p1.metallic = 0.05
+	mat_piece_p1.roughness = 0.36
 	mat_piece_p1.clearcoat_enabled = false
-	mat_piece_p1.clearcoat = 1.0
-	mat_piece_p1.clearcoat_roughness = 0.04
+	mat_piece_p1.clearcoat = 0.45
+	mat_piece_p1.clearcoat_roughness = 0.22
 
 	mat_piece_p1_well = StandardMaterial3D.new()
-	mat_piece_p1_well.albedo_color = Color(0.86, 0.84, 0.80)
+	mat_piece_p1_well.albedo_color = Color(0.58, 0.50, 0.39)
 	mat_piece_p1_well.metallic = 0.02
-	mat_piece_p1_well.roughness = 0.22
+	mat_piece_p1_well.roughness = 0.46
 	mat_piece_p1_well.clearcoat_enabled = false
-	mat_piece_p1_well.clearcoat = 0.85
+	mat_piece_p1_well.clearcoat = 0.25
 
 	# Player 2 (Black / حریف) Checker Puck: Royal Obsidian Midnight Lacquer
 	mat_piece_p2 = StandardMaterial3D.new()
@@ -495,18 +496,18 @@ func _init_materials() -> void:
 	mat_felt_base.albedo_color = Color(0.06, 0.20, 0.11)
 	mat_felt_base.roughness = 0.90
 
-	# 3D Yatzy-Style Luxury Dice Materials
+	# 3D Yatzy-Style Luxury Dice Materials (warm carved bone with crisp chamfer contrast)
 	mat_die_ivory = StandardMaterial3D.new()
-	mat_die_ivory.albedo_color = Color(0.99, 0.97, 0.92)
-	mat_die_ivory.roughness = 0.15
+	mat_die_ivory.albedo_color = Color(0.86, 0.81, 0.71)
+	mat_die_ivory.roughness = 0.28
 	mat_die_ivory.metallic = 0.04
 	mat_die_ivory.clearcoat_enabled = false
-	mat_die_ivory.clearcoat = 0.92
+	mat_die_ivory.clearcoat = 0.60
 
 	mat_die_chamfer = StandardMaterial3D.new()
-	mat_die_chamfer.albedo_color = Color(0.90, 0.84, 0.72)
-	mat_die_chamfer.roughness = 0.22
-	mat_die_chamfer.metallic = 0.15
+	mat_die_chamfer.albedo_color = Color(0.66, 0.58, 0.46)
+	mat_die_chamfer.roughness = 0.36
+	mat_die_chamfer.metallic = 0.14
 
 	mat_die_selected = StandardMaterial3D.new()
 	mat_die_selected.albedo_color = Color(1.0, 0.93, 0.70)

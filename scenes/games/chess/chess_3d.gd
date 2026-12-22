@@ -143,14 +143,15 @@ func _setup_materials() -> void:
 	mat_felt_base.roughness = 0.96
 	mat_felt_base.metallic = 0.0
 
-	# Player 1 (White / Host): Royal Ivory Piano Lacquer
+	# Player 1 (White / Host): Warm Carved Staunton Boxwood / Ivory (crisp ridges on mobile!)
 	mat_piece_p1 = StandardMaterial3D.new()
-	mat_piece_p1.albedo_color = Color(0.96, 0.95, 0.92)
-	mat_piece_p1.metallic = 0.04
-	mat_piece_p1.roughness = 0.22
+	mat_piece_p1.albedo_color = Color(0.80, 0.74, 0.62)
+	mat_piece_p1.vertex_color_use_as_albedo = true
+	mat_piece_p1.metallic = 0.05
+	mat_piece_p1.roughness = 0.36
 	mat_piece_p1.clearcoat_enabled = false
-	mat_piece_p1.clearcoat = 0.50
-	mat_piece_p1.clearcoat_roughness = 0.20
+	mat_piece_p1.clearcoat = 0.40
+	mat_piece_p1.clearcoat_roughness = 0.24
 	mat_piece_p1.rim_enabled = false
 
 	# Player 2 (Black / Guest): Obsidian Midnight Piano Lacquer

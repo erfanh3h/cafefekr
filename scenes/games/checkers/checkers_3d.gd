@@ -152,22 +152,23 @@ func _setup_materials() -> void:
 	mat_felt_base.roughness = 0.94
 	mat_felt_base.metallic = 0.0
 
-	# Player 1 (White / Host): Royal Ivory Piano Lacquer
+	# Player 1 (White / Host): Warm Sculpted Antique Ivory / Boxwood (crisp visible edges on mobile!)
 	mat_piece_p1 = StandardMaterial3D.new()
-	mat_piece_p1.albedo_color = Color(0.96, 0.95, 0.92)
-	mat_piece_p1.metallic = 0.04
-	mat_piece_p1.roughness = 0.22
+	mat_piece_p1.albedo_color = Color(0.80, 0.74, 0.62)
+	mat_piece_p1.vertex_color_use_as_albedo = true
+	mat_piece_p1.metallic = 0.05
+	mat_piece_p1.roughness = 0.36
 	mat_piece_p1.clearcoat_enabled = false
-	mat_piece_p1.clearcoat = 0.65
-	mat_piece_p1.clearcoat_roughness = 0.16
+	mat_piece_p1.clearcoat = 0.45
+	mat_piece_p1.clearcoat_roughness = 0.24
 
-	# Player 1 Recessed Inner Dish (Soft Warm Ivory)
+	# Player 1 Recessed Inner Dish (Deeper Warm Ivory for clear top-down rim definition)
 	mat_piece_p1_well = StandardMaterial3D.new()
-	mat_piece_p1_well.albedo_color = Color(0.86, 0.84, 0.80)
+	mat_piece_p1_well.albedo_color = Color(0.58, 0.50, 0.39)
 	mat_piece_p1_well.metallic = 0.02
-	mat_piece_p1_well.roughness = 0.38
+	mat_piece_p1_well.roughness = 0.46
 	mat_piece_p1_well.clearcoat_enabled = false
-	mat_piece_p1_well.clearcoat = 0.35
+	mat_piece_p1_well.clearcoat = 0.25
 
 	# Player 2 (Black / Guest): Obsidian Midnight Piano Lacquer
 	mat_piece_p2 = StandardMaterial3D.new()

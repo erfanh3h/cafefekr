@@ -462,21 +462,21 @@ func _init_materials() -> void:
 	mat_cell_last_ring.emission = Color(1.0, 0.80, 0.20)
 	mat_cell_last_ring.emission_energy_multiplier = 0.80
 
-	# Luxury 3D Dice Materials
+	# Luxury 3D Dice Materials (warm carved bone with crisp visible chamfer edges)
 	mat_die_ivory = StandardMaterial3D.new()
-	mat_die_ivory.albedo_color = Color(0.99, 0.97, 0.93)
-	mat_die_ivory.roughness = 0.12
-	mat_die_ivory.metallic = 0.02
+	mat_die_ivory.albedo_color = Color(0.86, 0.81, 0.71)
+	mat_die_ivory.roughness = 0.26
+	mat_die_ivory.metallic = 0.04
 	mat_die_ivory.clearcoat_enabled = false
-	mat_die_ivory.clearcoat = 0.90
-	mat_die_ivory.clearcoat_roughness = 0.06
+	mat_die_ivory.clearcoat = 0.60
+	mat_die_ivory.clearcoat_roughness = 0.14
 
 	mat_die_chamfer = StandardMaterial3D.new()
-	mat_die_chamfer.albedo_color = Color(0.94, 0.90, 0.80)
-	mat_die_chamfer.roughness = 0.18
-	mat_die_chamfer.metallic = 0.10
+	mat_die_chamfer.albedo_color = Color(0.66, 0.58, 0.46)
+	mat_die_chamfer.roughness = 0.34
+	mat_die_chamfer.metallic = 0.14
 	mat_die_chamfer.clearcoat_enabled = false
-	mat_die_chamfer.clearcoat = 0.75
+	mat_die_chamfer.clearcoat = 0.45
 
 	mat_die_held_ivory = StandardMaterial3D.new()
 	mat_die_held_ivory.albedo_color = Color(1.0, 0.97, 0.86)

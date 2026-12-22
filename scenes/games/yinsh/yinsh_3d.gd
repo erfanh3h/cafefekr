@@ -469,9 +469,9 @@ func _init_materials() -> void:
 
 	# Neutral Pearl/Ivory Lacquer for Reserve Discs in Top Supply Box (Non-Red)
 	mat_disk_supply_face = StandardMaterial3D.new()
-	mat_disk_supply_face.albedo_color = Color(0.95, 0.93, 0.88)
-	mat_disk_supply_face.metallic = 0.14
-	mat_disk_supply_face.roughness = 0.20
+	mat_disk_supply_face.albedo_color = Color(0.82, 0.77, 0.68)
+	mat_disk_supply_face.metallic = 0.08
+	mat_disk_supply_face.roughness = 0.34
 	mat_disk_supply_face.clearcoat_enabled = false
 	mat_disk_supply_face.clearcoat = 0.95
 	mat_disk_supply_face.clearcoat_roughness = 0.08

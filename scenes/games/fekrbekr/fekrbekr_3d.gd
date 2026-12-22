@@ -275,11 +275,11 @@ func _init_materials() -> void:
 	mat_pin_black.clearcoat = 0.85
 
 	mat_pin_white = StandardMaterial3D.new()
-	mat_pin_white.albedo_color = Color(0.98, 0.98, 0.96)
-	mat_pin_white.roughness = 0.10
+	mat_pin_white.albedo_color = Color(0.82, 0.78, 0.70)
+	mat_pin_white.roughness = 0.28
 	mat_pin_white.metallic = 0.06
 	mat_pin_white.clearcoat_enabled = false
-	mat_pin_white.clearcoat = 0.85
+	mat_pin_white.clearcoat = 0.50
 
 	# 8 Pure 3D Colored Gemstone Marble Materials + Subtle Dish Indicator Rings
 	for color_id in COLOR_VALUES.keys():

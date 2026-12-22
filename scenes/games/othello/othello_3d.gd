@@ -132,21 +132,21 @@ func _init_materials() -> void:
 	mat_brass_corner.metallic = 0.92
 	mat_brass_corner.roughness = 0.20
 
-	# 5. Player 1 (White) — Imperial Pure Ivory Lacquer
+	# 5. Player 1 (White) — Warm Sculpted Antique Ivory (crisp visible bevel!)
 	mat_piece_p1 = StandardMaterial3D.new()
-	mat_piece_p1.albedo_color = Color(0.96, 0.95, 0.92)
-	mat_piece_p1.metallic = 0.04
-	mat_piece_p1.roughness = 0.22
+	mat_piece_p1.albedo_color = Color(0.80, 0.74, 0.62)
+	mat_piece_p1.metallic = 0.05
+	mat_piece_p1.roughness = 0.34
 	mat_piece_p1.clearcoat_enabled = false
-	mat_piece_p1.clearcoat = 0.92
-	mat_piece_p1.clearcoat_roughness = 0.10
+	mat_piece_p1.clearcoat = 0.50
+	mat_piece_p1.clearcoat_roughness = 0.22
 
 	mat_piece_p1_well = StandardMaterial3D.new()
-	mat_piece_p1_well.albedo_color = Color(0.86, 0.84, 0.80)
+	mat_piece_p1_well.albedo_color = Color(0.58, 0.50, 0.39)
 	mat_piece_p1_well.metallic = 0.02
-	mat_piece_p1_well.roughness = 0.32
+	mat_piece_p1_well.roughness = 0.44
 	mat_piece_p1_well.clearcoat_enabled = false
-	mat_piece_p1_well.clearcoat = 0.85
+	mat_piece_p1_well.clearcoat = 0.35
 
 	# 6. Player 2 (Black) — Royal Obsidian Midnight Lacquer
 	mat_piece_p2 = StandardMaterial3D.new()
