@@ -776,12 +776,12 @@ func _build_card_popup() -> void:
 	art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	art_frame.add_child(art_rect)
 
-	# Bottom parchment-velvet nameplate ribbon
+	# Signature CafeFekr main-menu style espresso-and-gold bottom label plaque
 	var plate := PanelContainer.new()
 	plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	var pl_st := StyleBoxFlat.new()
-	pl_st.bg_color = Color(0.96, 0.92, 0.82, 0.98)
-	pl_st.border_color = Color(0.84, 0.64, 0.22)
+	pl_st.bg_color = Color(0.09, 0.048, 0.022, 0.96)
+	pl_st.border_color = Color(0.94, 0.76, 0.30, 0.96)
 	pl_st.set_border_width_all(2)
 	pl_st.set_corner_radius_all(12)
 	pl_st.content_margin_left = 12
@@ -796,10 +796,10 @@ func _build_card_popup() -> void:
 	pl_vb.add_theme_constant_override("separation", 4)
 	plate.add_child(pl_vb)
 
-	card_popup_title = _make_lbl("🎴 کارت شانس", 26, Color(0.22, 0.12, 0.04), HORIZONTAL_ALIGNMENT_CENTER, 0)
+	card_popup_title = _make_lbl("🎲 کارت شانس", 26, Color(1.0, 0.90, 0.42), HORIZONTAL_ALIGNMENT_CENTER, 3)
 	pl_vb.add_child(card_popup_title)
 
-	card_popup_desc = _make_lbl("", 21, Color(0.18, 0.14, 0.10), HORIZONTAL_ALIGNMENT_CENTER, 0, true)
+	card_popup_desc = _make_lbl("", 21, Color(0.98, 0.95, 0.88), HORIZONTAL_ALIGNMENT_CENTER, 2, true)
 	card_popup_desc.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	pl_vb.add_child(card_popup_desc)
 

@@ -268,6 +268,10 @@ func _build_compact_horizontal_body(meta: Dictionary, base_col: Color, accent_co
 
 	var role_tex := _get_role_art(role_id)
 	if role_tex != null:
+		var c_layers := Control.new()
+		c_layers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+		c_layers.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		art_frame.add_child(c_layers)
 		var art_rect := TextureRect.new()
 		art_rect.texture = role_tex
 		art_rect.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
@@ -275,7 +279,31 @@ func _build_compact_horizontal_body(meta: Dictionary, base_col: Color, accent_co
 		art_rect.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 		art_rect.modulate = Color(0.45, 0.25, 0.25, 0.75) if is_revealed else Color.WHITE
 		art_rect.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		art_frame.add_child(art_rect)
+		c_layers.add_child(art_rect)
+		# Main-menu style bottom espresso-and-gold mini label plaque directly on the portrait
+		var mini_plaque := PanelContainer.new()
+		mini_plaque.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		mini_plaque.offset_left = 2
+		mini_plaque.offset_right = -2
+		mini_plaque.offset_top = -18
+		mini_plaque.offset_bottom = -2
+		mini_plaque.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var mp_st := StyleBoxFlat.new()
+		mp_st.bg_color = Color(0.08, 0.04, 0.02, 0.90)
+		mp_st.border_color = Color(0.92, 0.74, 0.30, 0.92) if not is_revealed else accent_col
+		mp_st.set_border_width_all(1)
+		mp_st.set_corner_radius_all(5)
+		mini_plaque.add_theme_stylebox_override("panel", mp_st)
+		var mp_lbl := Label.new()
+		mp_lbl.text = String(meta["name_fa"])
+		mp_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		mp_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		mp_lbl.add_theme_font_override("font", FontHekayat)
+		mp_lbl.add_theme_font_size_override("font_size", 12)
+		mp_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
+		mp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		mini_plaque.add_child(mp_lbl)
+		c_layers.add_child(mini_plaque)
 		if is_revealed:
 			var burn_lbl := Label.new()
 			burn_lbl.text = "✖"
@@ -285,7 +313,7 @@ func _build_compact_horizontal_body(meta: Dictionary, base_col: Color, accent_co
 			burn_lbl.add_theme_font_size_override("font_size", 28)
 			burn_lbl.add_theme_color_override("font_color", Color(1.0, 0.28, 0.28, 0.95))
 			burn_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			art_frame.add_child(burn_lbl)
+			c_layers.add_child(burn_lbl)
 	else:
 		var icon_lbl: Label = Label.new()
 		icon_lbl.text = "💀" if is_revealed else String(meta["icon"])
@@ -390,19 +418,19 @@ func _build_tall_portrait_body(card_size: Vector2, meta: Dictionary, base_col: C
 		icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		art_box.add_child(icon_lbl)
 
-	# Velvet Nameplate Ribbon (collector playing card style!)
+	# Signature CafeFekr main-menu style espresso-and-gold nameplate plaque
 	var name_ribbon := PanelContainer.new()
 	name_ribbon.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_ribbon.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var nr_st := StyleBoxFlat.new()
-	nr_st.bg_color = base_col.darkened(0.42) if not is_revealed else Color(0.24, 0.09, 0.09, 0.95)
-	nr_st.border_color = Color(0.96, 0.78, 0.34, 0.88) if not is_revealed else accent_col
-	nr_st.set_border_width_all(1)
-	nr_st.set_corner_radius_all(8)
-	nr_st.content_margin_left = 4
-	nr_st.content_margin_right = 4
-	nr_st.content_margin_top = 1
-	nr_st.content_margin_bottom = 1
+	nr_st.bg_color = Color(0.09, 0.048, 0.022, 0.94) if not is_revealed else Color(0.24, 0.09, 0.09, 0.95)
+	nr_st.border_color = Color(0.92, 0.74, 0.30, 0.94) if not is_revealed else accent_col
+	nr_st.set_border_width_all(2)
+	nr_st.set_corner_radius_all(10)
+	nr_st.content_margin_left = 6
+	nr_st.content_margin_right = 6
+	nr_st.content_margin_top = 2
+	nr_st.content_margin_bottom = 2
 	name_ribbon.add_theme_stylebox_override("panel", nr_st)
 	vbox.add_child(name_ribbon)
 

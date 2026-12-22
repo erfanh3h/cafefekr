@@ -317,17 +317,33 @@ func _build_ui() -> void:
 	bot_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vbox.add_child(bot_row)
 
+	var sub_text: String = format_subtitle(card_value)
+	var is_special_card: bool = card_value in ["skip", "reverse", "draw2", "wild", "wild_draw4"]
+	var sub_pill := PanelContainer.new()
+	sub_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sub_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sp_sb := StyleBoxFlat.new()
+	sp_sb.bg_color = Color(0.08, 0.04, 0.02, 0.84 if is_special_card else 0.42)
+	sp_sb.border_color = Color(0.94, 0.76, 0.30, 0.88 if is_special_card else 0.25)
+	sp_sb.set_border_width_all(1)
+	sp_sb.set_corner_radius_all(6)
+	sp_sb.content_margin_left = 3
+	sp_sb.content_margin_right = 3
+	sp_sb.content_margin_top = 0
+	sp_sb.content_margin_bottom = 0
+	sub_pill.add_theme_stylebox_override("panel", sp_sb)
+	bot_row.add_child(sub_pill)
+
 	var sub_lbl: Label = Label.new()
-	sub_lbl.text = format_subtitle(card_value)
-	sub_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_LEFT
+	sub_lbl.text = sub_text
+	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	sub_lbl.clip_text = true
 	sub_lbl.set_meta(&"_resp_raw", true)
 	sub_lbl.add_theme_font_override("font", FontHekayat)
-	sub_lbl.add_theme_font_size_override("font_size", maxi(13, int(roundf(14.0 * sc))))
-	sub_lbl.add_theme_color_override("font_color", Color(1, 1, 1, 0.92) if card_color != "yellow" else Color(0.14, 0.12, 0.05))
+	sub_lbl.add_theme_font_size_override("font_size", maxi(12, int(roundf(13.0 * sc))))
+	sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82) if is_special_card else (Color(1, 1, 1, 0.92) if card_color != "yellow" else Color(1.0, 0.98, 0.90)))
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	bot_row.add_child(sub_lbl)
+	sub_pill.add_child(sub_lbl)
 
 	var bot_corner: Label = Label.new()
 	bot_corner.text = format_corner_symbol(card_value)

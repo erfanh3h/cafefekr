@@ -862,6 +862,19 @@ func _is_hud_overlay_blocking() -> bool:
 		return true
 	return false
 
+const RISK_CARD_SHORT_FA: Dictionary = {
+	"Army": "ارتش",
+	"Backup": "پشتیبانی",
+	"Expand": "پیشروی",
+	"Bomb": "بمباران",
+	"Destroy": "تخریب",
+	"Spy": "جاسوس",
+	"Canon": "توپخانه",
+	"Cancel": "لغو تهاجم",
+	"NorthAmerica": "آمریکا شمالی",
+	"SouthAmerica": "آمریکا جنوبی",
+}
+
 func _build_hand_card_widget(
 	entry: Dictionary,
 	card_idx: int,
@@ -894,7 +907,7 @@ func _build_hand_card_widget(
 
 	if kind == "continent":
 		accent_col = RiskMaterials.CONTINENT_COLORS.get(cid, Color(0.24, 0.56, 0.36))
-		title_txt = _continent_fa(cid)
+		title_txt = String(RISK_CARD_SHORT_FA.get(cid, _continent_fa(cid)))
 		var dom_req: int = int(Risk3DFactory.CONTINENT_META.get(cid, {}).get("domination", 4))
 		var has_dom: bool = my_tokens.has(cid)
 		icon_txt = "👑" if has_dom else "قاره"
@@ -907,7 +920,7 @@ func _build_hand_card_widget(
 	else:
 		var sm: Dictionary = Risk3DFactory.STRATEGY_META.get(cid, {})
 		accent_col = sm.get("color", Color(0.76, 0.24, 0.24))
-		title_txt = str(sm.get("fa", cid))
+		title_txt = String(RISK_CARD_SHORT_FA.get(cid, str(sm.get("fa", cid))))
 		icon_txt = "دفاعی" if cid == "Cancel" else ("نبرد" if cid in ["Army", "Canon"] else "استراتژی")
 		if compact_combat:
 			sub_txt = "قابل بازی" if is_playable_now else "نوبت عادی"
@@ -1037,19 +1050,19 @@ func _build_hand_card_widget(
 		ic_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cat_pill.add_child(ic_lbl)
 
-	# Bottom velvet nameplate ribbon
+	# Signature CafeFekr main-menu style bottom espresso-and-gold plaque (e.g. آسیا, جاسوس)
 	var name_plate := PanelContainer.new()
 	name_plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	name_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var np_sb := StyleBoxFlat.new()
-	np_sb.bg_color = accent_col.darkened(0.55)
-	np_sb.border_color = Color(0.95, 0.78, 0.36, 0.72)
-	np_sb.set_border_width_all(1)
-	np_sb.set_corner_radius_all(7)
-	np_sb.content_margin_left = 3
-	np_sb.content_margin_right = 3
-	np_sb.content_margin_top = 1
-	np_sb.content_margin_bottom = 2
+	np_sb.bg_color = Color(0.09, 0.048, 0.022, 0.94)
+	np_sb.border_color = Color(0.96, 0.80, 0.32, 0.96) if (is_selected or highlight_combat) else Color(0.92, 0.74, 0.30, 0.90)
+	np_sb.set_border_width_all(2)
+	np_sb.set_corner_radius_all(9)
+	np_sb.content_margin_left = 4
+	np_sb.content_margin_right = 4
+	np_sb.content_margin_top = 2
+	np_sb.content_margin_bottom = 3
 	name_plate.add_theme_stylebox_override("panel", np_sb)
 	vbox.add_child(name_plate)
 
@@ -1064,9 +1077,9 @@ func _build_hand_card_widget(
 	title_lbl.clip_text = true
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_scaled_font(title_lbl, 17 if compact_combat else 19, 14, 22)
-	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72) if (is_selected or highlight_combat) else Color(0.99, 0.97, 0.92))
-	title_lbl.add_theme_color_override("font_outline_color", Color(0.0, 0.0, 0.0, 0.95))
+	ResponsiveUI.apply_scaled_font(title_lbl, 18 if compact_combat else 20, 15, 23)
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48) if (is_selected or highlight_combat) else Color(1.0, 0.96, 0.84))
+	title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.96))
 	title_lbl.add_theme_constant_override("outline_size", 3)
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	np_vb.add_child(title_lbl)
@@ -1078,7 +1091,7 @@ func _build_hand_card_widget(
 	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sub_lbl.add_theme_font_override("font", FontHekayat)
 	ResponsiveUI.apply_scaled_font(sub_lbl, 14 if compact_combat else 15, 13, 18)
-	sub_lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.68) if highlight_combat else (Color(1.0, 0.90, 0.42) if is_selected else accent_col.lightened(0.52)))
+	sub_lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.68) if highlight_combat else (Color(1.0, 0.90, 0.42) if is_selected else Color(0.92, 0.82, 0.62)))
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	np_vb.add_child(sub_lbl)
 
@@ -3719,18 +3732,19 @@ func _build_inspector_card_widget(
 	badge_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ins_pill.add_child(badge_lbl)
 
+	# Signature CafeFekr main-menu style bottom espresso-and-gold plaque
 	var ins_plate := PanelContainer.new()
 	ins_plate.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	ins_plate.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	var inpl_sb := StyleBoxFlat.new()
-	inpl_sb.bg_color = accent_col.darkened(0.55)
-	inpl_sb.border_color = Color(0.95, 0.78, 0.36, 0.72)
-	inpl_sb.set_border_width_all(1)
-	inpl_sb.set_corner_radius_all(7)
+	inpl_sb.bg_color = Color(0.09, 0.048, 0.022, 0.95)
+	inpl_sb.border_color = Color(0.92, 0.74, 0.30, 0.92)
+	inpl_sb.set_border_width_all(2)
+	inpl_sb.set_corner_radius_all(9)
 	inpl_sb.content_margin_left = 4
 	inpl_sb.content_margin_right = 4
-	inpl_sb.content_margin_top = 1
-	inpl_sb.content_margin_bottom = 2
+	inpl_sb.content_margin_top = 2
+	inpl_sb.content_margin_bottom = 3
 	ins_plate.add_theme_stylebox_override("panel", inpl_sb)
 	vbox.add_child(ins_plate)
 
@@ -3740,7 +3754,15 @@ func _build_inspector_card_widget(
 	ins_plate.add_child(inpl_vb)
 
 	var title_lbl: Label = Label.new()
-	title_lbl.text = title_txt
+	var ins_display_title: String = title_txt
+	if not continent_id.is_empty():
+		ins_display_title = String(RISK_CARD_SHORT_FA.get(continent_id, title_txt))
+	else:
+		for sk_t: String in Risk3DFactory.STRATEGY_META.keys():
+			if str(Risk3DFactory.STRATEGY_META[sk_t].get("fa", "")) == title_txt:
+				ins_display_title = String(RISK_CARD_SHORT_FA.get(sk_t, title_txt))
+				break
+	title_lbl.text = ins_display_title
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	title_lbl.clip_text = true
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
