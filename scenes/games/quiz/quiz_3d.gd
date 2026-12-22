@@ -202,8 +202,12 @@ func _sync_hud_scores() -> void:
 
 # --- Materials ---
 func _setup_materials() -> void:
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
-	var felt_tex := BaseGameBoard.get_shared_felt_texture()
+	var wood_tex := Mobile3DAssets.get_texture("walnut_frame_512.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
+	var felt_tex := Mobile3DAssets.get_texture("generic_emerald_512.png")
+	if felt_tex == null:
+		felt_tex = BaseGameBoard.get_shared_felt_texture()
 
 	_mat_mahogany = StandardMaterial3D.new()
 	_mat_mahogany.albedo_color = Color(0.46, 0.27, 0.16) if wood_tex != null else Color(0.16, 0.085, 0.05)

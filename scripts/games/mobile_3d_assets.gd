@@ -233,3 +233,163 @@ static func create_board_cabinet(inner_size: float, top_texture_name: String = "
 		var top_idx: int = get_surface_index("board_cabinet.glb", "BoardPlaySurface", 2)
 		mi.set_surface_override_material(top_idx, _board_top_mats[key])
 	return mi
+
+
+# ==============================================================================
+# PHASE 2 MOBILE HELPERS (Quoridor, Risk, Othello, Yinsh, FekrBekr, MSweeper,
+# Tic-Tac-Toe, Coup, Rock-Paper-Scissors)
+# ==============================================================================
+
+static func create_quoridor_wall(length: float, height: float, thick: float, body_mat: Material, trim_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("quoridor_wall.glb", true)
+	if mi == null:
+		return null
+	mi.name = "QuoridorWallMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	mi.scale = Vector3(
+		length / maxf(0.001, aabb.size.x),
+		height / maxf(0.001, aabb.size.y),
+		thick / maxf(0.001, aabb.size.z)
+	)
+	if body_mat != null:
+		mi.set_surface_override_material(get_surface_index("quoridor_wall.glb", "WallBody", 0), body_mat)
+	if trim_mat != null:
+		mi.set_surface_override_material(get_surface_index("quoridor_wall.glb", "WallTrim", 1), trim_mat)
+	return mi
+
+
+static func create_risk_unit(unit_type: String, target_height: float, body_mat: Material, accent_mat: Material = null) -> MeshInstance3D:
+	var fname := "risk_soldier.glb"
+	match unit_type:
+		"tank": fname = "risk_tank.glb"
+		"cannon": fname = "risk_cannon.glb"
+		"fortress": fname = "risk_fortress.glb"
+		_: fname = "risk_soldier.glb"
+	var mi := _make_instance(fname, true)
+	if mi == null:
+		return null
+	mi.name = "RiskUnit_%s" % unit_type
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if body_mat != null:
+		mi.set_surface_override_material(get_surface_index(fname, "RiskBody", 0), body_mat)
+	if accent_mat != null:
+		mi.set_surface_override_material(get_surface_index(fname, "RiskAccent", 1), accent_mat)
+	return mi
+
+
+static func create_othello_disc(target_radius: float, target_height: float, top_mat: Material, bot_mat: Material) -> MeshInstance3D:
+	var mi := _make_instance("othello_disc.glb", true)
+	if mi == null:
+		return null
+	mi.name = "OthelloDiscMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	mi.scale = Vector3(
+		(target_radius * 2.0) / maxf(0.001, aabb.size.x),
+		target_height / maxf(0.001, aabb.size.y),
+		(target_radius * 2.0) / maxf(0.001, aabb.size.z)
+	)
+	if top_mat != null:
+		mi.set_surface_override_material(get_surface_index("othello_disc.glb", "OthelloTop", 0), top_mat)
+	if bot_mat != null:
+		mi.set_surface_override_material(get_surface_index("othello_disc.glb", "OthelloBottom", 1), bot_mat)
+	return mi
+
+
+static func create_yinsh_ring(target_outer_radius: float, target_height: float, ring_mat: Material) -> MeshInstance3D:
+	var mi := _make_instance("yinsh_ring.glb", true)
+	if mi == null:
+		return null
+	mi.name = "YinshRingMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	mi.scale = Vector3(
+		(target_outer_radius * 2.0) / maxf(0.001, aabb.size.x),
+		target_height / maxf(0.001, aabb.size.y),
+		(target_outer_radius * 2.0) / maxf(0.001, aabb.size.z)
+	)
+	if ring_mat != null:
+		mi.material_override = ring_mat
+	return mi
+
+
+static func create_code_peg(target_height: float, peg_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("code_peg.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CodePegMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	if peg_mat != null:
+		mi.material_override = peg_mat
+	return mi
+
+
+static func create_mine_naval(target_diameter: float) -> MeshInstance3D:
+	var mi := _make_instance("mine_naval.glb", true)
+	if mi == null:
+		return null
+	mi.name = "MineNavalMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_diameter / maxf(0.001, aabb.size.x)
+	mi.scale = Vector3(s, s, s)
+	return mi
+
+
+static func create_flag_marker(target_height: float) -> MeshInstance3D:
+	var mi := _make_instance("flag_marker.glb", true)
+	if mi == null:
+		return null
+	mi.name = "FlagMarkerMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_height / maxf(0.001, aabb.size.y)
+	mi.scale = Vector3(s, s, s)
+	return mi
+
+
+static func create_ttt_piece(is_x: bool, target_span: float, mat: Material) -> MeshInstance3D:
+	var fname := "ttt_x.glb" if is_x else "ttt_o.glb"
+	var mi := _make_instance(fname, true)
+	if mi == null:
+		return null
+	mi.name = "TTTXMesh" if is_x else "TTTOMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	var s: float = target_span / maxf(0.001, aabb.size.x)
+	mi.scale = Vector3(s, s, s)
+	if mat != null:
+		mi.material_override = mat
+	return mi
+
+
+static func create_coin_token(target_radius: float, target_height: float, coin_mat: Material = null) -> MeshInstance3D:
+	var mi := _make_instance("coin_token.glb", true)
+	if mi == null:
+		return null
+	mi.name = "CoinTokenMesh"
+	var aabb: AABB = mi.mesh.get_aabb()
+	mi.scale = Vector3(
+		(target_radius * 2.0) / maxf(0.001, aabb.size.x),
+		target_height / maxf(0.001, aabb.size.y),
+		(target_radius * 2.0) / maxf(0.001, aabb.size.z)
+	)
+	if coin_mat != null:
+		mi.material_override = coin_mat
+	return mi
+
+
+static func create_rps_prop(choice_type: String, target_span: float) -> MeshInstance3D:
+	var fname := "rps_rock.glb"
+	match choice_type:
+		"paper": fname = "rps_paper.glb"
+		"cutter", "scissors": fname = "rps_scissors.glb"
+		_: fname = "rps_rock.glb"
+	var mi := _make_instance(fname, true)
+	if mi == null:
+		return null
+	mi.name = "RPSProp_%s" % choice_type
+	var aabb: AABB = mi.mesh.get_aabb()
+	var max_dim: float = maxf(0.001, maxf(aabb.size.x, aabb.size.z))
+	var s: float = target_span / max_dim
+	mi.scale = Vector3(s, s, s)
+	return mi

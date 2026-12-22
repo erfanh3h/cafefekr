@@ -981,6 +981,11 @@ func _get_shared_pin_mesh() -> SphereMesh:
 	return _shared_pin_sphere_mesh
 
 func _create_piece_mesh(color_id: int) -> MeshInstance3D:
+	var p_mat: Material = piece_materials.get(color_id, mat_pin_white)
+	var b_peg: MeshInstance3D = Mobile3DAssets.create_code_peg(0.038, p_mat)
+	if b_peg != null:
+		b_peg.position.y = -0.004
+		return b_peg
 	if _shared_peg_sphere_mesh == null:
 		var sph = SphereMesh.new()
 		sph.radius = 0.024
@@ -990,7 +995,7 @@ func _create_piece_mesh(color_id: int) -> MeshInstance3D:
 		_shared_peg_sphere_mesh = sph
 	var inst = MeshInstance3D.new()
 	inst.mesh = _shared_peg_sphere_mesh
-	inst.material_override = piece_materials.get(color_id, mat_pin_white)
+	inst.material_override = p_mat
 	return inst
 
 func _create_chalice_socket_mesh(radius: float, depth: float, concave_mat: Material, rim_mat: Material) -> Node3D:

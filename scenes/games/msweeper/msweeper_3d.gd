@@ -771,6 +771,15 @@ func _populate_cell_ornament(idx: int, state: int) -> void:
 		var holder = Node3D.new()
 		orn_root.add_child(holder)
 
+		var b_flag: MeshInstance3D = Mobile3DAssets.create_flag_marker(0.115)
+		var b_mine: MeshInstance3D = Mobile3DAssets.create_mine_naval(0.056)
+		if b_flag != null and b_mine != null:
+			b_flag.position = Vector3(-0.018, 0.002, -0.008)
+			b_mine.position = Vector3(0.016, 0.002, 0.010)
+			holder.add_child(b_flag)
+			holder.add_child(b_mine)
+			return
+
 		# 1. Luxury Octagonal Emerald-Gold Shield Pedestal
 		var ped_base = MeshInstance3D.new()
 		var ped_cyl = CylinderMesh.new()
@@ -932,6 +941,23 @@ func _populate_cell_ornament(idx: int, state: int) -> void:
 	elif state == STATE_MINE_HIT:
 		var holder = Node3D.new()
 		orn_root.add_child(holder)
+
+		var b_hit_mine: MeshInstance3D = Mobile3DAssets.create_mine_naval(0.078)
+		if b_hit_mine != null:
+			var lava_pool_m = MeshInstance3D.new()
+			var l_cyl_m = CylinderMesh.new()
+			l_cyl_m.top_radius = 0.042
+			l_cyl_m.bottom_radius = 0.044
+			l_cyl_m.height = 0.005
+			l_cyl_m.radial_segments = 12
+			lava_pool_m.mesh = l_cyl_m
+			lava_pool_m.material_override = mat_lava_glow
+			lava_pool_m.position = Vector3(0, 0.003, 0)
+			holder.add_child(lava_pool_m)
+			b_hit_mine.position = Vector3(0, 0.002, 0)
+			holder.add_child(b_hit_mine)
+			smoldering_craters.append(holder)
+			return
 
 		# Scorched 3D Blast Crater Rim + Glowing Magma Pool + Exposed Spiked Naval Mine
 		var crater = MeshInstance3D.new()

@@ -245,8 +245,12 @@ func _process(delta: float) -> void:
 # ============================================================================
 
 func _init_materials() -> void:
-	var wood_tex: Texture2D = BaseGameBoard.get_shared_wood_texture()
-	var felt_tex: Texture2D = BaseGameBoard.get_shared_felt_texture()
+	var wood_tex: Texture2D = Mobile3DAssets.get_texture("wood_oak_256.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
+	var felt_tex: Texture2D = Mobile3DAssets.get_texture("generic_emerald_512.png")
+	if felt_tex == null:
+		felt_tex = BaseGameBoard.get_shared_felt_texture()
 
 	mat_walnut_chassis = StandardMaterial3D.new()
 	mat_walnut_chassis.albedo_color = Color(0.50, 0.30, 0.18) if wood_tex != null else Color(0.22, 0.11, 0.06)

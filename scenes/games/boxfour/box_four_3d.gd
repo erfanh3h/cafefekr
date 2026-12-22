@@ -132,7 +132,9 @@ func _process(delta: float) -> void:
 			l_frame.scale = Vector3(l_s, 1.0, l_s)
 
 func _init_materials() -> void:
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
+	var wood_tex := Mobile3DAssets.get_texture("walnut_frame_512.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
 	# 1. Board Plinth & Frame Materials
 	mat_walnut_base = StandardMaterial3D.new()
 	mat_walnut_base.albedo_color = Color(0.50, 0.30, 0.18) if wood_tex != null else Color(0.20, 0.11, 0.06)

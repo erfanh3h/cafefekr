@@ -183,8 +183,12 @@ func _apply_default_starter_puzzle() -> void:
 		is_base_number[i] = (val > 0)
 
 func _init_materials() -> void:
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
-	var felt_tex := BaseGameBoard.get_shared_felt_texture()
+	var wood_tex := Mobile3DAssets.get_texture("walnut_frame_512.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
+	var felt_tex := Mobile3DAssets.get_texture("generic_slate_512.png")
+	if felt_tex == null:
+		felt_tex = BaseGameBoard.get_shared_felt_texture()
 
 	# Base Plinth: Dark Walnut
 	mat_plinth = StandardMaterial3D.new()

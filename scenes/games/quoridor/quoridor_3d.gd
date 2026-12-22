@@ -560,6 +560,10 @@ func _build_wall_racks() -> void:
 
 func _create_fence_3d(main_mat: Material, length: float = WALL_LENGTH, height: float = WALL_HEIGHT, thick: float = WALL_THICK) -> Node3D:
 	var fence := Node3D.new()
+	var b_wall: MeshInstance3D = Mobile3DAssets.create_quoridor_wall(length, height + 0.008, thick, main_mat, _mat_brass_gold)
+	if b_wall != null:
+		fence.add_child(b_wall)
+		return fence
 	# Sculpted mahogany/tinted wooden plank body
 	_add_box_mesh(fence, Vector3(length, height, thick), Vector3(0.0, height * 0.5, 0.0), main_mat)
 	# Brushed brass top crest & end-cap pillars
@@ -570,11 +574,17 @@ func _create_fence_3d(main_mat: Material, length: float = WALL_LENGTH, height: f
 
 # Exact Ludo Royal Pawn 3D geometry (cached baked ArrayMesh + contact shadow)
 func _create_royal_pawn_node(g_id: int) -> Node3D:
+	var pawn := Node3D.new()
+	var mat: StandardMaterial3D = _mat_faction_pawn.get(g_id, _mat_faction_pawn[1])
+	var b_pawn: MeshInstance3D = Mobile3DAssets.create_royal_pawn(0.64 * PAWN_SCALE, mat, _mat_brass_gold)
+	if b_pawn != null:
+		BaseGameBoard.add_baked_contact_shadow(pawn, 0.44 * PAWN_SCALE, 0.0004)
+		pawn.add_child(b_pawn)
+		return pawn
 	if not _cached_quoridor_pawn_meshes.has(g_id):
 		var temp := _create_royal_pawn_node_raw(g_id)
 		_cached_quoridor_pawn_meshes[g_id] = BaseGameBoard.bake_node_tree_to_mesh(temp, true)
 		temp.free()
-	var pawn := Node3D.new()
 	var mi := MeshInstance3D.new()
 	mi.mesh = _cached_quoridor_pawn_meshes[g_id]
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF

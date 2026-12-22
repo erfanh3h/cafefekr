@@ -655,6 +655,11 @@ func _update_score_trackers() -> void:
 # --- Procedural 3D Model Constructors for Rock, Paper, Scissors ---
 
 func _create_object_by_type(choice_type: String, gamer_id: int) -> Node3D:
+	var b_prop: MeshInstance3D = Mobile3DAssets.create_rps_prop(choice_type, 0.145)
+	if b_prop != null:
+		var root := Node3D.new()
+		root.add_child(b_prop)
+		return root
 	match choice_type:
 		"rock":
 			return _create_rock_node(gamer_id)

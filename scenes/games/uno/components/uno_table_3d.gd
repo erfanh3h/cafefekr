@@ -165,7 +165,9 @@ func _build_tabletop() -> void:
 	var y_base: float = 0.059
 
 	var wood_tex := BaseGameBoard.get_shared_wood_texture()
-	var felt_tex := BaseGameBoard.get_shared_felt_texture()
+	var felt_tex := Mobile3DAssets.get_texture("generic_emerald_512.png")
+	if felt_tex == null:
+		felt_tex = BaseGameBoard.get_shared_felt_texture()
 
 	var mat_walnut: StandardMaterial3D = StandardMaterial3D.new()
 	mat_walnut.albedo_color = Color(0.48, 0.28, 0.16) if wood_tex != null else Color(0.16, 0.085, 0.045)

@@ -591,6 +591,14 @@ func _spawn_3d_piece(cell_idx: int, user_id: int) -> void:
 	piece_root.name = "Piece_%d" % cell_idx
 
 	var final_y: float = area.position.y + (0.025 if user_id == 1 else 0.0265)
+	var b_ttt: MeshInstance3D = Mobile3DAssets.create_ttt_piece(user_id == 1, 0.228, mat_piece_x if user_id == 1 else mat_piece_o)
+	if b_ttt != null:
+		b_ttt.position = Vector3(0.0, -0.015, 0.0)
+		piece_root.add_child(b_ttt)
+		piece_root.position = Vector3(area.position.x, final_y, area.position.z)
+		add_child(piece_root)
+		pieces_nodes[cell_idx] = piece_root
+		return
 	var piece_key: int = 1 if user_id == 1 else 2
 	var baked_piece: ArrayMesh = _cached_piece_meshes.get(piece_key, null)
 	if baked_piece == null:

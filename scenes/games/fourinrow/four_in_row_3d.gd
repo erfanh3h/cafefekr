@@ -746,6 +746,15 @@ var _cached_four_disc_meshes: Dictionary = {}
 
 func _create_disc_node(gamer_id: int, is_ghost: bool = false) -> Node3D:
 	var disc = Node3D.new()
+	if not is_ghost:
+		var mat_body: Material = mat_piece_p1 if gamer_id == 1 else mat_piece_p2
+		var mat_metal: Material = mat_gold_trim if gamer_id == 1 else mat_platinum_trim
+		var b_disc: MeshInstance3D = Mobile3DAssets.create_checker_disc(0.039, 0.018, mat_body, mat_metal)
+		if b_disc != null:
+			b_disc.name = "DiscBody"
+			BaseGameBoard.add_baked_contact_shadow(disc, 0.092, 0.0004)
+			disc.add_child(b_disc)
+			return disc
 	var d_key: String = "%d_%s" % [gamer_id, "g" if is_ghost else "s"]
 	if not _cached_four_disc_meshes.has(d_key):
 		var temp = _create_disc_node_raw(gamer_id, is_ghost)

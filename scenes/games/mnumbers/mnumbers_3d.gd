@@ -512,7 +512,9 @@ func _create_single_tray(tray_name: String, pos_x: float, gamer_id: int) -> Node
 	root.name = tray_name
 	root.position = Vector3(pos_x, 0.0, 0.0)
 
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
+	var wood_tex := Mobile3DAssets.get_texture("wood_oak_256.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
 	var mat_wood := StandardMaterial3D.new()
 	mat_wood.albedo_color = Color(0.52, 0.34, 0.22) if wood_tex != null else Color(0.20, 0.11, 0.07)
 	mat_wood.albedo_texture = wood_tex

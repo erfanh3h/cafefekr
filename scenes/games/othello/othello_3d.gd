@@ -101,7 +101,9 @@ func _ready() -> void:
 	super._ready()
 
 func _init_materials() -> void:
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
+	var wood_tex := Mobile3DAssets.get_texture("walnut_frame_512.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
 	# 1. Light Square — Warm Satin Maple / Honey Walnut
 	mat_cell_light = StandardMaterial3D.new()
 	mat_cell_light.albedo_color = Color(0.84, 0.72, 0.54)
@@ -369,7 +371,9 @@ func _create_single_tray_mesh(tray_name: String, felt_color: Color, label_fa: St
 	const WALL_T: float = 0.015
 	const WALL_H: float = 0.015
 
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
+	var wood_tex := Mobile3DAssets.get_texture("walnut_frame_512.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
 	var mat_wood = StandardMaterial3D.new()
 	mat_wood.albedo_color = Color(0.52, 0.34, 0.22) if wood_tex != null else Color(0.20, 0.11, 0.06)
 	mat_wood.albedo_texture = wood_tex
@@ -386,7 +390,9 @@ func _create_single_tray_mesh(tray_name: String, felt_color: Color, label_fa: St
 	base_inst.position = Vector3(0.0, 0.0, 0.0)
 	static_tray.add_child(base_inst)
 
-	var felt_tex := BaseGameBoard.get_shared_felt_texture()
+	var felt_tex := Mobile3DAssets.get_texture("generic_emerald_512.png")
+	if felt_tex == null:
+		felt_tex = BaseGameBoard.get_shared_felt_texture()
 	var mat_felt = StandardMaterial3D.new()
 	mat_felt.albedo_color = felt_color.lightened(0.28) if felt_tex != null else felt_color
 	mat_felt.albedo_texture = felt_tex
@@ -780,9 +786,13 @@ func _build_3d_othello_piece(gamer_id: int) -> Node3D:
 	flip_pivot.rotation.x = 0.0 if gamer_id == 1 else PI
 	root.add_child(flip_pivot)
 
-	var puck_mi = MeshInstance3D.new()
-	puck_mi.mesh = _get_baked_othello_puck_mesh()
-	flip_pivot.add_child(puck_mi)
+	var b_disc: MeshInstance3D = Mobile3DAssets.create_othello_disc(0.045, 0.022, mat_piece_p1, mat_piece_p2)
+	if b_disc != null:
+		flip_pivot.add_child(b_disc)
+	else:
+		var puck_mi = MeshInstance3D.new()
+		puck_mi.mesh = _get_baked_othello_puck_mesh()
+		flip_pivot.add_child(puck_mi)
 
 	return root
 

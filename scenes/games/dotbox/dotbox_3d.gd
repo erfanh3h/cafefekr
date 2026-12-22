@@ -611,7 +611,9 @@ func _create_single_side_tray(x_pos: float, player_id: int) -> Node3D:
 	tray.add_child(base_inst)
 
 	var felt_mat = StandardMaterial3D.new()
-	felt_mat.albedo_color = Color(0.36, 0.07, 0.09) if player_id == 1 else Color(0.07, 0.18, 0.40)
+	var t_felt := Mobile3DAssets.get_texture("felt_royal_red_256.png" if player_id == 1 else "generic_slate_512.png")
+	felt_mat.albedo_color = Color.WHITE if t_felt != null else (Color(0.36, 0.07, 0.09) if player_id == 1 else Color(0.07, 0.18, 0.40))
+	felt_mat.albedo_texture = t_felt
 	felt_mat.roughness = 0.88
 	felt_mat.metallic = 0.0
 

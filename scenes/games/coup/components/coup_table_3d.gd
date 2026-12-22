@@ -123,7 +123,9 @@ func _build_tabletop() -> void:
 	var y_base: float = 0.059
 
 	var wood_tex := BaseGameBoard.get_shared_wood_texture()
-	var felt_tex := BaseGameBoard.get_shared_felt_texture()
+	var felt_tex := Mobile3DAssets.get_texture("felt_royal_red_256.png")
+	if felt_tex == null:
+		felt_tex = BaseGameBoard.get_shared_felt_texture()
 
 	var mat_walnut: StandardMaterial3D = StandardMaterial3D.new()
 	mat_walnut.albedo_color = Color(0.46, 0.27, 0.16) if wood_tex != null else Color(0.15, 0.08, 0.045)
@@ -238,18 +240,25 @@ func _build_tabletop() -> void:
 		Vector3(0.0, 0.017, 0.0),
 	]
 	_treasury_coins.clear()
+	var b_coin_mesh: Mesh = Mobile3DAssets.get_mesh("coin_token.glb")
 	for p: Vector3 in coin_piles:
 		for h_i: int in range(5):
-			var c_mesh: MeshInstance3D = _add_cyl(
-				_treasury_root,
-				0.017,
-				0.017,
-				0.0045,
-				p + Vector3(0.0, float(h_i) * 0.005, 0.0),
-				mat_gold,
-				Vector3.ZERO,
-				10 if GameManager.is_mobile else 16
-			)
+			var c_mesh: MeshInstance3D
+			if b_coin_mesh != null:
+				c_mesh = Mobile3DAssets.create_coin_token(0.017, 0.0048, mat_gold)
+				c_mesh.position = p + Vector3(0.0, float(h_i) * 0.0052, 0.0)
+				_treasury_root.add_child(c_mesh)
+			else:
+				c_mesh = _add_cyl(
+					_treasury_root,
+					0.017,
+					0.017,
+					0.0045,
+					p + Vector3(0.0, float(h_i) * 0.005, 0.0),
+					mat_gold,
+					Vector3.ZERO,
+					10 if GameManager.is_mobile else 16
+				)
 			_treasury_coins.append(c_mesh)
 	BaseGameBoard.bake_and_replace_static_meshes(_treasury_root, "BakedTreasuryVault", true)
 	_treasury_coins.clear()

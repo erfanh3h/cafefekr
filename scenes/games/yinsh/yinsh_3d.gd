@@ -667,6 +667,11 @@ func _get_baked_disk_mesh() -> ArrayMesh:
 func _create_ring_3d_model(gamer_id: int, is_ghost: bool = false) -> Node3D:
 	var root = Node3D.new()
 	root.name = "YinshRingP%d" % gamer_id
+	var body_mat: StandardMaterial3D = (mat_ghost_p1 if gamer_id == 1 else mat_ghost_p2) if is_ghost else (mat_ring_p1_body if gamer_id == 1 else mat_ring_p2_body)
+	var b_ring: MeshInstance3D = Mobile3DAssets.create_yinsh_ring(0.043, 0.017, body_mat)
+	if b_ring != null:
+		root.add_child(b_ring)
+		return root
 	var mi = MeshInstance3D.new()
 	mi.mesh = _get_baked_ring_mesh(gamer_id, is_ghost)
 	root.add_child(mi)
@@ -685,9 +690,13 @@ func _create_disk_3d_model(initial_owner: int) -> Node3D:
 	flip_pivot.rotation.x = 0.0 if initial_owner == 1 else PI
 	root.add_child(flip_pivot)
 
-	var disk_mi = MeshInstance3D.new()
-	disk_mi.mesh = _get_baked_disk_mesh()
-	flip_pivot.add_child(disk_mi)
+	var b_disk: MeshInstance3D = Mobile3DAssets.create_othello_disc(0.030, 0.011, mat_disk_p1_face, mat_disk_p2_face)
+	if b_disk != null:
+		flip_pivot.add_child(b_disk)
+	else:
+		var disk_mi = MeshInstance3D.new()
+		disk_mi.mesh = _get_baked_disk_mesh()
+		flip_pivot.add_child(disk_mi)
 
 	return root
 

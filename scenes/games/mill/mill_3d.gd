@@ -632,6 +632,14 @@ func _build_3d_checker_piece(gamer_id: int) -> Node3D:
 	var root = Node3D.new()
 	root.set_meta("gamer_id", gamer_id)
 
+	var mat_main = mat_piece_p1 if gamer_id == 1 else mat_piece_p2
+	var mat_trim = mat_gold_trim if gamer_id == 1 else mat_platinum_trim
+	var b_disc: MeshInstance3D = Mobile3DAssets.create_checker_disc(0.045, 0.019, mat_main, mat_trim)
+	if b_disc != null:
+		BaseGameBoard.add_baked_contact_shadow(root, 0.104, 0.0004)
+		root.add_child(b_disc)
+		return root
+
 	if not _cached_mill_piece_meshes.has(gamer_id):
 		var temp = _build_3d_checker_piece_raw(gamer_id)
 		_cached_mill_piece_meshes[gamer_id] = BaseGameBoard.bake_node_tree_to_mesh(temp, true)

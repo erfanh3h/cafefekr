@@ -796,11 +796,20 @@ static func build_continent_node(
 			g_node.add_child(disc_mi)
 			stack_discs.append(disc_mi)
 
-		var piece_mi: MeshInstance3D = MeshInstance3D.new()
-		if knight_mesh:
+		var unit_type: String = "soldier"
+		match (p_idx % 3):
+			1: unit_type = "tank"
+			2: unit_type = "cannon"
+			_: unit_type = "soldier"
+		var b_unit: MeshInstance3D = Mobile3DAssets.create_risk_unit(unit_type, 0.044, f_mat, mats.get("brass", null))
+		var piece_mi: MeshInstance3D = b_unit if b_unit != null else MeshInstance3D.new()
+		if b_unit != null:
+			piece_mi.position = Vector3(0.0, 0.013, -0.008)
+		elif knight_mesh:
 			piece_mi.mesh = knight_mesh
 			piece_mi.scale = Vector3(0.25, 0.25, 0.25)
 			piece_mi.position = Vector3(0.0, 0.013, -0.008)
+			piece_mi.material_override = f_mat
 		else:
 			var sc: SphereMesh = SphereMesh.new()
 			sc.radius = 0.012
@@ -809,7 +818,7 @@ static func build_continent_node(
 			sc.rings = 6
 			piece_mi.mesh = sc
 			piece_mi.position = Vector3(0.0, 0.018, -0.008)
-		piece_mi.material_override = f_mat
+			piece_mi.material_override = f_mat
 		g_node.add_child(piece_mi)
 
 		var badge_bg: MeshInstance3D = MeshInstance3D.new()
@@ -1035,18 +1044,22 @@ static func build_player_station(
 	cmd_pad.position = Vector3(-0.080, 0.015, -0.004)
 	station.add_child(cmd_pad)
 
-	var commander_mi: MeshInstance3D = MeshInstance3D.new()
-	if king_mesh:
+	var b_fort: MeshInstance3D = Mobile3DAssets.create_risk_unit("fortress", 0.056, f_mat_idle, mats.get("brass", null))
+	var commander_mi: MeshInstance3D = b_fort if b_fort != null else MeshInstance3D.new()
+	if b_fort != null:
+		commander_mi.position = Vector3(-0.080, 0.017, -0.004)
+	elif king_mesh:
 		commander_mi.mesh = king_mesh
 		commander_mi.scale = Vector3(0.40, 0.40, 0.40)
 		commander_mi.position = Vector3(-0.080, 0.018, -0.004)
+		commander_mi.material_override = f_mat_idle
 	else:
 		var s_m: SphereMesh = SphereMesh.new()
 		s_m.radius = 0.016
 		s_m.height = 0.032
 		commander_mi.mesh = s_m
 		commander_mi.position = Vector3(-0.080, 0.032, -0.004)
-	commander_mi.material_override = f_mat_idle
+		commander_mi.material_override = f_mat_idle
 	station.add_child(commander_mi)
 
 	for sx: float in [0.054, 0.094]:
@@ -1181,6 +1194,12 @@ static func build_3d_die(is_attacker: bool, mats: Dictionary, _font: Font = null
 	var cube_pivot: Node3D = Node3D.new()
 	cube_pivot.name = "CubePivot"
 	die_root.add_child(cube_pivot)
+
+	var b_die: MeshInstance3D = Mobile3DAssets.create_die(s, mats["die_attacker"] if is_attacker else mats["die_defender"])
+	if b_die != null:
+		b_die.name = "BlenderBattleDie"
+		cube_pivot.add_child(b_die)
+		return die_root
 
 	var die_key: int = 1 if is_attacker else 0
 	var baked_die: ArrayMesh = _cached_risk_die_meshes.get(die_key, null)
