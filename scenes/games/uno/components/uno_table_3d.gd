@@ -241,33 +241,34 @@ func _build_tabletop() -> void:
 	add_child(_direction_pivot)
 
 	# =========================================================================
-	# 3. DRAW PILE (Left of Center) - Sculpted Dealer Shoe + Thick 3D UNO Deck
+	# 3. DRAW PILE (Left of Center) - Sleek Low-Profile Beveled Walnut Card Mat & Stack
 	# =========================================================================
 	draw_pile_root = Node3D.new()
-	draw_pile_root.position = Vector3(-0.185, y_base + 0.003, -0.02)
-	draw_pile_root.rotation_degrees = Vector3(0.0, 6.0, 0.0)
+	draw_pile_root.position = Vector3(-0.175, y_base + 0.003, -0.02)
+	draw_pile_root.rotation_degrees = Vector3(0.0, 4.0, 0.0)
 	add_child(draw_pile_root)
 
-	# Walnut & Brass Dealer Shoe Base
+	# Sleek Low-Profile Walnut & Brass Card Mat (No bulky boxy walls!)
 	var shoe_static: Node3D = Node3D.new()
 	shoe_static.name = "DealerShoeStatic"
 	draw_pile_root.add_child(shoe_static)
-	_add_box(shoe_static, Vector3(0.206, 0.006, 0.288), Vector3(0.0, 0.002, 0.0), mat_walnut)
-	_add_box(shoe_static, Vector3(0.194, 0.003, 0.276), Vector3(0.0, 0.005, 0.0), mat_emerald_well)
-	# Dealer Shoe Side Walls
-	_add_box(shoe_static, Vector3(0.010, 0.038, 0.240), Vector3(-0.096, 0.020, -0.010), mat_mahogany)
-	_add_box(shoe_static, Vector3(0.010, 0.038, 0.240), Vector3(0.096, 0.020, -0.010), mat_mahogany)
-	_add_box(shoe_static, Vector3(0.202, 0.042, 0.010), Vector3(0.0, 0.022, -0.132), mat_mahogany)
-	for cx: float in [-0.096, 0.096]:
-		for cz: float in [-0.136, 0.136]:
-			_add_box(shoe_static, Vector3(0.024, 0.008, 0.024), Vector3(cx, 0.005, cz), mat_bronze)
+	_add_box(shoe_static, Vector3(0.214, 0.004, 0.296), Vector3(0.0, 0.001, 0.0), mat_walnut)
+	_add_box(shoe_static, Vector3(0.200, 0.003, 0.282), Vector3(0.0, 0.003, 0.0), mat_emerald_well)
+	# Subtle beveled brass trim bars framing the mat flush
+	_add_box(shoe_static, Vector3(0.216, 0.0035, 0.005), Vector3(0.0, 0.0032, -0.146), mat_bronze)
+	_add_box(shoe_static, Vector3(0.216, 0.0035, 0.005), Vector3(0.0, 0.0032, 0.146), mat_bronze)
+	_add_box(shoe_static, Vector3(0.005, 0.0035, 0.292), Vector3(-0.105, 0.0032, 0.0), mat_bronze)
+	_add_box(shoe_static, Vector3(0.005, 0.0035, 0.292), Vector3(0.105, 0.0032, 0.0), mat_bronze)
+	for cx: float in [-0.104, 0.104]:
+		for cz: float in [-0.145, 0.145]:
+			_add_cyl(shoe_static, 0.008, 0.010, 0.006, Vector3(cx, 0.0035, cz), mat_bronze, Vector3.ZERO, 12)
 	BaseGameBoard.bake_and_replace_static_meshes(shoe_static, "BakedDealerShoe", true)
 
-	var draw_shadow: MeshInstance3D = _add_box(draw_pile_root, Vector3(0.188, 0.001, 0.270), Vector3(0.006, 0.0045, 0.006), mat_shadow)
+	var draw_shadow: MeshInstance3D = _add_box(draw_pile_root, Vector3(0.184, 0.001, 0.266), Vector3(0.004, 0.0048, 0.005), mat_shadow)
 	draw_shadow.name = "DrawShadow"
 
 	# Interactive Golden Highlight Frame (Pulses when player should draw)
-	_draw_highlight_frame = _add_box(draw_pile_root, Vector3(0.222, 0.005, 0.304), Vector3(0.0, 0.005, 0.0), mat_bronze)
+	_draw_highlight_frame = _add_box(draw_pile_root, Vector3(0.228, 0.003, 0.310), Vector3(0.0, 0.0025, 0.0), mat_bronze)
 	var dh_mat: StandardMaterial3D = StandardMaterial3D.new()
 	dh_mat.albedo_color = Color(1.0, 0.88, 0.30)
 	dh_mat.emission_enabled = true
@@ -276,18 +277,20 @@ func _build_tabletop() -> void:
 	_draw_highlight_frame.material_override = dh_mat
 	_draw_highlight_frame.visible = false
 
-	# 3D Paper Deck Block (rounded Blender mobile card deck)
-	var b_deck: MeshInstance3D = Mobile3DAssets.create_card_deck(Vector3(0.174, 0.048, 0.254), mat_uno_back, mat_paper)
+	# Low-profile 3D Paper Deck Stack (origin at bottom Y=0, realistic height 0.024m)
+	var b_deck: MeshInstance3D = Mobile3DAssets.create_card_deck(Vector3(0.174, 0.024, 0.254), mat_uno_back, mat_paper)
 	if b_deck != null:
-		b_deck.position = Vector3(0.0, 0.003, 0.0)
+		b_deck.position = Vector3(0.0, 0.0045, 0.0)
+		b_deck.set_meta("origin_bottom", true)
 		draw_pile_root.add_child(b_deck)
 		_draw_stack_body = b_deck
 	else:
-		_draw_stack_body = _add_box(draw_pile_root, Vector3(0.172, 0.046, 0.252), Vector3(0.0, 0.026, 0.0), mat_paper)
+		_draw_stack_body = _add_box(draw_pile_root, Vector3(0.172, 0.024, 0.252), Vector3(0.0, 0.0165, 0.0), mat_paper)
+		_draw_stack_body.set_meta("origin_bottom", false)
 
-	# Top Face-Down UNO Card on the Draw Pile
+	# Top Face-Down UNO Card flush on the Draw Pile
 	_draw_top_card = Node3D.new()
-	_draw_top_card.position = Vector3(0.0, 0.050, 0.0)
+	_draw_top_card.position = Vector3(0.0, 0.029, 0.0)
 	draw_pile_root.add_child(_draw_top_card)
 
 	_add_box(_draw_top_card, Vector3(0.174, 0.003, 0.254), Vector3.ZERO, mat_white_card)
@@ -613,13 +616,23 @@ func update_table_state(top_card: Dictionary, active_color: String, dir: int, de
 	if _draw_count_label:
 		_draw_count_label.visible = (deck_rem > 0)
 		_draw_count_label.text = "%s کارت" % UnoCardWidget.to_fa_digits(str(deck_rem))
-	var ratio: float = clampf(float(deck_rem) / 80.0, 0.14, 1.0)
-	var h: float = 0.046 * ratio
+	var ratio: float = clampf(float(deck_rem) / 80.0, 0.18, 1.0)
+	var h: float = 0.024 * ratio
 	if _draw_stack_body:
-		_draw_stack_body.scale.y = ratio
-		_draw_stack_body.position.y = 0.004 + h * 0.5
+		var is_bottom_origin: bool = bool(_draw_stack_body.get_meta("origin_bottom", false))
+		_draw_stack_body.visible = (deck_rem > 0)
+		if is_bottom_origin:
+			var base_sy: float = float(_draw_stack_body.get_meta("base_sy", _draw_stack_body.scale.y))
+			if not _draw_stack_body.has_meta("base_sy"):
+				_draw_stack_body.set_meta("base_sy", base_sy)
+			_draw_stack_body.scale.y = base_sy * ratio
+			_draw_stack_body.position.y = 0.0045
+		else:
+			_draw_stack_body.scale.y = ratio
+			_draw_stack_body.position.y = 0.0045 + h * 0.5
 	if _draw_top_card:
-		_draw_top_card.position.y = h + 0.006
+		_draw_top_card.visible = (deck_rem > 0)
+		_draw_top_card.position.y = 0.005 + h
 
 	# 4. Discard Pile Top Card
 	if not top_card.is_empty():

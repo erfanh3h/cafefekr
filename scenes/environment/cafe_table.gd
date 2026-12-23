@@ -87,17 +87,10 @@ var _prev_pinch_dist: float = -1.0
 var _last_tap_time: float = 0.0
 var _last_tap_pos: Vector2 = Vector2.ZERO
 
-# Active Board, Lounge Backdrop, Dynamic Player Chairs & Animation State
+# Active Board, Lounge Backdrop & Animation State
 var current_board_node: Node3D = null
 var _lounge_root: Node3D = null
 var _lounge_backdrop_root: Node3D = null
-var _chairs_root: Node3D = null
-var _chair_shared_mesh: ArrayMesh = null
-var _chair_north: MeshInstance3D = null # Opponent 1 (Back)
-var _chair_south: MeshInstance3D = null # Local Player (Front / My Side)
-var _chair_west: MeshInstance3D = null  # Player 3 (Left Side)
-var _chair_east: MeshInstance3D = null  # Player 4 (Right Side)
-var _current_chair_count: int = 0
 
 var _dynamic_props_root: Node3D = null
 var _menu_showcase_root: Node3D = null
@@ -119,8 +112,6 @@ var _window_vista_mat: StandardMaterial3D = null
 var _last_window_view_idx: int = -1
 var _carpet_mat: StandardMaterial3D = null
 var _last_carpet_idx: int = -1
-var _chair_style_meshes: Dictionary = {} # int style_idx -> ArrayMesh
-var _last_chair_style_idx: int = -1
 
 # Interactive Cafe Environment Props (Zero-Physics Ray-Sphere Picking + Tweens)
 var _interactive_props: Array[Dictionary] = []
@@ -161,8 +152,6 @@ const CARPET_TEXTURES: Array[String] = [
 	"persian_carpet_shiraz.jpg",
 	"persian_carpet_kerman.jpg"
 ]
-
-const CHAIR_STYLE_COUNT: int = 5
 
 
 func _ready() -> void:
@@ -370,26 +359,16 @@ func _get_active_player_count() -> int:
 	return clampi(count, 2, 4)
 
 
-func set_player_chair_count(count: int) -> void:
-	update_player_chairs(count)
+func set_player_chair_count(_count: int) -> void:
+	pass
 
 
-func update_player_chairs(player_count: int = -1) -> void:
-	var count: int = player_count if player_count >= 2 else _get_active_player_count()
-	count = clampi(count, 2, 4)
-	_current_chair_count = count
+func update_player_chairs(_player_count: int = -1) -> void:
+	pass
 
-	# North (Opponent) and South (My Side) are always present for 2+ players
-	if _chair_north and is_instance_valid(_chair_north):
-		_chair_north.visible = true
-	if _chair_south and is_instance_valid(_chair_south):
-		_chair_south.visible = true
-	# West (Left Side) appears for 3 or 4 players
-	if _chair_west and is_instance_valid(_chair_west):
-		_chair_west.visible = (count >= 3)
-	# East (Right Side) appears for 4 players
-	if _chair_east and is_instance_valid(_chair_east):
-		_chair_east.visible = (count >= 4)
+
+func randomize_chair_style() -> void:
+	pass
 
 
 # --- Camera Transitions ---
@@ -1960,22 +1939,6 @@ func _init_lounge_materials() -> void:
 	var mat_termeh_fabric: StandardMaterial3D = _make_mat(Color(0.88, 0.84, 0.80) if tex_termeh != null else Color(0.48, 0.10, 0.11), 0.86, 0.0, tex_termeh, Vector3(1.4, 1.4, 1.4))
 	mat_termeh_fabric.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 
-	# Placeholder entries for lazy-loaded chair upholstery materials (only the active style texture is loaded)
-	var mat_chair_crimson: StandardMaterial3D = _make_mat(Color(0.48, 0.09, 0.12), 0.84, 0.02)
-	mat_chair_crimson.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	var mat_chair_emerald: StandardMaterial3D = _make_mat(Color(0.10, 0.32, 0.18), 0.46, 0.04)
-	var mat_chair_amber: StandardMaterial3D = _make_mat(Color(0.68, 0.46, 0.16), 0.46, 0.04)
-	var mat_chair_cobalt: StandardMaterial3D = _make_mat(Color(0.11, 0.22, 0.48), 0.82, 0.02)
-	mat_chair_cobalt.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	var mat_chair_ruby: StandardMaterial3D = _make_mat(Color(0.52, 0.10, 0.14), 0.84, 0.02)
-	mat_chair_ruby.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-
-	var mat_chair_crimson_trim: StandardMaterial3D = _make_mat(Color(0.32, 0.06, 0.08), 0.72, 0.03)
-	var mat_chair_emerald_trim: StandardMaterial3D = _make_mat(Color(0.06, 0.20, 0.11), 0.72, 0.03)
-	var mat_chair_amber_trim: StandardMaterial3D = _make_mat(Color(0.46, 0.28, 0.08), 0.72, 0.03)
-	var mat_chair_cobalt_trim: StandardMaterial3D = _make_mat(Color(0.06, 0.12, 0.28), 0.72, 0.03)
-	var mat_chair_ruby_trim: StandardMaterial3D = _make_mat(Color(0.34, 0.06, 0.08), 0.72, 0.03)
-
 	_shared_mats = {
 		"baize_emerald": mat_baize,
 		"baize_border": mat_baize_border,
@@ -2051,17 +2014,7 @@ func _init_lounge_materials() -> void:
 		"window_glass": mat_window_glass,
 		"window_glass_glint": mat_window_glass_glint,
 		"left_lamp_shade": _left_lamp_shade_mat,
-		"right_lantern_glow": _right_lantern_glow_mat,
-		"chair_crimson": mat_chair_crimson,
-		"chair_emerald": mat_chair_emerald,
-		"chair_amber": mat_chair_amber,
-		"chair_cobalt": mat_chair_cobalt,
-		"chair_ruby": mat_chair_ruby,
-		"chair_crimson_trim": mat_chair_crimson_trim,
-		"chair_emerald_trim": mat_chair_emerald_trim,
-		"chair_amber_trim": mat_chair_amber_trim,
-		"chair_cobalt_trim": mat_chair_cobalt_trim,
-		"chair_ruby_trim": mat_chair_ruby_trim
+		"right_lantern_glow": _right_lantern_glow_mat
 	}
 
 
@@ -2080,11 +2033,6 @@ func _build_luxury_game_environment() -> void:
 	_lounge_root = Node3D.new()
 	_lounge_root.name = "CafeFekrLounge3D"
 	props_root.add_child(_lounge_root)
-
-	# Separate container for player chairs around the table (visible in both 3D & 2D views)
-	_chairs_root = Node3D.new()
-	_chairs_root.name = "PlayerChairs3D"
-	_lounge_root.add_child(_chairs_root)
 
 	# Backdrop container for room walls, bookcase, side tables, window & curtains (culled in 2D top-down mode for mobile speed)
 	_lounge_backdrop_root = Node3D.new()
@@ -2118,9 +2066,6 @@ func _build_luxury_game_environment() -> void:
 
 	# 1B. Warm Persian Parlor Rug & Corner Floor Props (visible in 3D, Steep Board & 2D Top-Down; 1 baked mesh)
 	_build_floor_rug_and_corners(_lounge_root)
-
-	# 2. Multi-Player Tufted Dark-Green Leather Club Chairs (2, 3, or 4 Players, Baked Shared ArrayMesh)
-	_build_player_chairs_around_table(_chairs_root)
 
 	# 3. Back 3-Bay Classical Walnut Library Bookcase, Cove Lights, Hanging Pendants, Fairy Garland, Art & Sign
 	_build_back_bookcase_and_sign(_lounge_backdrop_root)
@@ -2401,436 +2346,6 @@ func _create_warm_glow_pool(pool_size: Vector2, local_pos: Vector3) -> MeshInsta
 	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	mi.set_meta("skip_bake", true)
 	return mi
-
-
-# ============================================================================
-# 2. MULTI-PLAYER PERSIAN PARLOR CHAIRS (4 RANDOMIZED STYLES + GROUNDED BASES)
-# ============================================================================
-
-const CHAIR_STYLE_SPECS: Array[Dictionary] = [
-	{"key": "chair_emerald", "file": "chair_velvet_emerald.jpg", "fallback": Color(0.10, 0.32, 0.18), "albedo": Color(0.95, 0.96, 0.94), "rough": 0.46, "spec": BaseMaterial3D.SPECULAR_SCHLICK_GGX},
-	{"key": "chair_crimson", "file": "chair_velvet_crimson.jpg", "fallback": Color(0.48, 0.09, 0.12), "albedo": Color(0.96, 0.92, 0.90), "rough": 0.84, "spec": BaseMaterial3D.SPECULAR_DISABLED},
-	{"key": "chair_cobalt", "file": "chair_velvet_cobalt.jpg", "fallback": Color(0.11, 0.22, 0.48), "albedo": Color(0.95, 0.95, 0.98), "rough": 0.82, "spec": BaseMaterial3D.SPECULAR_DISABLED},
-	{"key": "chair_amber", "file": "chair_velvet_amber.jpg", "fallback": Color(0.68, 0.46, 0.16), "albedo": Color(0.98, 0.95, 0.90), "rough": 0.46, "spec": BaseMaterial3D.SPECULAR_SCHLICK_GGX},
-	{"key": "chair_ruby", "file": "chair_termeh_ruby.jpg", "fallback": Color(0.52, 0.10, 0.14), "albedo": Color(0.96, 0.92, 0.90), "rough": 0.84, "spec": BaseMaterial3D.SPECULAR_DISABLED},
-]
-
-func _ensure_chair_style_material(idx: int) -> void:
-	if idx < 0 or idx >= CHAIR_STYLE_SPECS.size():
-		return
-	var spec: Dictionary = CHAIR_STYLE_SPECS[idx]
-	var key: String = spec["key"]
-	var mat: StandardMaterial3D = _shared_mats.get(key) as StandardMaterial3D
-	if mat == null:
-		return
-	if mat.albedo_texture == null:
-		var tex: Texture2D = _load_cafe_tex(spec["file"])
-		if tex != null:
-			mat.albedo_texture = tex
-			mat.albedo_color = spec["albedo"]
-			mat.uv1_scale = Vector3(2.2, 2.2, 2.2)
-		else:
-			mat.albedo_color = spec["fallback"]
-		mat.roughness = float(spec["rough"])
-		mat.specular_mode = int(spec["spec"])
-
-func _get_or_build_chair_style_mesh(style_idx: int) -> ArrayMesh:
-	var idx: int = clampi(style_idx, 0, CHAIR_STYLE_COUNT - 1)
-	if _chair_style_meshes.has(idx):
-		var cached: ArrayMesh = _chair_style_meshes[idx] as ArrayMesh
-		if cached != null:
-			return cached
-	_ensure_chair_style_material(idx)
-	# Keep at most 1 built chair style in memory on mobile to minimize VRAM
-	if _is_mobile_gpu:
-		_chair_style_meshes.clear()
-	var temp_chair: Node3D = Node3D.new()
-	match idx:
-		0:
-			_populate_chair_style_0_chesterfield(temp_chair)
-		1:
-			_populate_chair_style_1_qajar_wingback(temp_chair)
-		2:
-			_populate_chair_style_2_isfahan_medallion(temp_chair)
-		3:
-			_populate_chair_style_3_orosi_lattice(temp_chair)
-		4:
-			_populate_chair_style_4_termeh_armchair(temp_chair)
-	var baked: ArrayMesh = _bake_node_tree_to_array_mesh(temp_chair, true)
-	temp_chair.free()
-	if baked != null:
-		_chair_style_meshes[idx] = baked
-	return baked
-
-
-func randomize_chair_style() -> void:
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.randomize()
-	var idx: int = rng.randi_range(0, CHAIR_STYLE_COUNT - 1)
-	if CHAIR_STYLE_COUNT > 1 and idx == _last_chair_style_idx:
-		idx = (idx + 1 + rng.randi_range(0, CHAIR_STYLE_COUNT - 2)) % CHAIR_STYLE_COUNT
-	_last_chair_style_idx = idx
-	var chosen_mesh: ArrayMesh = _get_or_build_chair_style_mesh(idx)
-	if chosen_mesh == null:
-		return
-	_chair_shared_mesh = chosen_mesh
-	for ch_mi: MeshInstance3D in [_chair_north, _chair_south, _chair_west, _chair_east]:
-		if ch_mi and is_instance_valid(ch_mi):
-			ch_mi.mesh = _chair_shared_mesh
-
-
-func _build_player_chairs_around_table(chairs_parent: Node3D) -> void:
-	_chair_style_meshes.clear()
-	_last_chair_style_idx = -1
-
-	# 1. NORTH CHAIR (Opponent Side — Behind Table, Facing +Z; grounded flush at carpet y = -0.77)
-	_chair_north = MeshInstance3D.new()
-	_chair_north.name = "NorthOpponentChair"
-	_chair_north.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_chair_north.position = Vector3(0.0, 0.0, -1.42)
-	_chair_north.rotation_degrees = Vector3(0.0, 0.0, 0.0)
-	chairs_parent.add_child(_chair_north)
-
-	# 2. SOUTH CHAIR (My Side — Front of Table, Facing -Z)
-	_chair_south = MeshInstance3D.new()
-	_chair_south.name = "SouthPlayerChair"
-	_chair_south.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_chair_south.position = Vector3(0.0, -0.22, 1.22)
-	_chair_south.rotation_degrees = Vector3(0.0, 180.0, 0.0)
-	chairs_parent.add_child(_chair_south)
-
-	# 3. WEST CHAIR (Player 3 — Left Side of Table, Angled Toward Table Center; grounded flush at carpet)
-	_chair_west = MeshInstance3D.new()
-	_chair_west.name = "WestPlayerChair"
-	_chair_west.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_chair_west.position = Vector3(-1.38, -0.09, -0.15)
-	_chair_west.rotation_degrees = Vector3(0.0, 75.0, 0.0)
-	_chair_west.scale = Vector3(0.88, 0.88, 0.88)
-	_chair_west.visible = false
-	chairs_parent.add_child(_chair_west)
-
-	# 4. EAST CHAIR (Player 4 — Right Side of Table, Angled Toward Table Center; grounded flush at carpet)
-	_chair_east = MeshInstance3D.new()
-	_chair_east.name = "EastPlayerChair"
-	_chair_east.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_chair_east.position = Vector3(1.38, -0.09, -0.15)
-	_chair_east.rotation_degrees = Vector3(0.0, -75.0, 0.0)
-	_chair_east.scale = Vector3(0.88, 0.88, 0.88)
-	_chair_east.visible = false
-	chairs_parent.add_child(_chair_east)
-
-	randomize_chair_style()
-
-
-func _add_grounded_chair_base(chair: Node3D, mat_wood_main: Material, mat_wood_dark: Material, mat_accent: Material, stretcher_style: int = 0) -> void:
-	# Refined architectural parlor chair base descending cleanly from seat apron (y = -0.15) to carpet floor (y = -0.77)
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-
-	# Sculpted Seat-Frame Apron with Recessed Molding & Rounded Front Corner Columns
-	_add_box(chair, Vector3(0.74, 0.062, 0.42), Vector3(0.0, -0.172, 0.21), mat_wood_dark)
-	_add_box(chair, Vector3(0.76, 0.016, 0.44), Vector3(0.0, -0.140, 0.21), mat_wood_main)
-	_add_box(chair, Vector3(0.75, 0.014, 0.43), Vector3(0.0, -0.204, 0.21), mat_wood_main)
-	# Subtle front & side inlay trim + center gilded medallion
-	_add_box(chair, Vector3(0.50, 0.024, 0.012), Vector3(0.0, -0.172, 0.422), mat_accent)
-	_add_box(chair, Vector3(0.012, 0.022, 0.28), Vector3(-0.372, -0.172, 0.21), mat_accent)
-	_add_box(chair, Vector3(0.012, 0.022, 0.28), Vector3(0.372, -0.172, 0.21), mat_accent)
-	_add_torus(chair, 0.012, 0.019, Vector3(0.0, -0.172, 0.428), mat_brass, Vector3(90.0, 0.0, 0.0), 10)
-
-	# 4 Sleek Tapered Parlor Legs Grounded Flush on Carpet Floor (y = -0.77)
-	var leg_specs: Array[Dictionary] = [
-		{"x": -0.340, "z": 0.385, "rake_x": 3.2, "rake_z": -2.8},
-		{"x": 0.340, "z": 0.385, "rake_x": 3.2, "rake_z": 2.8},
-		{"x": -0.340, "z": 0.025, "rake_x": -4.0, "rake_z": -2.2},
-		{"x": 0.340, "z": 0.025, "rake_x": -4.0, "rake_z": 2.2}
-	]
-	for spec: Dictionary in leg_specs:
-		var lx: float = float(spec["x"])
-		var lz: float = float(spec["z"])
-		var rx: float = float(spec["rake_x"])
-		var rz: float = float(spec["rake_z"])
-		var foot_x: float = lx + sin(deg_to_rad(rz)) * 0.14
-		var foot_z: float = lz + sin(deg_to_rad(rx)) * 0.16
-		# Rounded carved upper knee capital (no clunky sharp cubes!)
-		_add_cyl(chair, 0.030, 0.028, 0.072, Vector3(lx, -0.195, lz), mat_wood_main, Vector3.ZERO, 10)
-		_add_torus(chair, 0.020, 0.031, Vector3(lx, -0.232, lz), mat_aged, Vector3.ZERO, 10)
-		# Sleek upper-to-lower tapered leg shaft
-		var mid_x: float = (lx + foot_x) * 0.5
-		var mid_z: float = (lz + foot_z) * 0.5
-		_add_cyl(chair, 0.026, 0.015, 0.50, Vector3(mid_x, -0.482, mid_z), mat_wood_dark, Vector3(rx, 0.0, rz), 10)
-		# Subtle refined brass ankle collar near upper third
-		var ring_t: float = 0.28
-		_add_torus(chair, 0.015, 0.024, Vector3(lerpf(lx, foot_x, ring_t), -0.360, lerpf(lz, foot_z, ring_t)), mat_aged, Vector3.ZERO, 10)
-		# Polished Antique-Brass Sabot Foot Cap Resting Flush at y = -0.77 + baked contact shadow
-		_add_cyl(chair, 0.017, 0.021, 0.046, Vector3(foot_x, -0.747, foot_z), mat_brass, Vector3.ZERO, 10)
-		_add_torus(chair, 0.015, 0.021, Vector3(foot_x, -0.724, foot_z), mat_aged, Vector3.ZERO, 10)
-		var foot_shadow := BaseGameBoard.add_baked_contact_shadow(chair, 0.16, -0.767)
-		foot_shadow.position = Vector3(foot_x, -0.767, foot_z)
-
-	# Delicate Turned Structural Stretchers (y = -0.58)
-	var st_y: float = -0.58
-	if stretcher_style == 0 or stretcher_style == 2:
-		# Classic H-Stretcher with Slim Turned Rods & Central Brass Rosette
-		for side_s: float in [-1.0, 1.0]:
-			_add_cyl(chair, 0.011, 0.011, 0.36, Vector3(side_s * 0.35, st_y, 0.205), mat_wood_main, Vector3(90.0, 0.0, 0.0), 8)
-		_add_cyl(chair, 0.012, 0.012, 0.70, Vector3(0.0, st_y, 0.205), mat_wood_main, Vector3(0.0, 0.0, 90.0), 8)
-		_add_sphere(chair, 0.020, 0.024, Vector3(0.0, st_y, 0.205), mat_aged, Vector3.ZERO, 8)
-	else:
-		# Graceful X-Stretcher Meeting at a Turned Brass Finial
-		_add_cyl(chair, 0.011, 0.011, 0.76, Vector3(0.0, st_y, 0.205), mat_wood_main, Vector3(0.0, 27.0, 90.0), 8)
-		_add_cyl(chair, 0.011, 0.011, 0.76, Vector3(0.0, st_y, 0.205), mat_wood_main, Vector3(0.0, -27.0, 90.0), 8)
-		_add_sphere(chair, 0.022, 0.032, Vector3(0.0, st_y + 0.012, 0.205), mat_brass, Vector3.ZERO, 8)
-
-
-func _populate_chair_style_0_chesterfield(chair: Node3D) -> void:
-	# STYLE 0: Classic Emerald Diamond-Tufted Leather Chesterfield Parlor Chair (Textured Leather + Sculpted Walnut Arch)
-	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_leather: Material = _shared_mats["chair_emerald"]
-	var mat_trim: Material = _shared_mats["chair_emerald_trim"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-
-	_add_grounded_chair_base(chair, mat_walnut_pol, mat_walnut_dark, mat_aged, 0)
-
-	# Plush Rounded Waterfall Seat Cushion Wrapped in Diamond-Tufted Emerald Leather
-	_add_box(chair, Vector3(0.72, 0.082, 0.39), Vector3(0.0, -0.092, 0.205), mat_trim)
-	_add_box(chair, Vector3(0.68, 0.068, 0.36), Vector3(0.0, -0.052, 0.205), mat_leather)
-	_add_cyl(chair, 0.040, 0.040, 0.68, Vector3(0.0, -0.068, 0.388), mat_leather, Vector3(0.0, 0.0, 90.0), 10)
-	_add_cyl(chair, 0.010, 0.010, 0.72, Vector3(0.0, -0.126, 0.405), mat_aged, Vector3(0.0, 0.0, 90.0), 8)
-
-	# Contoured Arched Chesterfield Backrest (offset cylinder thickness eliminates Z-fighting seam)
-	_add_box(chair, Vector3(0.74, 0.42, 0.088), Vector3(0.0, 0.13, 0.004), mat_leather, Vector3(-6.0, 0.0, 0.0))
-	_add_cyl(chair, 0.37, 0.37, 0.082, Vector3(0.0, 0.22, -0.008), mat_leather, Vector3(84.0, 0.0, 0.0), 18)
-	# Soft padded leather bolsters on left/right inner edges
-	for side_s: float in [-1.0, 1.0]:
-		_add_cyl(chair, 0.044, 0.044, 0.42, Vector3(side_s * 0.36, 0.13, 0.006), mat_trim, Vector3(-6.0, 0.0, 0.0), 10)
-
-	# Continuous 13-Segment Sculpted Carved-Walnut Crown Arch & Brass Nailhead Piping
-	var arch_segs: int = 13
-	for i: int in range(arch_segs):
-		var t: float = float(i) / float(arch_segs - 1)
-		var ang: float = lerpf(-1.35, 1.35, t)
-		var ax: float = sin(ang) * 0.405
-		var ay: float = 0.215 + cos(ang) * 0.375
-		var rot_z: float = -rad_to_deg(ang)
-		var az: float = -0.008 - (ay - 0.215) * 0.105
-		_add_box(chair, Vector3(0.105, 0.046, 0.102), Vector3(ax, ay, az), mat_walnut_pol, Vector3(-6.0, 0.0, rot_z))
-		if i % 2 == 0:
-			var nx: float = sin(ang) * 0.372
-			var ny: float = 0.215 + cos(ang) * 0.342
-			_add_sphere(chair, 0.007, 0.009, Vector3(nx, ny, az + 0.052), mat_brass, Vector3.ZERO, 6)
-			_add_sphere(chair, 0.007, 0.009, Vector3(nx, ny, az - 0.052), mat_aged, Vector3.ZERO, 6)
-	# Subtle gilded crest scroll at top apex
-	_add_torus(chair, 0.018, 0.032, Vector3(0.0, 0.605, -0.048), mat_aged, Vector3(84.0, 0.0, 0.0), 10)
-
-	# Graceful Swept Walnut Side Stiles & Leather-Cuffed Armrests
-	for side_s: float in [-1.0, 1.0]:
-		_add_cyl(chair, 0.028, 0.030, 0.40, Vector3(side_s * 0.398, 0.06, 0.012), mat_walnut_pol, Vector3(-6.0, 0.0, 0.0), 10)
-		# Curved walnut armrest rail + plush emerald leather arm pad
-		_add_box(chair, Vector3(0.056, 0.032, 0.36), Vector3(side_s * 0.385, 0.035, 0.195), mat_walnut_pol, Vector3(3.5, side_s * -3.5, 0.0))
-		_add_box(chair, Vector3(0.062, 0.026, 0.22), Vector3(side_s * 0.384, 0.058, 0.190), mat_leather, Vector3(3.5, side_s * -3.5, 0.0))
-		_add_sphere(chair, 0.032, 0.036, Vector3(side_s * 0.372, 0.025, 0.370), mat_walnut_pol, Vector3.ZERO, 8)
-		# Sleek turned front arm post connecting cleanly into seat corner
-		_add_cyl(chair, 0.020, 0.024, 0.175, Vector3(side_s * 0.362, -0.065, 0.365), mat_walnut_dark, Vector3(6.0, 0.0, 0.0), 10)
-		_add_torus(chair, 0.016, 0.024, Vector3(side_s * 0.362, -0.055, 0.365), mat_aged, Vector3.ZERO, 8)
-
-
-func _populate_chair_style_1_qajar_wingback(chair: Node3D) -> void:
-	# STYLE 1: Royal Qajar Crimson Velvet Damask Wingback Armchair (Seamless Curved Arch + Sculpted Wing Cheeks)
-	var mat_mahogany: Material = _shared_mats["mahogany"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_velvet: Material = _shared_mats["chair_crimson"]
-	var mat_trim: Material = _shared_mats["chair_crimson_trim"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-
-	_add_grounded_chair_base(chair, mat_mahogany, mat_walnut_dark, mat_brass, 1)
-
-	# Plush Rounded Crimson Damask Seat Cushion with Antique Gold Piping
-	_add_box(chair, Vector3(0.72, 0.088, 0.40), Vector3(0.0, -0.090, 0.205), mat_trim)
-	_add_box(chair, Vector3(0.68, 0.068, 0.36), Vector3(0.0, -0.048, 0.205), mat_velvet)
-	_add_cyl(chair, 0.042, 0.042, 0.68, Vector3(0.0, -0.064, 0.390), mat_velvet, Vector3(0.0, 0.0, 90.0), 10)
-	_add_box(chair, Vector3(0.73, 0.012, 0.415), Vector3(0.0, -0.132, 0.205), mat_aged)
-
-	# Seamless Tall Sculpted Crimson Damask Backrest (offset cylinder eliminates coplanar seam)
-	_add_box(chair, Vector3(0.70, 0.48, 0.086), Vector3(0.0, 0.16, 0.002), mat_velvet, Vector3(-6.0, 0.0, 0.0))
-	_add_cyl(chair, 0.35, 0.35, 0.080, Vector3(0.0, 0.36, -0.020), mat_velvet, Vector3(84.0, 0.0, 0.0), 18)
-
-	# Smooth Continuous Mahogany Crown Arch Wrapping the Backrest
-	var crown_segs: int = 11
-	for i: int in range(crown_segs):
-		var t: float = float(i) / float(crown_segs - 1)
-		var ang: float = lerpf(-1.42, 1.42, t)
-		var cx: float = sin(ang) * 0.380
-		var cy: float = 0.360 + cos(ang) * 0.365
-		var cz: float = -0.020 - (cy - 0.360) * 0.105
-		_add_box(chair, Vector3(0.11, 0.042, 0.098), Vector3(cx, cy, cz), mat_mahogany, Vector3(-6.0, 0.0, -rad_to_deg(ang)))
-
-	# Regal Persian Shamseh Brass Crest Medallion Perched Cleanly on Crown Apex
-	_add_torus(chair, 0.022, 0.038, Vector3(0.0, 0.742, -0.060), mat_brass, Vector3(84.0, 0.0, 0.0), 12)
-	_add_sphere(chair, 0.020, 0.026, Vector3(0.0, 0.742, -0.058), mat_trim, Vector3.ZERO, 8)
-	_add_sphere(chair, 0.012, 0.026, Vector3(0.0, 0.785, -0.064), mat_brass, Vector3.ZERO, 8)
-
-	# Gracefully Contoured Velvet Wing Cheeks, Brass Stud Piping & Rolled Velvet Armrests
-	for side_s: float in [-1.0, 1.0]:
-		# Mahogany vertical rear stiles
-		_add_cyl(chair, 0.026, 0.028, 0.50, Vector3(side_s * 0.376, 0.14, 0.004), mat_mahogany, Vector3(-6.0, 0.0, 0.0), 10)
-		# Tapered curved velvet wing cheek flowing smoothly from crown down into armrest
-		_add_box(chair, Vector3(0.056, 0.34, 0.17), Vector3(side_s * 0.368, 0.25, 0.088), mat_velvet, Vector3(-6.0, side_s * -10.0, 0.0))
-		_add_cyl(chair, 0.032, 0.026, 0.36, Vector3(side_s * 0.360, 0.25, 0.168), mat_trim, Vector3(-6.0, 0.0, 0.0), 10)
-		# Delicate brass nailhead studs along front edge of each wing
-		for s_i: int in range(5):
-			_add_sphere(chair, 0.0065, 0.008, Vector3(side_s * 0.354, 0.12 + float(s_i) * 0.062, 0.194 - float(s_i) * 0.006), mat_brass, Vector3.ZERO, 6)
-		# Plush rolled velvet armrests with carved mahogany scroll knuckles
-		_add_cyl(chair, 0.042, 0.042, 0.34, Vector3(side_s * 0.368, 0.032, 0.215), mat_velvet, Vector3(90.0, 0.0, 0.0), 12)
-		_add_torus(chair, 0.024, 0.042, Vector3(side_s * 0.368, 0.032, 0.382), mat_mahogany, Vector3(90.0, 0.0, 0.0), 10)
-		_add_sphere(chair, 0.026, 0.026, Vector3(side_s * 0.368, 0.032, 0.388), mat_aged, Vector3.ZERO, 8)
-		_add_box(chair, Vector3(0.048, 0.15, 0.32), Vector3(side_s * 0.366, -0.058, 0.205), mat_trim)
-
-
-func _populate_chair_style_2_isfahan_medallion(chair: Node3D) -> void:
-	# STYLE 2: Isfahan Peacock-Teal Brocade Oval Medallion Salon Chair (Proportioned Sculpted Frame + Floral Medallion Texture)
-	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_teal: Material = _shared_mats["chair_cobalt"]
-	var mat_trim: Material = _shared_mats["chair_cobalt_trim"]
-	var mat_khatam: Material = _shared_mats["khatam_inlay"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-
-	_add_grounded_chair_base(chair, mat_walnut_pol, mat_walnut_dark, mat_khatam, 2)
-
-	# Contoured Rounded Brocade Seat Cushion with Antique Gold Piping
-	_add_box(chair, Vector3(0.70, 0.076, 0.38), Vector3(0.0, -0.094, 0.205), mat_trim)
-	_add_box(chair, Vector3(0.66, 0.064, 0.35), Vector3(0.0, -0.056, 0.205), mat_teal)
-	_add_cyl(chair, 0.036, 0.036, 0.66, Vector3(0.0, -0.072, 0.382), mat_teal, Vector3(0.0, 0.0, 90.0), 10)
-	_add_cyl(chair, 0.009, 0.009, 0.70, Vector3(0.0, -0.128, 0.398), mat_aged, Vector3(0.0, 0.0, 90.0), 8)
-
-	# Gracefully Proportioned Vertical-Oval Medallion Backrest (Upholstered in Isfahan Peacock-Teal Brocade!)
-	var med_y: float = 0.275
-	var med_z: float = -0.012
-	var med_node: Node3D = Node3D.new()
-	med_node.position = Vector3(0.0, med_y, med_z)
-	med_node.rotation_degrees = Vector3(-6.0, 0.0, 0.0)
-	med_node.scale = Vector3(1.06, 1.18, 1.0)
-	chair.add_child(med_node)
-
-	# Textured cushioned brocade medallion disc (clean flat-domed profile — no weird bulgy sphere!)
-	_add_cyl(med_node, 0.295, 0.295, 0.068, Vector3.ZERO, mat_teal, Vector3(90.0, 0.0, 0.0), 20)
-	# Sleek beveled carved-walnut oval outer frame + delicate inner brass fillet ring
-	_add_torus(med_node, 0.285, 0.330, Vector3.ZERO, mat_walnut_pol, Vector3(90.0, 0.0, 0.0), 20)
-	_add_torus(med_node, 0.274, 0.288, Vector3(0.0, 0.0, 0.032), mat_brass, Vector3(90.0, 0.0, 0.0), 18)
-	_add_torus(med_node, 0.274, 0.288, Vector3(0.0, 0.0, -0.032), mat_aged, Vector3(90.0, 0.0, 0.0), 18)
-	# Refined Khatam-Kari crest ribbon atop the oval
-	_add_box(med_node, Vector3(0.145, 0.048, 0.042), Vector3(0.0, 0.335, 0.0), mat_walnut_pol)
-	_add_box(med_node, Vector3(0.110, 0.030, 0.048), Vector3(0.0, 0.335, 0.0), mat_khatam)
-	_add_sphere(med_node, 0.015, 0.022, Vector3(0.0, 0.368, 0.0), mat_brass, Vector3.ZERO, 8)
-
-	# Sculpted Lower Walnut Back-Support Posts Anchoring Medallion into Seat Frame
-	for side_s: float in [-1.0, 1.0]:
-		_add_cyl(chair, 0.022, 0.026, 0.24, Vector3(side_s * 0.26, -0.03, 0.018), mat_walnut_dark, Vector3(-6.0, 0.0, side_s * 16.0), 10)
-		# Slender Curved Louis-Style Walnut Armrests with Padded Teal Brocade Cuffs
-		_add_box(chair, Vector3(0.048, 0.028, 0.34), Vector3(side_s * 0.368, 0.040, 0.195), mat_walnut_pol, Vector3(4.0, side_s * -4.0, 0.0))
-		_add_box(chair, Vector3(0.056, 0.024, 0.20), Vector3(side_s * 0.366, 0.062, 0.190), mat_teal, Vector3(4.0, side_s * -4.0, 0.0))
-		_add_cyl(chair, 0.018, 0.022, 0.19, Vector3(side_s * 0.354, -0.058, 0.355), mat_walnut_pol, Vector3(12.0, 0.0, 0.0), 10)
-		_add_sphere(chair, 0.024, 0.028, Vector3(side_s * 0.360, 0.032, 0.362), mat_brass, Vector3.ZERO, 8)
-
-
-func _populate_chair_style_3_orosi_lattice(chair: Node3D) -> void:
-	# STYLE 3: Warm Cognac Quilted-Leather & Carved Walnut Persian Salon Armchair (Sleek Crown Rail + Khatam Inlay)
-	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
-	var mat_walnut_mid: Material = _shared_mats["walnut_mid"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_cognac: Material = _shared_mats["chair_amber"]
-	var mat_trim: Material = _shared_mats["chair_amber_trim"]
-	var mat_khatam: Material = _shared_mats["khatam_inlay"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-
-	_add_grounded_chair_base(chair, mat_walnut_pol, mat_walnut_dark, mat_khatam, 3)
-
-	# Plush Quilted Cognac Saddle-Leather Seat Cushion with Brass-Studded Skirt
-	_add_box(chair, Vector3(0.72, 0.082, 0.39), Vector3(0.0, -0.092, 0.205), mat_trim)
-	_add_box(chair, Vector3(0.68, 0.066, 0.36), Vector3(0.0, -0.052, 0.205), mat_cognac)
-	_add_cyl(chair, 0.038, 0.038, 0.68, Vector3(0.0, -0.068, 0.386), mat_cognac, Vector3(0.0, 0.0, 90.0), 10)
-	for b_i: int in range(-4, 5):
-		_add_sphere(chair, 0.0065, 0.008, Vector3(float(b_i) * 0.075, -0.118, 0.402), mat_brass, Vector3.ZERO, 6)
-
-	# Upholstered Quilted Cognac Backrest Inset Inside Carved Walnut Gallery Frame
-	_add_box(chair, Vector3(0.66, 0.46, 0.074), Vector3(0.0, 0.23, -0.008), mat_cognac, Vector3(-6.0, 0.0, 0.0))
-	_add_box(chair, Vector3(0.68, 0.022, 0.082), Vector3(0.0, 0.005, 0.016), mat_walnut_mid, Vector3(-6.0, 0.0, 0.0))
-
-	# Clean Sculpted Side Stiles with Turned Antique-Brass Corner Finials
-	for side_s: float in [-1.0, 1.0]:
-		_add_cyl(chair, 0.026, 0.028, 0.64, Vector3(side_s * 0.355, 0.19, -0.004), mat_walnut_pol, Vector3(-6.0, 0.0, 0.0), 10)
-		_add_torus(chair, 0.018, 0.030, Vector3(side_s * 0.355, 0.505, -0.038), mat_aged, Vector3(-6.0, 0.0, 0.0), 10)
-		_add_sphere(chair, 0.024, 0.038, Vector3(side_s * 0.355, 0.535, -0.042), mat_brass, Vector3.ZERO, 8)
-		# Sleek Carved Walnut Armrests with Quilted Cognac Leather Cuffs & Baluster Supports
-		_add_box(chair, Vector3(0.056, 0.030, 0.36), Vector3(side_s * 0.372, 0.038, 0.195), mat_walnut_pol, Vector3(3.0, side_s * -3.0, 0.0))
-		_add_box(chair, Vector3(0.062, 0.024, 0.22), Vector3(side_s * 0.370, 0.060, 0.190), mat_cognac, Vector3(3.0, side_s * -3.0, 0.0))
-		_add_cyl(chair, 0.020, 0.024, 0.18, Vector3(side_s * 0.358, -0.062, 0.360), mat_walnut_mid, Vector3(6.0, 0.0, 0.0), 10)
-		_add_torus(chair, 0.016, 0.024, Vector3(side_s * 0.358, -0.052, 0.360), mat_brass, Vector3.ZERO, 8)
-
-	# Gracefully Arched Carved Walnut Crown Rail with Centered Khatam-Kari Inlay Panel
-	var crest_segs: int = 9
-	for ci: int in range(crest_segs):
-		var ct: float = float(ci) / float(crest_segs - 1)
-		var cang: float = lerpf(-0.88, 0.88, ct)
-		var cx: float = sin(cang) * 0.43
-		var cy: float = 0.23 + cos(cang) * 0.30
-		var cz: float = -0.008 - (cy - 0.23) * 0.105
-		_add_box(chair, Vector3(0.115, 0.048, 0.082), Vector3(cx, cy, cz), mat_walnut_pol, Vector3(-6.0, 0.0, -rad_to_deg(cang) * 0.58))
-	_add_box(chair, Vector3(0.28, 0.032, 0.088), Vector3(0.0, 0.525, -0.038), mat_khatam, Vector3(-6.0, 0.0, 0.0))
-	_add_torus(chair, 0.016, 0.026, Vector3(0.0, 0.525, 0.008), mat_brass, Vector3(84.0, 0.0, 0.0), 10)
-
-
-func _populate_chair_style_4_termeh_armchair(chair: Node3D) -> void:
-	# STYLE 4: Royal Yazd Termeh Silk Brocade & Turned Mahogany Parlor Armchair (Arched Crown + Turned Balusters)
-	var mat_mahogany: Material = _shared_mats["mahogany"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_ruby: Material = _shared_mats["chair_ruby"]
-	var mat_trim: Material = _shared_mats["chair_ruby_trim"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-
-	_add_grounded_chair_base(chair, mat_mahogany, mat_walnut_dark, mat_brass, 0)
-
-	# Plush Rounded Termeh Ruby Seat Cushion with Antique Gold Piping
-	_add_box(chair, Vector3(0.72, 0.082, 0.39), Vector3(0.0, -0.092, 0.205), mat_trim)
-	_add_box(chair, Vector3(0.68, 0.068, 0.36), Vector3(0.0, -0.052, 0.205), mat_ruby)
-	_add_cyl(chair, 0.040, 0.040, 0.68, Vector3(0.0, -0.068, 0.388), mat_ruby, Vector3(0.0, 0.0, 90.0), 10)
-	_add_cyl(chair, 0.010, 0.010, 0.72, Vector3(0.0, -0.126, 0.405), mat_aged, Vector3(0.0, 0.0, 90.0), 8)
-
-	# Contoured Termeh Ruby Silk Brocade Backrest (offset cylinder eliminates coplanar seam)
-	_add_box(chair, Vector3(0.72, 0.44, 0.084), Vector3(0.0, 0.14, 0.002), mat_ruby, Vector3(-6.0, 0.0, 0.0))
-	_add_cyl(chair, 0.36, 0.36, 0.078, Vector3(0.0, 0.28, -0.014), mat_ruby, Vector3(84.0, 0.0, 0.0), 18)
-
-	# Continuous Carved Mahogany Arch with Brass Finials
-	var arch_segs: int = 11
-	for i: int in range(arch_segs):
-		var t: float = float(i) / float(arch_segs - 1)
-		var ang: float = lerpf(-1.38, 1.38, t)
-		var ax: float = sin(ang) * 0.395
-		var ay: float = 0.280 + cos(ang) * 0.360
-		var az: float = -0.014 - (ay - 0.280) * 0.105
-		_add_box(chair, Vector3(0.11, 0.044, 0.096), Vector3(ax, ay, az), mat_mahogany, Vector3(-6.0, 0.0, -rad_to_deg(ang)))
-		if i % 2 == 0:
-			var nx: float = sin(ang) * 0.365
-			var ny: float = 0.280 + cos(ang) * 0.330
-			_add_sphere(chair, 0.007, 0.009, Vector3(nx, ny, az + 0.048), mat_brass, Vector3.ZERO, 6)
-
-	_add_torus(chair, 0.020, 0.034, Vector3(0.0, 0.655, -0.052), mat_brass, Vector3(84.0, 0.0, 0.0), 10)
-	_add_sphere(chair, 0.014, 0.024, Vector3(0.0, 0.690, -0.056), mat_aged, Vector3.ZERO, 8)
-
-	# Swept Mahogany Stiles & Termeh Padded Armrests
-	for side_s: float in [-1.0, 1.0]:
-		_add_cyl(chair, 0.026, 0.028, 0.44, Vector3(side_s * 0.385, 0.08, 0.008), mat_mahogany, Vector3(-6.0, 0.0, 0.0), 10)
-		_add_box(chair, Vector3(0.054, 0.030, 0.35), Vector3(side_s * 0.378, 0.036, 0.195), mat_mahogany, Vector3(3.5, side_s * -3.5, 0.0))
-		_add_box(chair, Vector3(0.060, 0.024, 0.22), Vector3(side_s * 0.376, 0.058, 0.190), mat_ruby, Vector3(3.5, side_s * -3.5, 0.0))
-		_add_sphere(chair, 0.030, 0.034, Vector3(side_s * 0.368, 0.025, 0.368), mat_mahogany, Vector3.ZERO, 8)
-		_add_cyl(chair, 0.018, 0.022, 0.18, Vector3(side_s * 0.358, -0.062, 0.360), mat_walnut_dark, Vector3(6.0, 0.0, 0.0), 10)
-		_add_torus(chair, 0.015, 0.022, Vector3(side_s * 0.358, -0.052, 0.360), mat_brass, Vector3.ZERO, 8)
 
 
 # ============================================================================
@@ -3380,26 +2895,7 @@ func _build_left_window_and_lounge(parent: Node3D) -> void:
 	# Isfahan Turquoise Mina-Kari Amphora Vase resting beside the Left Brass Lamp (baked into LeftLoungeMesh!)
 	_build_minakari_vase(side_tbl_l, Vector3(-0.18, 0.14, 0.12))
 
-	# Foreground-Left Rolled-Arm Dark Green Leather Club Armchair
-	var club_chair: Node3D = Node3D.new()
-	club_chair.name = "LeftLeatherClubChair"
-	club_chair.position = Vector3(-1.08, 0.0, -0.96)
-	club_chair.rotation_degrees = Vector3(0.0, 26.0, 0.0)
-	left_area.add_child(club_chair)
-
-	var mat_leather: Material = _shared_mats["leather_green"]
-	var mat_leather_dark: Material = _shared_mats["leather_green_dark"]
-	_add_cyl(club_chair, 0.13, 0.13, 0.46, Vector3(0.0, 0.24, 0.0), mat_leather, Vector3(90.0, 0.0, 0.0), 14)
-	_add_sphere(club_chair, 0.135, 0.26, Vector3(0.0, 0.24, 0.22), mat_leather_dark, Vector3(90.0, 0.0, 0.0), 12)
-	_add_torus(club_chair, 0.085, 0.132, Vector3(0.0, 0.24, 0.23), mat_leather, Vector3(90.0, 0.0, 0.0), 14)
-	for n_i: int in range(8):
-		var nang: float = float(n_i) * 0.785
-		var nr: float = 0.095
-		_add_sphere(club_chair, 0.007, 0.010, Vector3(cos(nang) * nr, 0.24 + sin(nang) * nr, 0.265), mat_brass, Vector3.ZERO, 8)
-	_add_box(club_chair, Vector3(0.38, 0.18, 0.48), Vector3(0.04, 0.04, 0.04), mat_leather_dark)
-	_add_sphere(club_chair, 0.18, 0.16, Vector3(0.06, 0.08, 0.22), mat_leather, Vector3.ZERO, 10)
-
-	# Bake the entire Left Lounge Area (window, skyline, side table, lamp, club chair) into 1 MeshInstance3D!
+	# Bake the entire Left Lounge Area (window, skyline, side table, lamp) into 1 MeshInstance3D!
 	_bake_static_branch_to_merged_mesh(left_area, "BakedLeftLoungeMesh")
 
 

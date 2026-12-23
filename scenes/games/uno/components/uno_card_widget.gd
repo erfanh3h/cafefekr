@@ -113,7 +113,7 @@ func _build_ui() -> void:
 
 	var sc: float = _card_w / 104.0
 	var box_w: float = _card_w + 6.0
-	var box_h: float = _card_h + 40.0
+	var box_h: float = _card_h + 44.0
 	custom_minimum_size = Vector2(box_w, box_h)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -174,7 +174,7 @@ func _build_ui() -> void:
 	_card_face.custom_minimum_size = Vector2(_card_w, _card_h)
 	_card_face.size = Vector2(_card_w, _card_h)
 	_card_face.position = Vector2(3, 30)
-	_card_face.pivot_offset = Vector2(_card_w * 0.5, _card_h * 0.84)
+	_card_face.pivot_offset = Vector2(_card_w * 0.5, _card_h * 0.5)
 	_card_face.focus_mode = Control.FOCUS_NONE
 	_card_face.mouse_filter = Control.MOUSE_FILTER_PASS
 	_card_face.mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -319,31 +319,37 @@ func _build_ui() -> void:
 
 	var sub_text: String = format_subtitle(card_value)
 	var is_special_card: bool = card_value in ["skip", "reverse", "draw2", "wild", "wild_draw4"]
-	var sub_pill := PanelContainer.new()
-	sub_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	sub_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	var sp_sb := StyleBoxFlat.new()
-	sp_sb.bg_color = Color(0.08, 0.04, 0.02, 0.84 if is_special_card else 0.42)
-	sp_sb.border_color = Color(0.94, 0.76, 0.30, 0.88 if is_special_card else 0.25)
-	sp_sb.set_border_width_all(1)
-	sp_sb.set_corner_radius_all(6)
-	sp_sb.content_margin_left = 3
-	sp_sb.content_margin_right = 3
-	sp_sb.content_margin_top = 0
-	sp_sb.content_margin_bottom = 0
-	sub_pill.add_theme_stylebox_override("panel", sp_sb)
-	bot_row.add_child(sub_pill)
+	if is_special_card and sub_text != "":
+		var sub_pill := PanelContainer.new()
+		sub_pill.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		sub_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var sp_sb := StyleBoxFlat.new()
+		sp_sb.bg_color = Color(0.08, 0.04, 0.02, 0.84)
+		sp_sb.border_color = Color(0.94, 0.76, 0.30, 0.88)
+		sp_sb.set_border_width_all(1)
+		sp_sb.set_corner_radius_all(6)
+		sp_sb.content_margin_left = 3
+		sp_sb.content_margin_right = 3
+		sp_sb.content_margin_top = 0
+		sp_sb.content_margin_bottom = 0
+		sub_pill.add_theme_stylebox_override("panel", sp_sb)
+		bot_row.add_child(sub_pill)
 
-	var sub_lbl: Label = Label.new()
-	sub_lbl.text = sub_text
-	sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	sub_lbl.clip_text = true
-	sub_lbl.set_meta(&"_resp_raw", true)
-	sub_lbl.add_theme_font_override("font", FontHekayat)
-	sub_lbl.add_theme_font_size_override("font_size", maxi(12, int(roundf(13.0 * sc))))
-	sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82) if is_special_card else (Color(1, 1, 1, 0.92) if card_color != "yellow" else Color(1.0, 0.98, 0.90)))
-	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sub_pill.add_child(sub_lbl)
+		var sub_lbl: Label = Label.new()
+		sub_lbl.text = sub_text
+		sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		sub_lbl.clip_text = true
+		sub_lbl.set_meta(&"_resp_raw", true)
+		sub_lbl.add_theme_font_override("font", FontHekayat)
+		sub_lbl.add_theme_font_size_override("font_size", maxi(12, int(roundf(13.0 * sc))))
+		sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82))
+		sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		sub_pill.add_child(sub_lbl)
+	else:
+		var bot_spacer := Control.new()
+		bot_spacer.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		bot_spacer.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		bot_row.add_child(bot_spacer)
 
 	var bot_corner: Label = Label.new()
 	bot_corner.text = format_corner_symbol(card_value)
@@ -373,7 +379,7 @@ func _apply_visual_state(animate: bool) -> void:
 	if _anim_tween and _anim_tween.is_valid():
 		_anim_tween.kill()
 
-	var target_y: float = 28.0 + fan_arc_y
+	var target_y: float = 34.0 + fan_arc_y
 	var target_scale: Vector2 = Vector2.ONE
 	var target_modulate: Color = Color.WHITE
 	var target_rot: float = fan_angle_deg
@@ -381,8 +387,8 @@ func _apply_visual_state(animate: bool) -> void:
 
 	var is_mobile: bool = GameManager.is_mobile or OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
 	if is_selected:
-		target_y = -4.0
-		target_scale = Vector2(1.10, 1.10)
+		target_y = 26.0
+		target_scale = Vector2(1.04, 1.04)
 		target_rot = 0.0
 		target_z = 50
 		_card_style.set_border_width_all(5)
@@ -407,8 +413,8 @@ func _apply_visual_state(animate: bool) -> void:
 		else:
 			_status_tag.visible = false
 		if is_playable and is_my_turn_active:
-			target_y = 14.0 + fan_arc_y * 0.55
-			target_scale = Vector2(1.03, 1.03)
+			target_y = 32.0 + fan_arc_y * 0.45
+			target_scale = Vector2(1.01, 1.01)
 			target_z = 8 if is_newly_drawn else 5
 			_card_style.set_border_width_all(5)
 			_card_style.border_width_bottom = 8
@@ -419,7 +425,7 @@ func _apply_visual_state(animate: bool) -> void:
 			else:
 				_card_style.shadow_size = 0
 		elif is_my_turn_active:
-			target_y = 36.0 + fan_arc_y
+			target_y = 42.0 + fan_arc_y
 			target_scale = Vector2(0.94, 0.94)
 			target_modulate = Color(0.68, 0.72, 0.78, 0.95) if is_newly_drawn else Color(0.58, 0.60, 0.66, 0.90)
 			_card_style.set_border_width_all(4 if is_newly_drawn else 3)
@@ -427,7 +433,7 @@ func _apply_visual_state(animate: bool) -> void:
 			_card_style.border_color = Color(0.50, 0.86, 1.0, 0.88) if is_newly_drawn else Color(0.84, 0.84, 0.88, 0.58)
 			_card_style.shadow_size = 0 if is_mobile else (5 if is_newly_drawn else 3)
 		else:
-			target_y = 28.0 + fan_arc_y
+			target_y = 38.0 + fan_arc_y
 			target_modulate = Color.WHITE if is_newly_drawn else Color(0.92, 0.94, 0.96, 0.96)
 			_card_style.set_border_width_all(5 if is_newly_drawn else 4)
 			_card_style.border_width_bottom = 8 if is_newly_drawn else 7

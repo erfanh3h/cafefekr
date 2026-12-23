@@ -155,7 +155,7 @@ func _setup_materials() -> void:
 	# Player 1 (White / Host): Warm Sculpted Antique Ivory / Boxwood (crisp visible edges on mobile!)
 	mat_piece_p1 = StandardMaterial3D.new()
 	mat_piece_p1.albedo_color = Color(0.80, 0.74, 0.62)
-	mat_piece_p1.vertex_color_use_as_albedo = true
+	mat_piece_p1.vertex_color_use_as_albedo = false
 	mat_piece_p1.metallic = 0.05
 	mat_piece_p1.roughness = 0.36
 	mat_piece_p1.clearcoat_enabled = false

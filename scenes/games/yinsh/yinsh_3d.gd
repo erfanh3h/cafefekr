@@ -102,6 +102,9 @@ var lbl_disks_3d: Label3D = null
 var lbl_phase_3d: Label3D = null
 var lbl_p1_tray_3d: Label3D = null
 var lbl_p2_tray_3d: Label3D = null
+var _guide_dock_layer: CanvasLayer = null
+var _guide_dock_panel: PanelContainer = null
+var _guide_dock_lbl: Label = null
 
 # --- Luxury Procedural Materials ---
 var mat_walnut_plinth: StandardMaterial3D
@@ -165,9 +168,69 @@ func _ready() -> void:
 	_init_board_state()
 	_rebuild_all_pieces_visual()
 	_sync_hud_scores()
+	_build_guide_action_box()
 	super._ready()
 
+func _build_guide_action_box() -> void:
+	if is_instance_valid(_guide_dock_layer):
+		return
+	var bottom_pad: float = float(HudTheme.get_safe_insets(get_viewport()).get("bottom", 14))
+	_guide_dock_layer = CanvasLayer.new()
+	_guide_dock_layer.layer = 10
+	add_child(_guide_dock_layer)
+
+	_guide_dock_panel = PanelContainer.new()
+	_guide_dock_panel.name = "YinshGuideActionBox"
+	_guide_dock_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_guide_dock_panel.offset_left = 18.0
+	_guide_dock_panel.offset_right = -18.0
+	_guide_dock_panel.offset_bottom = -bottom_pad - 6.0
+	_guide_dock_panel.offset_top = -bottom_pad - 72.0
+	_guide_dock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.075, 0.048, 0.94)
+	sb.border_color = Color(0.92, 0.74, 0.30, 0.90)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(16)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	_guide_dock_panel.add_theme_stylebox_override("panel", sb)
+	_guide_dock_layer.add_child(_guide_dock_panel)
+
+	_guide_dock_lbl = Label.new()
+	_guide_dock_lbl.text = "فاز ۱: چیدمان ۵ حلقه فرمانده روی صفحه"
+	_guide_dock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guide_dock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_guide_dock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guide_dock_lbl.add_theme_font_override("font", _font_hekayat)
+	ResponsiveUI.apply_scaled_font(_guide_dock_lbl, 21, 15, 25)
+	_guide_dock_lbl.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	_guide_dock_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.01, 0.90))
+	_guide_dock_lbl.add_theme_constant_override("outline_size", 2)
+	_guide_dock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guide_dock_panel.add_child(_guide_dock_lbl)
+
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_enforce_guide_box_geometry):
+		vp.size_changed.connect(_enforce_guide_box_geometry)
+
+func _enforce_guide_box_geometry() -> void:
+	if not is_instance_valid(_guide_dock_panel):
+		return
+	var bottom_pad: float = float(HudTheme.get_safe_insets(get_viewport()).get("bottom", 14))
+	_guide_dock_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_guide_dock_panel.offset_left = 18.0
+	_guide_dock_panel.offset_right = -18.0
+	_guide_dock_panel.offset_bottom = -bottom_pad - 6.0
+	_guide_dock_panel.offset_top = -bottom_pad - 72.0
+
 func _exit_tree() -> void:
+	if is_instance_valid(_guide_dock_layer):
+		_guide_dock_layer.queue_free()
+		_guide_dock_layer = null
 	_disconnect_yinsh_signals()
 	super._exit_tree()
 
@@ -1005,28 +1068,9 @@ func _build_side_trays_and_plaques() -> void:
 	# Top Luxury 3D Disk Supply Box (Z = -0.565)
 	_build_disk_box()
 
-	# Bottom Phase Instruction Plaque (Z = +0.508)
-	var bot_plaque = MeshInstance3D.new()
-	var bp_box = BoxMesh.new()
-	bp_box.size = Vector3(0.68, 0.014, 0.064)
-	bot_plaque.mesh = bp_box
-	bot_plaque.position = Vector3(0.0, BOARD_SURFACE_Y + 0.006, 0.508)
-	bot_plaque.material_override = mat_ebony_surface
-	static_trays.add_child(bot_plaque)
-
+	# Bottom Phase Guide moved to 2D Action Box (_guide_dock_panel)
 	BaseGameBoard.bake_and_replace_static_meshes(static_trays, "BakedYinshTrays", true)
-
-	lbl_phase_3d = Label3D.new()
-	lbl_phase_3d.font = _font_hekayat
-	lbl_phase_3d.font_size = 40
-	lbl_phase_3d.outline_size = 8
-	lbl_phase_3d.modulate = Color(0.96, 0.94, 0.88)
-	lbl_phase_3d.outline_modulate = Color(0.08, 0.04, 0.02, 0.95)
-	lbl_phase_3d.position = Vector3(0.0, BOARD_SURFACE_Y + 0.016, 0.508)
-	lbl_phase_3d.rotation.x = -PI * 0.5
-	lbl_phase_3d.pixel_size = 0.00105
-	lbl_phase_3d.text = "فاز ۱: چیدمان ۵ حلقه فرمانده روی صفحه"
-	trays_root.add_child(lbl_phase_3d)
+	lbl_phase_3d = null
 
 func _build_disk_box() -> void:
 	if is_instance_valid(disk_box_root):
@@ -1428,36 +1472,46 @@ func _update_3d_labels_and_highlights() -> void:
 	if is_instance_valid(lbl_p2_tray_3d):
 		lbl_p2_tray_3d.text = "امتیاز آبی: %s/۳" % _fa_digits(player2_score)
 
-	if is_instance_valid(lbl_phase_3d):
-		if is_setup_ring_phase:
-			if is_my_turn:
-				var my_rem = player1_rings_left if GameManager.my_player_index == 1 else player2_rings_left
-				lbl_phase_3d.text = "فاز ۱: یک نقطه خالی برای قرار دادن حلقه انتخاب کنید (%s حلقه باقی‌مانده)" % _fa_digits(my_rem)
-				lbl_phase_3d.modulate = Color(0.45, 1.0, 0.62)
-			else:
-				lbl_phase_3d.text = "فاز ۱: حریف در حال چیدمان حلقه فرمانده است..."
-				lbl_phase_3d.modulate = Color(1.0, 0.86, 0.45)
-		elif current_remover != 0:
-			if current_remover == GameManager.my_player_index:
-				lbl_phase_3d.text = "🎉 ردیف ۵ تایی! یکی از حلقه‌های خود را برای حذف و دریافت امتیاز انتخاب کنید"
-				lbl_phase_3d.modulate = Color(1.0, 0.94, 0.28)
-			else:
-				lbl_phase_3d.text = "حریف ردیف ۵ تایی ساخت و در حال انتخاب حلقه برای امتیاز است..."
-				lbl_phase_3d.modulate = Color(1.0, 0.72, 0.36)
+	var guide_txt: String = ""
+	var guide_col: Color = Color(0.96, 0.94, 0.88)
+	if is_setup_ring_phase:
+		if is_my_turn:
+			var my_rem = player1_rings_left if GameManager.my_player_index == 1 else player2_rings_left
+			guide_txt = "فاز ۱: یک نقطه خالی برای قرار دادن حلقه انتخاب کنید (%s حلقه باقی‌مانده)" % _fa_digits(my_rem)
+			guide_col = Color(0.45, 1.0, 0.62)
 		else:
-			if is_my_turn:
-				if last_selected_piece_id == -1:
-					lbl_phase_3d.text = "نوبت شما: یکی از حلقه‌های خود را برای کاشت دیسک انتخاب کنید"
-					lbl_phase_3d.modulate = Color(1.0, 0.88, 0.36)
-				else:
-					lbl_phase_3d.text = "نوبت شما: یکی از نقاط سبز را برای حرکت و پرش حلقه انتخاب کنید"
-					lbl_phase_3d.modulate = Color(0.38, 1.0, 0.58)
+			guide_txt = "فاز ۱: حریف در حال چیدمان حلقه فرمانده است..."
+			guide_col = Color(1.0, 0.86, 0.45)
+	elif current_remover != 0:
+		if current_remover == GameManager.my_player_index:
+			guide_txt = "🎉 ردیف ۵ تایی! یکی از حلقه‌های خود را برای حذف و دریافت امتیاز انتخاب کنید"
+			guide_col = Color(1.0, 0.94, 0.28)
+		else:
+			guide_txt = "حریف ردیف ۵ تایی ساخت و در حال انتخاب حلقه برای امتیاز است..."
+			guide_col = Color(1.0, 0.72, 0.36)
+	else:
+		if is_my_turn:
+			if last_selected_piece_id == -1:
+				guide_txt = "نوبت شما: یکی از حلقه‌های خود را برای کاشت دیسک انتخاب کنید"
+				guide_col = Color(1.0, 0.88, 0.36)
 			else:
-				if last_selected_piece_id == -1:
-					lbl_phase_3d.text = "نوبت حریف: در انتظار انتخاب حلقه توسط حریف..."
-				else:
-					lbl_phase_3d.text = "نوبت حریف: حریف دیسک کاشت و در حال حرکت حلقه است..."
-				lbl_phase_3d.modulate = Color(0.78, 0.84, 0.94)
+				guide_txt = "نوبت شما: یکی از نقاط سبز را برای حرکت و پرش حلقه انتخاب کنید"
+				guide_col = Color(0.38, 1.0, 0.58)
+		else:
+			if last_selected_piece_id == -1:
+				guide_txt = "نوبت حریف: در انتظار انتخاب حلقه توسط حریف..."
+			else:
+				guide_txt = "نوبت حریف: حریف دیسک کاشت و در حال حرکت حلقه است..."
+			guide_col = Color(0.78, 0.84, 0.94)
+
+	if is_instance_valid(_guide_dock_lbl):
+		_guide_dock_lbl.text = guide_txt
+		_guide_dock_lbl.add_theme_color_override("font_color", guide_col)
+	if is_instance_valid(_guide_dock_panel):
+		_guide_dock_panel.visible = GameManager.is_game_active
+	if is_instance_valid(lbl_phase_3d):
+		lbl_phase_3d.text = guide_txt
+		lbl_phase_3d.modulate = guide_col
 
 	var my_idx: int = GameManager.my_player_index
 	_visible_select_halos.clear()

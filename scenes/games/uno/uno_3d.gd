@@ -318,15 +318,15 @@ func _enforce_hud_geometry() -> void:
 		bottom_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 		bottom_dock.offset_left = 8.0
 		bottom_dock.offset_right = -8.0
-		bottom_dock.offset_top = -bottom_pad - 244.0
+		bottom_dock.offset_top = -bottom_pad - 266.0
 		bottom_dock.offset_bottom = -bottom_pad
 		bottom_dock.clip_contents = true
 	if is_instance_valid(call_uno_btn):
 		call_uno_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 		call_uno_btn.offset_left = 14.0
 		call_uno_btn.offset_right = 88.0
-		call_uno_btn.offset_top = -bottom_pad - 326.0
-		call_uno_btn.offset_bottom = -bottom_pad - 252.0
+		call_uno_btn.offset_top = -bottom_pad - 348.0
+		call_uno_btn.offset_bottom = -bottom_pad - 274.0
 	if is_instance_valid(wild_modal_panel):
 		var mw: float = minf(390.0, vp_w - 36.0)
 		wild_modal_panel.custom_minimum_size = Vector2(mw, 410.0)
@@ -412,7 +412,7 @@ func _build_hud() -> void:
 	bottom_dock.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
 	bottom_dock.offset_left = 8
 	bottom_dock.offset_right = -8
-	bottom_dock.offset_top = -init_bottom_pad - 244.0
+	bottom_dock.offset_top = -init_bottom_pad - 266.0
 	bottom_dock.offset_bottom = -init_bottom_pad
 	bottom_dock.clip_contents = true
 	bottom_dock.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -486,8 +486,8 @@ func _build_hud() -> void:
 	call_uno_btn.set_anchors_preset(Control.PRESET_BOTTOM_LEFT)
 	call_uno_btn.offset_left = 14
 	call_uno_btn.offset_right = 88
-	call_uno_btn.offset_top = -init_bottom_pad - 326.0
-	call_uno_btn.offset_bottom = -init_bottom_pad - 252.0
+	call_uno_btn.offset_top = -init_bottom_pad - 348.0
+	call_uno_btn.offset_bottom = -init_bottom_pad - 274.0
 	call_uno_btn.pivot_offset = Vector2(37, 37)
 	_style_action_button(call_uno_btn, Color(0.86, 0.14, 0.18, 0.98), Color(1.0, 0.88, 0.32), Color(1.0, 0.98, 0.86), 20, 37)
 	call_uno_btn.visible = false
@@ -499,8 +499,9 @@ func _build_hud() -> void:
 	hand_scroll.set_anchors_preset(Control.PRESET_FULL_RECT)
 	hand_scroll.offset_left = 4
 	hand_scroll.offset_right = -4
-	hand_scroll.offset_top = 50
-	hand_scroll.offset_bottom = -4
+	hand_scroll.offset_top = 52
+	hand_scroll.offset_bottom = -6
+	hand_scroll.clip_contents = true
 	hand_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	hand_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
 	hand_scroll.mouse_filter = Control.MOUSE_FILTER_PASS
@@ -899,10 +900,12 @@ func _rebuild_hand_cards(_playable_cnt: int) -> void:
 		selected_card_uid = -1
 		return
 
-	# Dynamic viewport-aware card sizing & adaptive overlap so even 15+ cards fit and select effortlessly
+	# Dynamic viewport-aware card sizing & adaptive overlap so even 15+ cards fit & NEVER overflow vertically
 	var vp_w: float = get_viewport().get_visible_rect().size.x if get_viewport() else 720.0
 	var avail_w: float = maxf(280.0, (hand_scroll.size.x if (is_instance_valid(hand_scroll) and hand_scroll.size.x > 100.0) else (vp_w - 24.0)) - 24.0)
-	var card_w: float = clampf(avail_w / maxf(6.0, float(total_cards) * 0.62), 68.0, 104.0)
+	var avail_h: float = hand_scroll.size.y if (is_instance_valid(hand_scroll) and hand_scroll.size.y > 100.0) else 208.0
+	var max_w_by_h: float = (avail_h - 52.0) / 1.42
+	var card_w: float = clampf(minf(avail_w / maxf(6.0, float(total_cards) * 0.62), max_w_by_h), 68.0, 102.0)
 	var slot_w: float = card_w + 6.0
 	var sep: int = 4
 	if total_cards > 1:

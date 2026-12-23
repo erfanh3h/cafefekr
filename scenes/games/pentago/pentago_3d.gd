@@ -93,6 +93,9 @@ var lbl_title_3d: Label3D = null
 var lbl_phase_3d: Label3D = null
 var lbl_p1_tray_3d: Label3D = null
 var lbl_p2_tray_3d: Label3D = null
+var _guide_dock_layer: CanvasLayer = null
+var _guide_dock_panel: PanelContainer = null
+var _guide_dock_lbl: Label = null
 
 # Hover Preview Nodes
 var ghost_marble_p1: Node3D = null
@@ -159,9 +162,69 @@ func _ready() -> void:
 	_build_board_3d()
 	_init_board_state()
 	_rebuild_all_pieces_visual()
+	_build_guide_action_box()
 	super._ready()
 
+func _build_guide_action_box() -> void:
+	if is_instance_valid(_guide_dock_layer):
+		return
+	var bottom_pad: float = float(HudTheme.get_safe_insets(get_viewport()).get("bottom", 14))
+	_guide_dock_layer = CanvasLayer.new()
+	_guide_dock_layer.layer = 10
+	add_child(_guide_dock_layer)
+
+	_guide_dock_panel = PanelContainer.new()
+	_guide_dock_panel.name = "PentagoGuideActionBox"
+	_guide_dock_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_guide_dock_panel.offset_left = 18.0
+	_guide_dock_panel.offset_right = -18.0
+	_guide_dock_panel.offset_bottom = -bottom_pad - 6.0
+	_guide_dock_panel.offset_top = -bottom_pad - 70.0
+	_guide_dock_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.11, 0.075, 0.048, 0.94)
+	sb.border_color = Color(0.92, 0.74, 0.30, 0.90)
+	sb.set_border_width_all(2)
+	sb.set_corner_radius_all(16)
+	sb.content_margin_left = 18
+	sb.content_margin_right = 18
+	sb.content_margin_top = 10
+	sb.content_margin_bottom = 10
+	_guide_dock_panel.add_theme_stylebox_override("panel", sb)
+	_guide_dock_layer.add_child(_guide_dock_panel)
+
+	_guide_dock_lbl = Label.new()
+	_guide_dock_lbl.text = "فاز ۱ از ۲: یک گوی در یکی از خانه‌های خالی قرار دهید"
+	_guide_dock_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_guide_dock_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_guide_dock_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_guide_dock_lbl.add_theme_font_override("font", _font_hekayat)
+	ResponsiveUI.apply_scaled_font(_guide_dock_lbl, 22, 16, 26)
+	_guide_dock_lbl.add_theme_color_override("font_color", Color(0.98, 0.95, 0.86))
+	_guide_dock_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.03, 0.01, 0.90))
+	_guide_dock_lbl.add_theme_constant_override("outline_size", 2)
+	_guide_dock_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_guide_dock_panel.add_child(_guide_dock_lbl)
+
+	var vp := get_viewport()
+	if vp and not vp.size_changed.is_connected(_enforce_guide_box_geometry):
+		vp.size_changed.connect(_enforce_guide_box_geometry)
+
+func _enforce_guide_box_geometry() -> void:
+	if not is_instance_valid(_guide_dock_panel):
+		return
+	var bottom_pad: float = float(HudTheme.get_safe_insets(get_viewport()).get("bottom", 14))
+	_guide_dock_panel.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_guide_dock_panel.offset_left = 18.0
+	_guide_dock_panel.offset_right = -18.0
+	_guide_dock_panel.offset_bottom = -bottom_pad - 6.0
+	_guide_dock_panel.offset_top = -bottom_pad - 70.0
+
 func _exit_tree() -> void:
+	if is_instance_valid(_guide_dock_layer):
+		_guide_dock_layer.queue_free()
+		_guide_dock_layer = null
 	_disconnect_pentago_signals()
 	super._exit_tree()
 
@@ -1142,34 +1205,8 @@ func _build_side_trays_and_plaques() -> void:
 	lbl_title_3d.text = "پنتاگو — نبرد ۵ گوی در یک ردیف"
 	trays_root.add_child(lbl_title_3d)
 
-	# Bottom Phase Instruction Plaque (Z = +0.555)
-	var bot_plaque = MeshInstance3D.new()
-	var bp_box = BoxMesh.new()
-	bp_box.size = Vector3(0.76, 0.014, 0.062)
-	bot_plaque.mesh = bp_box
-	bot_plaque.position = Vector3(0.0, BOARD_SURFACE_Y, 0.555)
-	bot_plaque.material_override = mat_walnut_chassis
-	trays_root.add_child(bot_plaque)
-
-	var bot_gold = MeshInstance3D.new()
-	var bg_box = BoxMesh.new()
-	bg_box.size = Vector3(0.77, 0.008, 0.070)
-	bot_gold.mesh = bg_box
-	bot_gold.position = Vector3(0.0, BOARD_SURFACE_Y - 0.003, 0.555)
-	bot_gold.material_override = mat_gold_rail
-	trays_root.add_child(bot_gold)
-
-	lbl_phase_3d = Label3D.new()
-	lbl_phase_3d.font = _font_hekayat
-	lbl_phase_3d.font_size = 46
-	lbl_phase_3d.outline_size = 11
-	lbl_phase_3d.modulate = Color(0.95, 0.96, 1.0)
-	lbl_phase_3d.outline_modulate = Color(0.05, 0.03, 0.02, 0.98)
-	lbl_phase_3d.position = Vector3(0.0, BOARD_SURFACE_Y + 0.012, 0.555)
-	lbl_phase_3d.rotation.x = -PI * 0.5
-	lbl_phase_3d.pixel_size = 0.00115
-	lbl_phase_3d.text = "فاز ۱ از ۲: یک گوی در یکی از خانه‌های خالی قرار دهید"
-	trays_root.add_child(lbl_phase_3d)
+	# Bottom Phase Guide moved to 2D Action Box (_guide_dock_panel)
+	lbl_phase_3d = null
 
 func _build_hover_previews() -> void:
 	ghost_marble_p1 = _create_marble_3d_model(1, true)
@@ -1296,28 +1333,38 @@ func _update_3d_labels_and_highlights() -> void:
 	var can_place: bool = GameManager.is_game_active and is_my_turn and not is_board_locked and not is_selection_played and not is_animating_rotation
 	var can_rotate: bool = GameManager.is_game_active and is_my_turn and not is_board_locked and is_selection_played and not is_rotation_played and not is_animating_rotation
 
-	if is_instance_valid(lbl_phase_3d):
-		if _win_vfx_shown:
-			lbl_phase_3d.text = "پنج گوی در یک ردیف تکمیل شد! پایان مسابقه"
-			lbl_phase_3d.modulate = Color(1.0, 0.92, 0.35)
-		elif not GameManager.is_game_active:
-			lbl_phase_3d.text = "پنتاگو: یک گوی بگذارید و یکی از ۴ صفحه را بچرخانید"
-			lbl_phase_3d.modulate = Color(0.95, 0.95, 1.0)
-		elif can_place:
-			lbl_phase_3d.text = "گام ۱ از ۲: یک گوی در یکی از خانه‌های خالی قرار دهید"
-			lbl_phase_3d.modulate = Color(0.42, 1.0, 0.62)
-		elif can_rotate:
-			lbl_phase_3d.text = "گام ۲ از ۲: با دکمه‌های چرخش، یکی از ۴ صفحه را ۹۰ درجه بچرخانید"
-			lbl_phase_3d.modulate = Color(1.0, 0.90, 0.32)
-		elif is_my_turn:
-			lbl_phase_3d.text = "در حال ثبت حرکت و چرخش صفحه..."
-			lbl_phase_3d.modulate = Color(0.90, 0.92, 1.0)
+	var guide_txt: String = ""
+	var guide_col: Color = Color(0.96, 0.94, 0.88)
+	if _win_vfx_shown:
+		guide_txt = "پنج گوی در یک ردیف تکمیل شد! پایان مسابقه"
+		guide_col = Color(1.0, 0.92, 0.35)
+	elif not GameManager.is_game_active:
+		guide_txt = "پنتاگو: یک گوی بگذارید و یکی از ۴ صفحه را بچرخانید"
+		guide_col = Color(0.95, 0.95, 1.0)
+	elif can_place:
+		guide_txt = "گام ۱ از ۲: یک گوی در یکی از خانه‌های خالی قرار دهید"
+		guide_col = Color(0.42, 1.0, 0.62)
+	elif can_rotate:
+		guide_txt = "گام ۲ از ۲: با دکمه‌های چرخش، یکی از ۴ صفحه را ۹۰ درجه بچرخانید"
+		guide_col = Color(1.0, 0.90, 0.32)
+	elif is_my_turn:
+		guide_txt = "در حال ثبت حرکت و چرخش صفحه..."
+		guide_col = Color(0.90, 0.92, 1.0)
+	else:
+		if not is_selection_played:
+			guide_txt = "نوبت حریف: در حال کاشت گوی روی صفحه..."
 		else:
-			if not is_selection_played:
-				lbl_phase_3d.text = "نوبت حریف: در حال کاشت گوی روی صفحه..."
-			else:
-				lbl_phase_3d.text = "نوبت حریف: در حال انتخاب جهت چرخش یکی از ۴ صفحه..."
-			lbl_phase_3d.modulate = Color(1.0, 0.78, 0.42)
+			guide_txt = "نوبت حریف: در حال انتخاب جهت چرخش یکی از ۴ صفحه..."
+		guide_col = Color(1.0, 0.78, 0.42)
+
+	if is_instance_valid(_guide_dock_lbl):
+		_guide_dock_lbl.text = guide_txt
+		_guide_dock_lbl.add_theme_color_override("font_color", guide_col)
+	if is_instance_valid(_guide_dock_panel):
+		_guide_dock_panel.visible = GameManager.is_game_active
+	if is_instance_valid(lbl_phase_3d):
+		lbl_phase_3d.text = guide_txt
+		lbl_phase_3d.modulate = guide_col
 
 	# Update 36 cell halos
 	_visible_legal_halos.clear()

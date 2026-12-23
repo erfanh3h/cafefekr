@@ -367,25 +367,28 @@ func _fa_digits(val: Variant) -> String:
 # ==============================================================================
 
 func _init_materials() -> void:
-	var wood_tex: Texture2D = BaseGameBoard.get_shared_wood_texture()
+	var walnut_tex: Texture2D = Mobile3DAssets.get_texture("royal_walnut_wood.png")
+	if walnut_tex == null:
+		walnut_tex = BaseGameBoard.get_shared_wood_texture()
+	var maple_tex: Texture2D = Mobile3DAssets.get_texture("honey_maple_wood.png")
 	var felt_tex: Texture2D = BaseGameBoard.get_shared_felt_texture()
 
 	# Outer Cabinet: Hand-Rubbed Royal Persian Walnut
 	mat_wood_case = StandardMaterial3D.new()
-	mat_wood_case.albedo_color = Color(0.46, 0.28, 0.16) if wood_tex != null else Color(0.19, 0.10, 0.05)
-	mat_wood_case.albedo_texture = wood_tex
-	mat_wood_case.uv1_scale = Vector3(2.0, 2.0, 2.0)
-	mat_wood_case.roughness = 0.48
-	mat_wood_case.metallic = 0.04
+	mat_wood_case.albedo_color = Color(0.84, 0.72, 0.60) if walnut_tex != null else Color(0.24, 0.14, 0.08)
+	mat_wood_case.albedo_texture = walnut_tex
+	mat_wood_case.uv1_scale = Vector3(1.6, 1.6, 1.6)
+	mat_wood_case.roughness = 0.42
+	mat_wood_case.metallic = 0.03
 	mat_wood_case.clearcoat_enabled = false
 
-	# Raised Rails & Center Bar: Roasted Mahogany / Rosewood
+	# Raised Rails & Center Bar: Rich Satin Royal Walnut / Mahogany
 	mat_wood_rail = StandardMaterial3D.new()
-	mat_wood_rail.albedo_color = Color(0.66, 0.40, 0.24) if wood_tex != null else Color(0.30, 0.15, 0.08)
-	mat_wood_rail.albedo_texture = wood_tex
-	mat_wood_rail.uv1_scale = Vector3(2.2, 2.2, 2.2)
-	mat_wood_rail.roughness = 0.40
-	mat_wood_rail.metallic = 0.05
+	mat_wood_rail.albedo_color = Color(0.96, 0.80, 0.64) if walnut_tex != null else Color(0.34, 0.18, 0.10)
+	mat_wood_rail.albedo_texture = walnut_tex
+	mat_wood_rail.uv1_scale = Vector3(2.0, 2.0, 2.0)
+	mat_wood_rail.roughness = 0.36
+	mat_wood_rail.metallic = 0.04
 	mat_wood_rail.clearcoat_enabled = false
 
 	# Obsidian Backing
@@ -394,12 +397,12 @@ func _init_materials() -> void:
 	mat_obsidian_bed.roughness = 0.26
 	mat_obsidian_bed.metallic = 0.20
 
-	# Recessed Playing Court Baize: Deep Royal Emerald-Obsidian Velvet
+	# Recessed Playing Court: Warm Satin Honey-Maple Wood (Authentic Traditional Persian Takhteh!)
 	mat_velvet_court = StandardMaterial3D.new()
-	mat_velvet_court.albedo_color = Color(0.36, 0.64, 0.50) if felt_tex != null else Color(0.05, 0.19, 0.14)
-	mat_velvet_court.albedo_texture = felt_tex
-	mat_velvet_court.uv1_scale = Vector3(2.4, 2.4, 2.4)
-	mat_velvet_court.roughness = 0.88
+	mat_velvet_court.albedo_color = Color(0.92, 0.84, 0.72) if maple_tex != null else Color(0.68, 0.52, 0.34)
+	mat_velvet_court.albedo_texture = maple_tex
+	mat_velvet_court.uv1_scale = Vector3(1.5, 2.0, 1.5)
+	mat_velvet_court.roughness = 0.44
 	mat_velvet_court.metallic = 0.02
 
 	# Bottom Dice Tray Baize: Lush Casino Emerald Felt
@@ -443,28 +446,30 @@ func _init_materials() -> void:
 	mat_platinum_trim.emission_enabled = true
 	mat_platinum_trim.emission = Color(0.18, 0.22, 0.30)
 
-	# Even Points: Warm Persian Ivory / Sycamore Maple Inlay
+	# Even Points: Warm Persian Maple Marquetry Inlay
 	mat_point_light = StandardMaterial3D.new()
-	mat_point_light.albedo_color = Color(0.95, 0.89, 0.76)
-	mat_point_light.roughness = 0.36
-	mat_point_light.metallic = 0.05
+	mat_point_light.albedo_color = Color(0.98, 0.92, 0.80) if maple_tex != null else Color(0.92, 0.84, 0.70)
+	mat_point_light.albedo_texture = maple_tex
+	mat_point_light.uv1_scale = Vector3(1.4, 2.0, 1.4)
+	mat_point_light.roughness = 0.38
+	mat_point_light.metallic = 0.02
 	mat_point_light.clearcoat_enabled = false
-	mat_point_light.clearcoat = 0.35
 
-	# Odd Points: Deep Royal Crimson-Garnet & Walnut Marquetry
+	# Odd Points: Deep Roasted Walnut / Rosewood Marquetry Inlay
 	mat_point_dark = StandardMaterial3D.new()
-	mat_point_dark.albedo_color = Color(0.56, 0.14, 0.12)
-	mat_point_dark.roughness = 0.34
-	mat_point_dark.metallic = 0.10
+	mat_point_dark.albedo_color = Color(0.62, 0.34, 0.24) if walnut_tex != null else Color(0.42, 0.20, 0.12)
+	mat_point_dark.albedo_texture = walnut_tex
+	mat_point_dark.uv1_scale = Vector3(1.4, 2.0, 1.4)
+	mat_point_dark.roughness = 0.36
+	mat_point_dark.metallic = 0.03
 	mat_point_dark.clearcoat_enabled = false
-	mat_point_dark.clearcoat = 0.40
 
 	# Player 1 (White / شما) Checker Puck: Warm Sculpted Antique Ivory / Boxwood (crisp visible edges!)
 	mat_piece_p1 = StandardMaterial3D.new()
-	mat_piece_p1.albedo_color = Color(0.80, 0.74, 0.62)
-	mat_piece_p1.vertex_color_use_as_albedo = true
-	mat_piece_p1.metallic = 0.05
-	mat_piece_p1.roughness = 0.36
+	mat_piece_p1.albedo_color = Color(0.94, 0.88, 0.76)
+	mat_piece_p1.vertex_color_use_as_albedo = false
+	mat_piece_p1.metallic = 0.04
+	mat_piece_p1.roughness = 0.28
 	mat_piece_p1.clearcoat_enabled = false
 	mat_piece_p1.clearcoat = 0.45
 	mat_piece_p1.clearcoat_roughness = 0.22

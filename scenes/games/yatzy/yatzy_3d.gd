@@ -27,8 +27,8 @@ var top_down_camera_height: float = 2.35
 
 # --- Rectangular Board Geometry Constants ---
 const BOARD_W: float = 1.06
-const BOARD_L: float = 1.36
-const BOARD_CENTER_Z: float = -0.08
+const BOARD_L: float = 1.38
+const BOARD_CENTER_Z: float = -0.02
 const BOARD_H: float = 0.030
 
 const NUM_CATEGORIES: int = 12
@@ -656,29 +656,29 @@ func _build_3d_arena() -> void:
 			med.position = Vector3(cx, BOARD_H + 0.008, cz)
 			static_arena.add_child(med)
 
-	# 2. Upper Obsidian Scorecard Bed (Z = -0.79 to +0.18, width = 0.99m, length = 0.97m)
+	# 2. Upper Obsidian Scorecard Bed (cleanly inside the outer rim!)
 	var score_bed = MeshInstance3D.new()
 	var sb_mesh = BoxMesh.new()
-	sb_mesh.size = Vector3(0.99, 0.006, 0.97)
+	sb_mesh.size = Vector3(0.99, 0.006, 0.90)
 	sb_mesh.material = mat_obsidian_bed
 	score_bed.mesh = sb_mesh
-	score_bed.position = Vector3(0, BOARD_H + 0.003, -0.305)
+	score_bed.position = Vector3(0, BOARD_H + 0.003, -0.205)
 	static_arena.add_child(score_bed)
 
 	# Center Brass Divider between Left Column (0..5) and Right Column (6..11)
 	var col_div = MeshInstance3D.new()
 	var cd_mesh = BoxMesh.new()
-	cd_mesh.size = Vector3(0.010, 0.012, 0.95)
+	cd_mesh.size = Vector3(0.010, 0.012, 0.88)
 	cd_mesh.material = mat_gold_trim
 	col_div.mesh = cd_mesh
-	col_div.position = Vector3(0, BOARD_H + 0.006, -0.305)
+	col_div.position = Vector3(0, BOARD_H + 0.006, -0.205)
 	static_arena.add_child(col_div)
 
-	# Column Headers for Both Columns
+	# Column Headers for Both Columns (well below top rim at Z = -0.674)
 	_col_header_labels.clear()
 	for col_idx in range(2):
 		var col_x = -0.248 if col_idx == 0 else 0.248
-		var hdr_z = -0.742
+		var hdr_z = -0.608
 		var lbl_p2 = _create_3d_label("🔵 حریف", 32, Color(0.52, 0.84, 1.0))
 		lbl_p2.position = Vector3(col_x - 0.180, BOARD_H + 0.014, hdr_z)
 		add_child(lbl_p2)
@@ -699,14 +699,14 @@ func _build_3d_arena() -> void:
 		var col_idx = 0 if idx < 6 else 1
 		var row_in_col = idx % 6
 		var col_center_x = -0.248 if col_idx == 0 else 0.248
-		var row_z = -0.635 + float(row_in_col) * 0.146
+		var row_z = -0.512 + float(row_in_col) * 0.136
 		var row_dict = _build_category_row(idx, col_center_x, row_z, static_arena)
 		_cat_row_nodes.append(row_dict)
 
-	# 3. Recessed Emerald Baize 3D Dice Rolling Arena (Z = +0.21 to +0.58)
-	var tray_center_z: float = 0.395
+	# 3. Recessed Emerald Baize 3D Dice Rolling Arena (cleanly inside bottom rim)
+	var tray_center_z: float = 0.448
 	var tray_w: float = 0.96
-	var tray_l: float = 0.36
+	var tray_l: float = 0.34
 
 	var felt_bed = MeshInstance3D.new()
 	var fb_mesh = BoxMesh.new()
@@ -743,14 +743,14 @@ func _build_3d_arena() -> void:
 
 	# Status / Guidance Label inside the Top Rim of the Dice Tray
 	_status_lbl_3d = _create_3d_label("تاس‌ها را لمس کنید تا برای پرتاب بعدی قفل شوند", 31, Color(0.98, 0.92, 0.72))
-	_status_lbl_3d.position = Vector3(0, BOARD_H + 0.016, 0.252)
+	_status_lbl_3d.position = Vector3(0, BOARD_H + 0.016, 0.312)
 	add_child(_status_lbl_3d)
 
 	# Build the 5 Physical Luxury 3D Dice inside the Tray
 	_dice_nodes.clear()
 	var dice_x_positions = [-0.35, -0.175, 0.0, 0.175, 0.35]
 	for d_idx in range(NUM_DICE):
-		var d_node = _build_single_3d_die(d_idx, Vector3(dice_x_positions[d_idx], BOARD_H + 0.010, 0.376))
+		var d_node = _build_single_3d_die(d_idx, Vector3(dice_x_positions[d_idx], BOARD_H + 0.010, 0.432))
 		_dice_nodes.append(d_node)
 
 	# 4. Action Buttons are now hosted in the 2D Bottom Action Dock

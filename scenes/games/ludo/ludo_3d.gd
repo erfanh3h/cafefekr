@@ -351,28 +351,31 @@ func _init_empty_state(p_count: int) -> void:
 	available_moves.clear()
 
 func _init_materials() -> void:
-	var wood_tex: Texture2D = BaseGameBoard.get_shared_wood_texture()
+	var walnut_tex: Texture2D = Mobile3DAssets.get_texture("royal_walnut_wood.png")
+	if walnut_tex == null:
+		walnut_tex = BaseGameBoard.get_shared_wood_texture()
+	var maple_tex: Texture2D = Mobile3DAssets.get_texture("honey_maple_wood.png")
 	var felt_tex: Texture2D = BaseGameBoard.get_shared_felt_texture()
 
 	_mat_wood_dark = StandardMaterial3D.new()
-	_mat_wood_dark.albedo_color = Color(0.46, 0.28, 0.16) if wood_tex != null else Color(0.18, 0.10, 0.06)
-	_mat_wood_dark.albedo_texture = wood_tex
-	_mat_wood_dark.uv1_scale = Vector3(2.2, 2.2, 2.2)
-	_mat_wood_dark.roughness = 0.48
-	_mat_wood_dark.metallic = 0.05
+	_mat_wood_dark.albedo_color = Color(0.86, 0.74, 0.62) if walnut_tex != null else Color(0.24, 0.14, 0.08)
+	_mat_wood_dark.albedo_texture = walnut_tex
+	_mat_wood_dark.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	_mat_wood_dark.roughness = 0.42
+	_mat_wood_dark.metallic = 0.03
 
 	_mat_wood_trim = StandardMaterial3D.new()
-	_mat_wood_trim.albedo_color = Color(0.64, 0.40, 0.24) if wood_tex != null else Color(0.28, 0.16, 0.09)
-	_mat_wood_trim.albedo_texture = wood_tex
-	_mat_wood_trim.uv1_scale = Vector3(2.0, 2.0, 2.0)
-	_mat_wood_trim.roughness = 0.40
-	_mat_wood_trim.metallic = 0.06
+	_mat_wood_trim.albedo_color = Color(0.98, 0.88, 0.74) if maple_tex != null else Color(0.62, 0.44, 0.28)
+	_mat_wood_trim.albedo_texture = maple_tex
+	_mat_wood_trim.uv1_scale = Vector3(1.6, 1.6, 1.6)
+	_mat_wood_trim.roughness = 0.36
+	_mat_wood_trim.metallic = 0.03
 
 	_mat_felt_emerald = StandardMaterial3D.new()
-	_mat_felt_emerald.albedo_color = Color(0.40, 0.72, 0.56) if felt_tex != null else Color(0.08, 0.16, 0.13)
-	_mat_felt_emerald.albedo_texture = felt_tex
-	_mat_felt_emerald.uv1_scale = Vector3(2.4, 2.4, 2.4)
-	_mat_felt_emerald.roughness = 0.88
+	_mat_felt_emerald.albedo_color = Color(0.90, 0.79, 0.64) if maple_tex != null else Color(0.56, 0.42, 0.28)
+	_mat_felt_emerald.albedo_texture = maple_tex if maple_tex != null else felt_tex
+	_mat_felt_emerald.uv1_scale = Vector3(1.8, 1.8, 1.8)
+	_mat_felt_emerald.roughness = 0.46
 	_mat_felt_emerald.metallic = 0.02
 
 	_mat_brass_gold = StandardMaterial3D.new()
@@ -943,7 +946,7 @@ func _create_royal_pawn_node(g_id: int, stack_count: int = 1) -> Node3D:
 	var mat: StandardMaterial3D = _mat_faction_pawn.get(g_id, _mat_faction_pawn[1])
 	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_royal_pawn(0.64 * S, mat, _mat_brass_gold)
 	if blender_pawn != null:
-		BaseGameBoard.add_baked_contact_shadow(pawn, 0.44 * S, 0.0004)
+		blender_pawn.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		pawn.add_child(blender_pawn)
 	else:
 		if not _cached_ludo_pawn_meshes.has(g_id):
@@ -975,7 +978,6 @@ func _create_royal_pawn_node(g_id: int, stack_count: int = 1) -> Node3D:
 func _create_royal_pawn_node_raw(g_id: int) -> Node3D:
 	var pawn = Node3D.new()
 	var mat: StandardMaterial3D = _mat_faction_pawn.get(g_id, _mat_faction_pawn[1])
-	BaseGameBoard.add_baked_contact_shadow(pawn, 0.44 * S, 0.0004)
 
 	# 1. Brass Base Rim
 	var rim = MeshInstance3D.new()

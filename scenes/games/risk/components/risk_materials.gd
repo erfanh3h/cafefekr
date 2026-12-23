@@ -27,17 +27,33 @@ static var _faction_mat_cache: Dictionary = {}
 
 static func create_palette() -> Dictionary:
 	var mats: Dictionary = {}
-	var wood_tex := BaseGameBoard.get_shared_wood_texture()
+	var wood_tex := Mobile3DAssets.get_texture("royal_walnut_wood.png")
+	if wood_tex == null:
+		wood_tex = BaseGameBoard.get_shared_wood_texture()
 	var felt_tex := BaseGameBoard.get_shared_felt_texture()
 
-	# Deep Dark Walnut Wood
+	# Deep Royal Walnut Wood (Matching Cafe Atmosphere)
 	var walnut = StandardMaterial3D.new()
-	walnut.albedo_color = Color(0.45, 0.26, 0.15) if wood_tex != null else Color(0.15, 0.085, 0.05)
+	walnut.albedo_color = Color(0.82, 0.70, 0.58) if wood_tex != null else Color(0.20, 0.11, 0.06)
 	walnut.albedo_texture = wood_tex
-	walnut.uv1_scale = Vector3(2.5, 2.5, 2.5)
-	walnut.roughness = 0.42
+	walnut.uv1_scale = Vector3(2.2, 2.2, 2.2)
+	walnut.roughness = 0.40
 	walnut.metallic = 0.04
 	mats["walnut"] = walnut
+
+	# Vintage Nautical Ocean Bed (Real-World World Map Feel)
+	var ocean_bed = StandardMaterial3D.new()
+	ocean_bed.albedo_color = Color(0.09, 0.24, 0.34)
+	ocean_bed.roughness = 0.76
+	ocean_bed.metallic = 0.05
+	mats["ocean_bed"] = ocean_bed
+
+	# Subtle Nautical Meridian & Latitude Grid Lines
+	var map_grid = StandardMaterial3D.new()
+	map_grid.albedo_color = Color(0.76, 0.68, 0.44, 0.18)
+	map_grid.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	map_grid.roughness = 0.65
+	mats["map_grid"] = map_grid
 
 	# Carved Dark Mahogany Trim
 	var dark_wood = StandardMaterial3D.new()
@@ -153,7 +169,7 @@ static func create_palette() -> Dictionary:
 	bridge_attack.emission_energy_multiplier = 1.35
 	mats["bridge_attack"] = bridge_attack
 
-	# 3D Battle Dice Materials (High-Contrast Attacker Ruby-Crimson & Defender Royal Cobalt-Obsidian)
+	# 3D Battle Dice Materials (Authentic Risk Strike: Red Attack Dice & Obsidian-Black Defense Dice)
 	var die_attacker = StandardMaterial3D.new()
 	die_attacker.albedo_color = Color(0.88, 0.14, 0.16)
 	die_attacker.roughness = 0.18
@@ -164,12 +180,12 @@ static func create_palette() -> Dictionary:
 	mats["die_attacker"] = die_attacker
 
 	var die_defender = StandardMaterial3D.new()
-	die_defender.albedo_color = Color(0.14, 0.34, 0.68)
+	die_defender.albedo_color = Color(0.12, 0.13, 0.16)
 	die_defender.roughness = 0.20
-	die_defender.metallic = 0.26
+	die_defender.metallic = 0.28
 	die_defender.emission_enabled = true
-	die_defender.emission = Color(0.10, 0.28, 0.58)
-	die_defender.emission_energy_multiplier = 0.26
+	die_defender.emission = Color(0.18, 0.22, 0.30)
+	die_defender.emission_energy_multiplier = 0.20
 	mats["die_defender"] = die_defender
 
 	var pip_ivory = StandardMaterial3D.new()

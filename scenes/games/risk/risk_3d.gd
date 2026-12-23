@@ -117,8 +117,8 @@ var _log_panel: PanelContainer
 var _log_vbox: VBoxContainer
 var _battle_logs: Array[String] = []
 
-var camera_distance: float = 2.52
-var camera_pitch: float = -1.14
+var camera_distance: float = 2.74
+var camera_pitch: float = -1.10
 var _is_mobile_gpu: bool = false
 var _hud_vis_accum: float = 0.0
 var _cached_hud: Node = null
@@ -130,9 +130,9 @@ var _cached_result_dlg: Control = null
 # ==============================================================================
 
 func _init() -> void:
-	# Immersive 3D Cafe Fekr Lounge perspective showing the room, chairs, and 3D War-Map
-	camera_distance = 2.52
-	camera_pitch = -1.14
+	# Clean tabletop World-Map perspective showing both decks, all 6 continents, and player seats clearly
+	camera_distance = 2.74
+	camera_pitch = -1.10
 
 func _ready() -> void:
 	game_type = GameTypes.RISK
@@ -280,11 +280,11 @@ func _rebuild_player_stations_3d() -> void:
 			opps.append(p)
 
 	var y_felt: float = 0.059
-	# Local Commander Bastion on Bottom-Right Table Edge
+	# Local Commander Bastion centered cleanly below the world map
 	_station_nodes[local_id] = Risk3DFactory.build_player_station(
 		st_group,
 		local_id,
-		Vector3(0.36, y_felt, 0.44),
+		Vector3(0.0, y_felt, 0.45),
 		0.0,
 		true,
 		_mats,
@@ -295,18 +295,18 @@ func _rebuild_player_stations_3d() -> void:
 	var opp_slots: Array[Dictionary] = []
 	if opps.size() == 1:
 		opp_slots = [
-			{"pos": Vector3(0.0, y_felt, -0.44), "rot": 0.0},
+			{"pos": Vector3(0.0, y_felt, -0.49), "rot": 0.0},
 		]
 	elif opps.size() == 2:
 		opp_slots = [
-			{"pos": Vector3(-0.62, y_felt, -0.14), "rot": 0.0},
-			{"pos": Vector3(0.62, y_felt, -0.14), "rot": 0.0},
+			{"pos": Vector3(-0.66, y_felt, -0.10), "rot": 0.0},
+			{"pos": Vector3(0.66, y_felt, -0.10), "rot": 0.0},
 		]
 	else:
 		opp_slots = [
-			{"pos": Vector3(-0.62, y_felt, -0.14), "rot": 0.0},
-			{"pos": Vector3(0.0, y_felt, -0.44), "rot": 0.0},
-			{"pos": Vector3(0.62, y_felt, -0.14), "rot": 0.0},
+			{"pos": Vector3(-0.66, y_felt, -0.10), "rot": 0.0},
+			{"pos": Vector3(0.0, y_felt, -0.49), "rot": 0.0},
+			{"pos": Vector3(0.66, y_felt, -0.10), "rot": 0.0},
 		]
 
 	for i: int in range(opps.size()):
@@ -1850,26 +1850,42 @@ func _refresh_3d_continents_and_bridges() -> void:
 
 		var garrisons: Dictionary = c_ref["garrisons"]
 		var present_players: Array[int] = []
+		var max_enemy_cnt: int = 0
 		for p_idx: int in [1, 2, 3, 4]:
 			var g_ref: Dictionary = garrisons[p_idx]
 			var p_conts: Dictionary = players_state.get(p_idx, {}).get("continents", {})
 			var cnt: int = _to_int(p_conts.get(c_id, 0))
+			if p_idx != my_player_index and p_idx <= total_players:
+				max_enemy_cnt = maxi(max_enemy_cnt, cnt)
 			if cnt > 0 and p_idx <= total_players:
 				g_ref["node"].visible = true
-				g_ref["label"].text = "×" + Risk3DFactory.fa_digits(cnt)
+				g_ref["label"].text = Risk3DFactory.fa_digits(cnt)
 				var vis_discs: int = clampi(cnt, 1, 3)
 				if g_ref.has("stack_discs"):
 					var discs: Array = g_ref["stack_discs"]
 					for d_i: int in range(discs.size()):
 						discs[d_i].visible = (d_i < vis_discs)
-				if g_ref.has("piece") and is_instance_valid(g_ref["piece"]):
-					(g_ref["piece"] as Node3D).position.y = 0.003 + float(vis_discs) * 0.0052
+				g_ref["label"].position.y = 0.011 + float(vis_discs) * 0.006
 				present_players.append(p_idx)
 			else:
 				g_ref["node"].visible = false
 
 		if not present_players.is_empty():
 			Risk3DFactory.layout_continent_garrisons(c_ref, present_players)
+
+		# Live X/N Domination Progress directly on every continent's nameplate!
+		var name_lbl_c: Label3D = c_ref.get("name_lbl", null)
+		var dom_req: int = int(Risk3DFactory.CONTINENT_META.get(c_id, {}).get("domination", 4))
+		var my_cnt_here: int = _to_int(my_continents.get(c_id, 0))
+		var coin_available: bool = board_tokens.has(c_id)
+		if is_instance_valid(name_lbl_c):
+			var c_fa: String = str(Risk3DFactory.CONTINENT_META.get(c_id, {}).get("fa", c_id))
+			if not coin_available:
+				name_lbl_c.text = "%s\n✅ تصرف شد" % c_fa
+				name_lbl_c.modulate = Color(0.76, 0.96, 0.78)
+			else:
+				name_lbl_c.text = "%s\n%s/%s 👑" % [c_fa, Risk3DFactory.fa_digits(my_cnt_here), Risk3DFactory.fa_digits(dom_req)]
+				name_lbl_c.modulate = Color(1.0, 0.92, 0.45) if my_cnt_here >= dom_req - 1 and my_cnt_here > 0 else Color(1.0, 0.96, 0.86)
 
 		var aura: MeshInstance3D = c_ref["aura"]
 		var plateau: MeshInstance3D = c_ref["plateau"]
@@ -1955,6 +1971,14 @@ func _refresh_3d_continents_and_bridges() -> void:
 		else:
 			aura.visible = false
 			visual_state = "normal"
+
+		if tag_txt == "" and coin_available:
+			if my_cnt_here == dom_req - 1 and my_cnt_here > 0:
+				tag_txt = "🔥 ۱ تا تاج!"
+				tag_col = Color(1.0, 0.90, 0.30)
+			elif max_enemy_cnt == dom_req - 1 and max_enemy_cnt > 0:
+				tag_txt = "⚠️ خطر تاج حریف"
+				tag_col = Color(1.0, 0.48, 0.36)
 
 		if is_instance_valid(status_lbl):
 			status_lbl.visible = (tag_txt != "")
@@ -3173,11 +3197,12 @@ func _spawn_and_roll_3d_dice(atk_dice: Array, def_dice: Array) -> void:
 
 	var return_tw: Tween = create_tween()
 	return_tw.tween_interval(4.6)
-	return_tw.tween_property(arena, "position", Vector3(0.0, 0.063, -0.435), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
-	return_tw.parallel().tween_property(arena, "scale", Vector3(0.62, 0.62, 0.62), 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+	return_tw.tween_property(arena, "scale", Vector3(0.10, 0.10, 0.10), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 	return_tw.tween_callback(func() -> void:
 		if is_instance_valid(arena):
 			arena.visible = false
+			arena.scale = Vector3.ONE
+			arena.position = Vector3(0.0, 0.125, 0.02)
 	)
 
 func _animate_single_3d_die(die: Node3D, final_pos: Vector3, final_val: int, delay: float) -> void:
