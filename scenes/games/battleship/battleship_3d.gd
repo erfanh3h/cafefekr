@@ -865,19 +865,24 @@ func _create_warship_3d_model(ship_len: int, is_enemy_sunk: bool = false, is_gho
 			_add_ship_turret(temp_ship, Vector3(0, hull_height + 0.011, 0.135), mat_dark, mat_accent, 2)
 			_add_ship_turret(temp_ship, Vector3(0, hull_height + 0.011, -0.135), mat_dark, mat_accent, 2)
 		else:
-			var flight_deck = MeshInstance3D.new()
-			var fdm = BoxMesh.new()
-			fdm.size = Vector3(hull_width * 1.12, 0.010, total_len * 0.94)
-			flight_deck.mesh = fdm
-			flight_deck.position = Vector3(0, hull_height + 0.010, 0)
-			flight_deck.material_override = mat_dark
-			temp_ship.add_child(flight_deck)
-
-			_add_ship_box(temp_ship, Vector3(-0.008, hull_height + 0.016, 0), Vector3(0.008, 0.003, total_len * 0.84), mat_accent)
-			_add_ship_box(temp_ship, Vector3(hull_width * 0.36, hull_height + 0.032, -0.025), Vector3(0.024, 0.040, 0.115), mat_hull)
-			_add_ship_box(temp_ship, Vector3(hull_width * 0.36, hull_height + 0.058, -0.025), Vector3(0.014, 0.024, 0.034), mat_accent)
-			_add_ship_box(temp_ship, Vector3(-0.014, hull_height + 0.020, 0.13), Vector3(0.032, 0.008, 0.038), mat_hull)
-			_add_ship_box(temp_ship, Vector3(-0.014, hull_height + 0.020, -0.14), Vector3(0.032, 0.008, 0.038), mat_hull)
+			# 5-cell Heavy Battleship / Dreadnought matching cruiser style
+			_add_ship_box(temp_ship, Vector3(0, hull_height + 0.020, 0.0), Vector3(hull_width * 0.66, 0.028, 0.240), mat_hull)
+			_add_ship_box(temp_ship, Vector3(0, hull_height + 0.044, 0.032), Vector3(hull_width * 0.56, 0.034, 0.098), mat_hull)
+			_add_ship_box(temp_ship, Vector3(0, hull_height + 0.068, 0.026), Vector3(hull_width * 0.40, 0.024, 0.060), mat_dark)
+			for fz in [-0.026, -0.082]:
+				var funnel = MeshInstance3D.new()
+				var fm = CylinderMesh.new()
+				fm.top_radius = 0.015
+				fm.bottom_radius = 0.019
+				fm.height = 0.048
+				funnel.mesh = fm
+				funnel.position = Vector3(0, hull_height + 0.034, fz)
+				funnel.material_override = mat_dark
+				temp_ship.add_child(funnel)
+			_add_ship_turret(temp_ship, Vector3(0, hull_height + 0.011, 0.195), mat_dark, mat_accent, 2)
+			_add_ship_turret(temp_ship, Vector3(0, hull_height + 0.024, 0.142), mat_dark, mat_accent, 2)
+			_add_ship_turret(temp_ship, Vector3(0, hull_height + 0.024, -0.148), mat_dark, mat_accent, 2)
+			_add_ship_turret(temp_ship, Vector3(0, hull_height + 0.011, -0.202), mat_dark, mat_accent, 2)
 
 		if is_enemy_sunk:
 			_add_destroyed_ship_damage_geometry(temp_ship, ship_len, total_len, hull_height)

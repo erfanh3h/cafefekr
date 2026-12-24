@@ -184,21 +184,7 @@ corner_radius_top_right = 21
 corner_radius_bottom_right = 21
 corner_radius_bottom_left = 21
 
-[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_intro_countdown_ring"]
-content_margin_left = 10.0
-content_margin_top = 6.0
-content_margin_right = 10.0
-content_margin_bottom = 6.0
-bg_color = Color(0.155, 0.095, 0.048, 0.98)
-border_width_left = 3
-border_width_top = 3
-border_width_right = 3
-border_width_bottom = 3
-border_color = Color(0.96, 0.78, 0.30, 0.95)
-corner_radius_top_left = 46
-corner_radius_top_right = 46
-corner_radius_bottom_right = 46
-corner_radius_bottom_left = 46
+[sub_resource type="StyleBoxEmpty" id="StyleBoxFlat_intro_countdown_ring"]
 
 [node name="BaseGameHUD" type="Control" unique_id=845529260]
 layout_mode = 3
@@ -1042,7 +1028,7 @@ horizontal_alignment = 1
 autowrap_mode = 2
 
 [node name="CountdownRing" type="PanelContainer" parent="StartGameOverlay/Card/VBox"]
-custom_minimum_size = Vector2(92, 92)
+custom_minimum_size = Vector2(140, 74)
 layout_mode = 2
 size_flags_horizontal = 4
 theme_override_styles/panel = SubResource("StyleBoxFlat_intro_countdown_ring")

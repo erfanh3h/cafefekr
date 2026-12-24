@@ -1352,36 +1352,70 @@ func _clear_clash_nodes() -> void:
 	p1_clash_node = null
 	p2_clash_node = null
 
+func _get_rps_facing_yaw_deg(node: Node3D, is_my_side: bool) -> float:
+	# My side (+Z) faces opponent (-Z); opponent side (-Z) faces me (+Z).
+	if node.has_node("RPSProp_cutter"):
+		# Blender rps_scissors.glb blades point along +X.
+		# +90 deg rotates +X -> -Z (toward opponent); -90 deg rotates +X -> +Z (toward me).
+		return 90.0 if is_my_side else -90.0
+	if node.has_node("BladeLeft") or node.has_node("BladeRight"):
+		# Procedural fallback scissors blades already point along -Z.
+		return 0.0 if is_my_side else 180.0
+	# Paper scroll and rock: align my side forward (0) and opponent side mirrored (180).
+	return 0.0 if is_my_side else 180.0
+
 func _play_clash_sequence(p1_sel: String, p2_sel: String, winner_id: int) -> void:
 	_clear_clash_nodes()
 
-	# Spawn P1's object on my side (+Z) and P2's object on enemy side (-Z)
-	p1_clash_node = _create_object_by_type(p1_sel, 1)
-	p1_clash_node.position = Vector3(0.0, 0.16, 0.24)
-	p1_clash_node.scale = Vector3(0.1, 0.1, 0.1)
-	clash_container.add_child(p1_clash_node)
+	# Always spawn MY choice on my side (+Z, bottom of screen) and OPPONENT's choice on opponent side (-Z, top of screen)
+	var my_idx: int = my_player_index if my_player_index in [1, 2] else 1
+	var my_is_p1: bool = (my_idx == 1)
 
+	p1_clash_node = _create_object_by_type(p1_sel, 1)
 	p2_clash_node = _create_object_by_type(p2_sel, 2)
-	p2_clash_node.position = Vector3(0.0, 0.16, -0.24)
-	p2_clash_node.scale = Vector3(0.1, 0.1, 0.1)
+	clash_container.add_child(p1_clash_node)
 	clash_container.add_child(p2_clash_node)
+
+	var my_node: Node3D = p1_clash_node if my_is_p1 else p2_clash_node
+	var opp_node: Node3D = p2_clash_node if my_is_p1 else p1_clash_node
+
+	# Start from each player's own edge (+Z for me, -Z for opponent), angled slightly back as they swoop in
+	var my_yaw: float = _get_rps_facing_yaw_deg(my_node, true)
+	var opp_yaw: float = _get_rps_facing_yaw_deg(opp_node, false)
+
+	my_node.position = Vector3(0.0, 0.24, 0.66)
+	my_node.rotation_degrees = Vector3(-18.0, my_yaw, 0.0)
+	my_node.scale = Vector3(0.55, 0.55, 0.55)
+
+	opp_node.position = Vector3(0.0, 0.24, -0.66)
+	opp_node.rotation_degrees = Vector3(18.0, opp_yaw, 0.0)
+	opp_node.scale = Vector3(0.55, 0.55, 0.55)
 
 	AudioManager.play_sound("move_peace")
 
-	# 1. Entrance: Fly into arena and scale up
-	var tw = _create_tracked_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.tween_property(p1_clash_node, "scale", Vector3(1.3, 1.3, 1.3), 0.35)
-	tw.tween_property(p2_clash_node, "scale", Vector3(1.3, 1.3, 1.3), 0.35)
+	# 1. Entrance: Sweep cleanly in from each player's side onto the arena, rising and scaling up
+	var tw = _create_tracked_tween().set_parallel(true)
+	tw.tween_property(my_node, "position", Vector3(0.0, 0.14, 0.22), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(my_node, "rotation_degrees:x", 0.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(my_node, "scale", Vector3(1.32, 1.32, 1.32), 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	# 2. Anticipation: Pull back slightly along Z (my side +Z, enemy side -Z)
-	var tw2 = _create_tracked_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN)
-	tw2.tween_property(p1_clash_node, "position:z", 0.28, 0.20).set_delay(0.38)
-	tw2.tween_property(p2_clash_node, "position:z", -0.28, 0.20).set_delay(0.38)
+	tw.tween_property(opp_node, "position", Vector3(0.0, 0.14, -0.22), 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.tween_property(opp_node, "rotation_degrees:x", 0.0, 0.34).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	tw.tween_property(opp_node, "scale", Vector3(1.32, 1.32, 1.32), 0.34).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
-	# 3. THE CLASH: Rush together to center along Z
+	# 2. Anticipation: Pull back slightly toward each player's own side along Z
+	var tw2 = _create_tracked_tween().set_parallel(true).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	tw2.tween_property(my_node, "position", Vector3(0.0, 0.17, 0.29), 0.18).set_delay(0.38)
+	tw2.tween_property(my_node, "rotation_degrees:x", -10.0, 0.18).set_delay(0.38)
+	tw2.tween_property(opp_node, "position", Vector3(0.0, 0.17, -0.29), 0.18).set_delay(0.38)
+	tw2.tween_property(opp_node, "rotation_degrees:x", 10.0, 0.18).set_delay(0.38)
+
+	# 3. THE CLASH: Rush straight together toward center along Z
 	var tw3 = _create_tracked_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
-	tw3.tween_property(p1_clash_node, "position:z", 0.04, 0.14).set_delay(0.58)
-	tw3.tween_property(p2_clash_node, "position:z", -0.04, 0.14).set_delay(0.58)
+	tw3.tween_property(my_node, "position", Vector3(0.0, 0.14, 0.045), 0.14).set_delay(0.56)
+	tw3.tween_property(my_node, "rotation_degrees:x", 0.0, 0.14).set_delay(0.56)
+	tw3.tween_property(opp_node, "position", Vector3(0.0, 0.14, -0.045), 0.14).set_delay(0.56)
+	tw3.tween_property(opp_node, "rotation_degrees:x", 0.0, 0.14).set_delay(0.56)
 
 	# 4. Impact Resolution based on outcome
 	tw3.chain().tween_callback(func():
@@ -1394,14 +1428,17 @@ func _resolve_clash_impact(p1_sel: String, p2_sel: String, winner_id: int) -> vo
 	if not is_instance_valid(p1_clash_node) or not is_instance_valid(p2_clash_node):
 		return
 
+	var my_idx: int = my_player_index if my_player_index in [1, 2] else 1
+	var my_node: Node3D = p1_clash_node if my_idx == 1 else p2_clash_node
+	var opp_node: Node3D = p2_clash_node if my_idx == 1 else p1_clash_node
 	var center_world = arena_center.global_position + Vector3(0, 0.18, 0)
 
 	if winner_id == 0:
-		# DRAW: Clash and bounce back with dual shockwaves
+		# DRAW: Clash and bounce back toward each player's own side
 		AudioManager.play_sound("hit")
 		var tw = _create_tracked_tween().set_parallel(true).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(p1_clash_node, "position:z", 0.16, 0.22)
-		tw.tween_property(p2_clash_node, "position:z", -0.16, 0.22)
+		tw.tween_property(my_node, "position:z", 0.17, 0.22)
+		tw.tween_property(opp_node, "position:z", -0.17, 0.22)
 		_spawn_clash_ring(center_world, Color(1.0, 0.90, 0.40))
 		_spawn_clash_ring(center_world + Vector3(0, 0.02, 0), Color(0.9, 0.95, 1.0))
 	else:
@@ -1483,9 +1520,9 @@ func _play_rock_smash_scissors_vfx(center_world: Vector3, winning_node: Node3D, 
 	# Fallback for unexpected hierarchy
 	if not losing_node.has_node("BladeLeft") and not losing_node.has_node("BladeRight"):
 		var tw_scissors = _create_tracked_tween().set_parallel(true)
-		var knockback_dir = 0.34 if winner_id == 1 else -0.34
-		tw_scissors.tween_property(losing_node, "position", losing_node.position + Vector3(knockback_dir, -0.06, 0.12), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-		tw_scissors.tween_property(losing_node, "rotation_degrees:z", 720.0 if winner_id == 1 else -720.0, 0.42)
+		var loser_side_sign: float = 1.0 if losing_node.position.z >= 0.0 else -1.0
+		tw_scissors.tween_property(losing_node, "position", losing_node.position + Vector3(loser_side_sign * 0.12, -0.06, loser_side_sign * 0.34), 0.42).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw_scissors.tween_property(losing_node, "rotation_degrees:x", loser_side_sign * 720.0, 0.42)
 		tw_scissors.tween_property(losing_node, "scale", Vector3(0.35, 0.35, 0.35), 0.42)
 
 # --- 2. Clash VFX: Scissors Cuts Paper (Physical Severance & Flutter) ---
@@ -1499,9 +1536,9 @@ func _play_scissors_cut_paper_vfx(center_world: Vector3, winning_node: Node3D, l
 		tw_open.tween_property(bl, "rotation_degrees:y", -32.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw_open.tween_property(br, "rotation_degrees:y", 32.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 
-	# 2. Shears thrust forward to center
+	# 2. Shears thrust forward to center along Z
 	var tw_thrust = _create_tracked_tween()
-	tw_thrust.tween_property(winning_node, "position:x", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
+	tw_thrust.tween_property(winning_node, "position:z", 0.0, 0.16).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 	# 3. SNIP SHUT & SLICE!
 	tw_thrust.chain().tween_callback(func():

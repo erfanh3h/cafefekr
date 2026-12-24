@@ -968,6 +968,7 @@ func _create_corner_brackets(root: Node3D, w: float, l: float, y_h: float) -> vo
 		root.add_child(stud)
 
 var _shared_peg_sphere_mesh: SphereMesh = null
+var _shared_peg_baked_mesh: ArrayMesh = null
 var _shared_pin_sphere_mesh: SphereMesh = null
 
 func _get_shared_pin_mesh() -> SphereMesh:
@@ -980,12 +981,41 @@ func _get_shared_pin_mesh() -> SphereMesh:
 		_shared_pin_sphere_mesh = sph
 	return _shared_pin_sphere_mesh
 
+func _get_scaled_code_peg_mesh() -> ArrayMesh:
+	if _shared_peg_baked_mesh != null:
+		return _shared_peg_baked_mesh
+	var raw_mesh: Mesh = Mobile3DAssets.get_mesh("code_peg.glb")
+	if raw_mesh == null or raw_mesh.get_surface_count() <= 0:
+		return null
+	var aabb: AABB = raw_mesh.get_aabb()
+	var s: float = 0.038 / maxf(0.001, aabb.size.y)
+	# Bake the scale and vertical centering directly into mesh vertices so callers
+	# setting piece.scale = Vector3.ONE / PHASE1_PEG_SCALE never blow up the peg!
+	var y_offset: float = -aabb.position.y * s - 0.018
+	var baked := ArrayMesh.new()
+	for surf_idx in range(raw_mesh.get_surface_count()):
+		var arrays: Array = raw_mesh.surface_get_arrays(surf_idx)
+		if arrays.is_empty():
+			continue
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for i in range(verts.size()):
+			verts[i] = Vector3(verts[i].x * s, verts[i].y * s + y_offset, verts[i].z * s)
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		baked.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	_shared_peg_baked_mesh = baked
+	return _shared_peg_baked_mesh
+
 func _create_piece_mesh(color_id: int) -> MeshInstance3D:
 	var p_mat: Material = piece_materials.get(color_id, mat_pin_white)
-	var b_peg: MeshInstance3D = Mobile3DAssets.create_code_peg(0.038, p_mat)
-	if b_peg != null:
-		b_peg.position.y = -0.004
-		return b_peg
+	var scaled_mesh: ArrayMesh = _get_scaled_code_peg_mesh()
+	if scaled_mesh != null:
+		var inst_glb := MeshInstance3D.new()
+		inst_glb.name = "CodePegMesh"
+		inst_glb.mesh = scaled_mesh
+		inst_glb.material_override = p_mat
+		if OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios"):
+			inst_glb.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		return inst_glb
 	if _shared_peg_sphere_mesh == null:
 		var sph = SphereMesh.new()
 		sph.radius = 0.024

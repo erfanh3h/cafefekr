@@ -1654,23 +1654,10 @@ func _apply_intro_role_pill(role_lbl: Label, card_panel: PanelContainer, text_st
 		card_panel.add_theme_stylebox_override("panel", c_sb)
 
 
-func _set_intro_countdown_ring_style(is_go: bool) -> void:
+func _set_intro_countdown_ring_style(_is_go: bool) -> void:
 	if not is_instance_valid(intro_countdown_ring):
 		return
-	var r_sb: StyleBoxFlat = StyleBoxFlat.new()
-	r_sb.content_margin_left = 10.0
-	r_sb.content_margin_right = 10.0
-	r_sb.content_margin_top = 6.0
-	r_sb.content_margin_bottom = 6.0
-	r_sb.set_border_width_all(3)
-	r_sb.set_corner_radius_all(46)
-	if is_go:
-		r_sb.bg_color = Color(0.08, 0.23, 0.14, 0.98)
-		r_sb.border_color = Color(0.32, 0.96, 0.54, 1.0)
-	else:
-		r_sb.bg_color = Color(0.155, 0.095, 0.048, 0.98)
-		r_sb.border_color = Color(0.96, 0.78, 0.30, 0.95)
-	intro_countdown_ring.add_theme_stylebox_override("panel", r_sb)
+	intro_countdown_ring.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 
 func _apply_intro_avatar_slot(slot: Control, avatar_rect: TextureRect, av_id: int, fid: int, slot_sz: float) -> void:
@@ -1982,14 +1969,14 @@ var _countdown_run_id: int = 0
 
 func _start_loading_pulse() -> void:
 	_stop_loading_pulse()
-	var pulse_target: Control = intro_countdown_ring if is_instance_valid(intro_countdown_ring) else intro_countdown_lbl
-	if not is_instance_valid(pulse_target):
+	if not is_instance_valid(intro_countdown_lbl):
 		return
-	pulse_target.pivot_offset = pulse_target.custom_minimum_size * 0.5
-	pulse_target.scale = Vector2.ONE
+	intro_countdown_lbl.pivot_offset = intro_countdown_lbl.size * 0.5
+	intro_countdown_lbl.scale = Vector2.ONE
+	intro_countdown_lbl.modulate.a = 1.0
 	_loading_pulse_tween = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_loading_pulse_tween.tween_property(pulse_target, "scale", Vector2(1.07, 1.07), 0.65)
-	_loading_pulse_tween.tween_property(pulse_target, "scale", Vector2(0.96, 0.96), 0.65)
+	_loading_pulse_tween.tween_property(intro_countdown_lbl, "modulate:a", 0.32, 0.65)
+	_loading_pulse_tween.tween_property(intro_countdown_lbl, "modulate:a", 1.0, 0.65)
 
 
 func _stop_loading_pulse() -> void:
@@ -2004,6 +1991,7 @@ func _stop_loading_pulse() -> void:
 		intro_countdown_ring.scale = Vector2.ONE
 	if is_instance_valid(intro_countdown_lbl):
 		intro_countdown_lbl.scale = Vector2.ONE
+		intro_countdown_lbl.modulate.a = 1.0
 
 
 func _clamp_intro_card_size() -> void:
@@ -2137,7 +2125,7 @@ func play_start_countdown(on_finished: Callable = Callable(), total_seconds: int
 		if my_run_id != _countdown_run_id or not start_overlay.visible or is_start_overlay_dismissed:
 			return
 		intro_countdown_lbl.text = _fa_digits(i)
-		_pulse_countdown_label()
+		_pulse_countdown_label(true)
 		AudioManager.play_sound_pitched("time", 0.94 + float(clampi(total_seconds - i, 0, 6)) * 0.08)
 		await get_tree().create_timer(1.0).timeout
 
@@ -2146,10 +2134,10 @@ func play_start_countdown(on_finished: Callable = Callable(), total_seconds: int
 
 	if start_overlay.visible and not is_start_overlay_dismissed:
 		intro_countdown_lbl.text = "شروع!"
-		intro_countdown_lbl.add_theme_font_size_override("font_size", 30)
+		intro_countdown_lbl.add_theme_font_size_override("font_size", 42)
 		intro_countdown_lbl.add_theme_color_override("font_color", Color(0.42, 0.98, 0.62))
 		_set_intro_countdown_ring_style(true)
-		_pulse_countdown_label()
+		_pulse_countdown_label(false)
 		AudioManager.play_sound("bell")
 		await get_tree().create_timer(0.4).timeout
 		if my_run_id != _countdown_run_id:
@@ -2207,16 +2195,21 @@ func force_dismiss_start_overlay(emit_finished: bool = true) -> void:
 			lbl_turn_banner.add_theme_color_override("font_color", Color(1.0, 0.88, 0.45))
 
 
-func _pulse_countdown_label() -> void:
-	var pulse_target: Control = intro_countdown_ring if is_instance_valid(intro_countdown_ring) else intro_countdown_lbl
-	if not is_instance_valid(pulse_target):
+func _pulse_countdown_label(fade_out_after: bool = true) -> void:
+	if not is_instance_valid(intro_countdown_lbl):
 		return
 	if _countdown_pulse_tween and _countdown_pulse_tween.is_valid():
 		_countdown_pulse_tween.kill()
-	pulse_target.pivot_offset = pulse_target.size * 0.5
-	pulse_target.scale = Vector2(1.16, 1.16)
-	_countdown_pulse_tween = create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	_countdown_pulse_tween.tween_property(pulse_target, "scale", Vector2.ONE, 0.24)
+	intro_countdown_lbl.pivot_offset = intro_countdown_lbl.size * 0.5
+	intro_countdown_lbl.scale = Vector2(1.22, 1.22)
+	intro_countdown_lbl.modulate.a = 0.0
+	_countdown_pulse_tween = create_tween()
+	_countdown_pulse_tween.set_parallel(true)
+	_countdown_pulse_tween.tween_property(intro_countdown_lbl, "modulate:a", 1.0, 0.22).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+	_countdown_pulse_tween.tween_property(intro_countdown_lbl, "scale", Vector2.ONE, 0.26).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	if fade_out_after:
+		_countdown_pulse_tween.chain().tween_interval(0.38)
+		_countdown_pulse_tween.chain().tween_property(intro_countdown_lbl, "modulate:a", 0.0, 0.32).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
 
 
 
