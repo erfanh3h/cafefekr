@@ -71,6 +71,8 @@ var _table_refs: Dictionary = {}
 var _continent_nodes: Dictionary = {}
 var _bridge_nodes: Dictionary = {}
 var _station_nodes: Dictionary = {}
+var _stations_built_for_local_id: int = -1
+var _stations_built_for_count: int = -1
 var _dice_nodes: Array[Node3D] = []
 var _dice_arena_tween: Tween
 var _attack_arc_root: Node3D
@@ -103,6 +105,33 @@ var _action_buttons_row: HBoxContainer
 
 var _combat_banner_panel: PanelContainer
 var _combat_banner_lbl: Label
+var _combat_clash_panel: PanelContainer
+var _combat_clash_hbox: HBoxContainer
+var _last_clash_signature: String = ""
+
+# --- Dedicated Second Board View: Battle Table Stage (World Map <-> Battle Table!) ---
+var _battle_view_enabled: bool = true
+var _battle_hold_timer: float = 0.0
+var _battle_cam_active: bool = false
+var _battle_view_toggle_btn: Button
+var _battle_stage_root: Control
+var _battle_opp_bay: PanelContainer
+var _battle_opp_header_lbl: Label
+var _battle_opp_dice_pill: Label
+var _battle_opp_cards_hbox: HBoxContainer
+var _battle_dice_frame: Panel
+var _battle_dice_compare_row: HBoxContainer
+var _battle_my_bay: PanelContainer
+var _battle_my_header_lbl: Label
+var _battle_my_dice_pill: Label
+var _battle_my_cards_hbox: HBoxContainer
+var _battle_last_atk_dice: Array = []
+var _battle_last_def_dice: Array = []
+var _battle_last_atk_canon: int = 0
+var _battle_last_def_canon: int = 0
+var _battle_last_snapshot: Dictionary = {}
+var _prev_my_queue_count: int = -1
+var _prev_opp_queue_count: int = -1
 
 var _inspector_backdrop: ColorRect
 var _inspector_panel: PanelContainer
@@ -117,7 +146,7 @@ var _log_panel: PanelContainer
 var _log_vbox: VBoxContainer
 var _battle_logs: Array[String] = []
 
-var camera_distance: float = 2.74
+var camera_distance: float = 2.88
 var camera_pitch: float = -1.10
 var _is_mobile_gpu: bool = false
 var _hud_vis_accum: float = 0.0
@@ -131,7 +160,7 @@ var _cached_result_dlg: Control = null
 
 func _init() -> void:
 	# Clean tabletop World-Map perspective showing both decks, all 6 continents, and player seats clearly
-	camera_distance = 2.74
+	camera_distance = 2.88
 	camera_pitch = -1.10
 
 func _ready() -> void:
@@ -261,6 +290,12 @@ func _build_3d_war_room() -> void:
 	_rebuild_player_stations_3d()
 	Risk3DFactory.disable_shadows_recursive(_board_root)
 
+func _ensure_player_stations_orientation() -> void:
+	var local_id: int = clampi(my_player_index, 1, 4)
+	if local_id != _stations_built_for_local_id or total_players != _stations_built_for_count or _station_nodes.is_empty():
+		if is_instance_valid(_board_root):
+			_rebuild_player_stations_3d()
+
 func _rebuild_player_stations_3d() -> void:
 	if not is_instance_valid(_board_root):
 		return
@@ -274,17 +309,19 @@ func _rebuild_player_stations_3d() -> void:
 	_station_nodes.clear()
 
 	var local_id: int = clampi(my_player_index, 1, 4)
+	_stations_built_for_local_id = local_id
+	_stations_built_for_count = total_players
 	var opps: Array[int] = []
 	for p: int in range(1, total_players + 1):
 		if p != local_id:
 			opps.append(p)
 
 	var y_felt: float = 0.059
-	# Local Commander Bastion centered cleanly below the world map
+	# Local Commander Bastion centered cleanly below the 1.22x0.84 world map plinth (ALWAYS my side!)
 	_station_nodes[local_id] = Risk3DFactory.build_player_station(
 		st_group,
 		local_id,
-		Vector3(0.0, y_felt, 0.45),
+		Vector3(0.0, y_felt, 0.51),
 		0.0,
 		true,
 		_mats,
@@ -295,18 +332,18 @@ func _rebuild_player_stations_3d() -> void:
 	var opp_slots: Array[Dictionary] = []
 	if opps.size() == 1:
 		opp_slots = [
-			{"pos": Vector3(0.0, y_felt, -0.49), "rot": 0.0},
+			{"pos": Vector3(0.0, y_felt, -0.535), "rot": 0.0},
 		]
 	elif opps.size() == 2:
 		opp_slots = [
-			{"pos": Vector3(-0.66, y_felt, -0.10), "rot": 0.0},
-			{"pos": Vector3(0.66, y_felt, -0.10), "rot": 0.0},
+			{"pos": Vector3(-0.75, y_felt, -0.08), "rot": 0.0},
+			{"pos": Vector3(0.75, y_felt, -0.08), "rot": 0.0},
 		]
 	else:
 		opp_slots = [
-			{"pos": Vector3(-0.66, y_felt, -0.10), "rot": 0.0},
-			{"pos": Vector3(0.0, y_felt, -0.49), "rot": 0.0},
-			{"pos": Vector3(0.66, y_felt, -0.10), "rot": 0.0},
+			{"pos": Vector3(-0.75, y_felt, -0.08), "rot": 0.0},
+			{"pos": Vector3(0.0, y_felt, -0.535), "rot": 0.0},
+			{"pos": Vector3(0.75, y_felt, -0.08), "rot": 0.0},
 		]
 
 	for i: int in range(opps.size()):
@@ -535,6 +572,16 @@ func _build_floating_ui() -> void:
 	btn_inspect.pressed.connect(func() -> void: _toggle_opponent_inspector(0))
 	top_hbox.add_child(btn_inspect)
 
+	_battle_view_toggle_btn = _make_styled_button("🗺️ نقشه", Color(0.32, 0.20, 0.08, 0.98), Color(0.98, 0.82, 0.34), 16, 12, true)
+	_battle_view_toggle_btn.custom_minimum_size = Vector2(96, 34)
+	_battle_view_toggle_btn.visible = false
+	_battle_view_toggle_btn.pressed.connect(func() -> void:
+		AudioManager.sfx_tap()
+		_battle_view_enabled = not _battle_view_enabled
+		_refresh_live_combat_clash_panel(game_state in ["AttackerArmy", "DefenderArmy", "Attack"] or _battle_hold_timer > 0.0)
+	)
+	top_hbox.add_child(_battle_view_toggle_btn)
+
 	_top_decks_lbl = Label.new()
 	_top_decks_lbl.text = "تاج ۰/۲  |  قاره ۴۲  |  استراتژی ۳۸"
 	_top_decks_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -620,42 +667,68 @@ func _build_floating_ui() -> void:
 	_tactical_details_lbl.add_theme_color_override("font_color", Color(0.92, 0.89, 0.80))
 	header_vbox.add_child(_tactical_details_lbl)
 
-	# Row 2: Compact Collapsible Card Hand Strip (Auto-hides during dice combat so 3D arena is clear!)
+	# Row 2: Collectible Card Hand Strip (Tall & readable in BOTH normal and combat phases!)
 	_hand_scroll_wrap = ScrollContainer.new()
 	_hand_scroll_wrap.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	_hand_scroll_wrap.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	_hand_scroll_wrap.custom_minimum_size = Vector2(0, 150)
+	_hand_scroll_wrap.custom_minimum_size = Vector2(0, 170)
 	_hand_scroll_wrap.mouse_filter = Control.MOUSE_FILTER_PASS
 	dock_vbox.add_child(_hand_scroll_wrap)
 
 	_hand_cards_hbox = HBoxContainer.new()
 	_hand_cards_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_hand_cards_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	_hand_cards_hbox.add_theme_constant_override("separation", 8)
+	_hand_cards_hbox.add_theme_constant_override("separation", 10)
 	_hand_cards_hbox.mouse_filter = Control.MOUSE_FILTER_PASS
 	_hand_scroll_wrap.add_child(_hand_cards_hbox)
 
-	# Row 3 (Optional): Secondary Target / Defender Selection Chips Row (Zero hidden cycle buttons!)
+	# Row 3 (Optional): Secondary Target / Defender / Reinforcement Stepper Row
 	var sub_scroll: ScrollContainer = ScrollContainer.new()
 	sub_scroll.name = "SubChoiceScroll"
 	sub_scroll.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
 	sub_scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
-	sub_scroll.custom_minimum_size = Vector2(0, 48)
+	sub_scroll.custom_minimum_size = Vector2(0, 56)
 	sub_scroll.visible = false
 	dock_vbox.add_child(sub_scroll)
 
 	_sub_choice_row = HBoxContainer.new()
 	_sub_choice_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_sub_choice_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_sub_choice_row.add_theme_constant_override("separation", 6)
+	_sub_choice_row.add_theme_constant_override("separation", 8)
 	sub_scroll.add_child(_sub_choice_row)
 
 	# Row 4: Non-Scrolling Full-Width Primary Action Controls Row (Always 100% visible!)
 	_action_buttons_row = HBoxContainer.new()
 	_action_buttons_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_action_buttons_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	_action_buttons_row.add_theme_constant_override("separation", 7)
+	_action_buttons_row.add_theme_constant_override("separation", 8)
 	dock_vbox.add_child(_action_buttons_row)
+
+	# --- 2B. Live Attack vs Defense Clash Tray (Shows exact cards, army shields, Canon & dice live!) ---
+	_combat_clash_panel = PanelContainer.new()
+	_combat_clash_panel.name = "LiveCombatClashPanel"
+	_combat_clash_panel.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_combat_clash_panel.offset_left = 14
+	_combat_clash_panel.offset_right = -14
+	_combat_clash_panel.offset_top = 216
+	_combat_clash_panel.offset_bottom = 326
+	_combat_clash_panel.visible = false
+	_combat_clash_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combat_clash_panel.add_theme_stylebox_override(
+		"panel",
+		_make_panel_style(Color(0.06, 0.04, 0.03, 0.94), Color(0.96, 0.78, 0.30, 0.95), 18, 2, 10, 8)
+	)
+	_hud_root.add_child(_combat_clash_panel)
+
+	_combat_clash_hbox = HBoxContainer.new()
+	_combat_clash_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_combat_clash_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
+	_combat_clash_hbox.add_theme_constant_override("separation", 8)
+	_combat_clash_hbox.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combat_clash_panel.add_child(_combat_clash_hbox)
+
+	# --- 2C. Dedicated Second Board View: Battle Table Stage (Opponent Top Bay / Open 3D Dice Pit / My Bottom Bay) ---
+	_build_battle_table_stage()
 
 	# --- 3. Floating Combat Outcome Toast (Auto-positioned below TopStrip, Auto-Hides) ---
 	_combat_banner_panel = PanelContainer.new()
@@ -886,10 +959,10 @@ func _build_hand_card_widget(
 	var cid: String = str(entry.get("id", ""))
 	var count: int = _to_int(entry.get("count", 1), 1)
 
-	var card_w: float = 98.0 if compact_combat else 112.0
-	var card_h: float = 114.0 if compact_combat else 146.0
-	var panel_w: float = 94.0 if compact_combat else 108.0
-	var panel_h: float = 108.0 if compact_combat else 140.0
+	var card_w: float = 116.0 if compact_combat else 120.0
+	var card_h: float = 160.0 if compact_combat else 164.0
+	var panel_w: float = 112.0 if compact_combat else 116.0
+	var panel_h: float = 152.0 if compact_combat else 156.0
 
 	var wrapper: Control = Control.new()
 	wrapper.custom_minimum_size = Vector2(card_w, card_h)
@@ -1160,9 +1233,11 @@ func setup_board(game_data: Dictionary) -> void:
 	if game_data.has("gamers") and typeof(game_data["gamers"]) == TYPE_ARRAY:
 		GameManager.set_match_gamers(game_data["gamers"] as Array)
 	_detect_players_and_local_id()
+	_ensure_player_stations_orientation()
 	var inner_data: Variant = game_data.get("game_data", game_data)
 	if typeof(inner_data) == TYPE_DICTIONARY:
 		_sync_full_game_data(inner_data as Dictionary)
+	_ensure_player_stations_orientation()
 	_update_hud_visibility()
 	_refresh_all_3d_and_hud()
 
@@ -1207,6 +1282,7 @@ func on_roll_result(payload: Dictionary) -> void:
 func _on_risk_event_received(cmd_id: String, payload: Dictionary) -> void:
 	if GameManager.my_player_index > 0:
 		my_player_index = GameManager.my_player_index
+		_ensure_player_stations_orientation()
 	if cmd_id != Commands.User_Data and cmd_id != Commands.Game_Data:
 		_match_started = true
 	_enqueue_risk_event(cmd_id, payload)
@@ -1255,6 +1331,8 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 		Commands.Draw_Result:
 			var gid: int = _to_int(payload.get("gamer_id", _active_turn))
 			var dtype: int = _to_int(payload.get("draw_type", 1))
+			# Snapshot previous continents so we can infer drawn public continents even on older payloads
+			var prev_conts: Dictionary = (players_state.get(gid, {}).get("continents", {}) as Dictionary).duplicate(true)
 			if payload.has("players_data") and typeof(payload["players_data"]) == TYPE_ARRAY:
 				_parse_players_data_array(payload["players_data"] as Array)
 			elif payload.has("new_data") and typeof(payload["new_data"]) == TYPE_DICTIONARY:
@@ -1279,13 +1357,27 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			_restart_hud_turn_timer()
 			var draw_desc: String = "۲ کارت قاره" if dtype == 1 else ("۲ کارت استراتژی" if dtype == 2 else "۱ قاره و ۱ استراتژی")
 			if gid != my_player_index:
+				var pub_conts: Array = []
+				if payload.has("drawn_continents") and typeof(payload["drawn_continents"]) == TYPE_ARRAY:
+					pub_conts = (payload["drawn_continents"] as Array).duplicate()
+				else:
+					var new_conts: Dictionary = players_state.get(gid, {}).get("continents", {}) as Dictionary
+					for ck: Variant in new_conts.keys():
+						var diff_c: int = _to_int(new_conts[ck]) - _to_int(prev_conts.get(ck, 0))
+						for _di: int in range(maxi(0, diff_c)):
+							pub_conts.append(str(ck))
+				_animate_opponent_draw_cards(gid, dtype, pub_conts)
 				_show_combat_toast("🃏 %s %s کشید" % [_get_player_name(gid), draw_desc], 2.2)
 			_append_battle_log("🃏 %s (%s) از دسته کارت کشید." % [_get_player_name(gid), draw_desc])
 			_refresh_all_3d_and_hud()
 			_announce_token_events_and_victory(payload)
-			return 0.70
+			return 1.65 if gid != my_player_index else 0.40
 
 		Commands.Draw_Result_Private:
+			var dtype_priv: int = _to_int(payload.get("draw_type", 3))
+			var drawn_priv: Array = []
+			if payload.has("data") and typeof(payload["data"]) == TYPE_ARRAY:
+				drawn_priv = (payload["data"] as Array).duplicate()
 			if payload.has("new_user_data") and typeof(payload["new_user_data"]) == TYPE_DICTIONARY:
 				_sync_private_user_data(payload["new_user_data"] as Dictionary)
 			if payload.has("continents"):
@@ -1293,6 +1385,9 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			if payload.has("strategies"):
 				strategy_deck_count = _to_int(payload.get("strategies", strategy_deck_count))
 			_refresh_all_3d_and_hud()
+			if not drawn_priv.is_empty():
+				_animate_local_draw_reveal(drawn_priv, dtype_priv)
+				return 2.35
 			return 0.0
 
 		Commands.Declare_Attack:
@@ -1305,6 +1400,13 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			if payload.has("strategies"):
 				strategy_deck_count = _to_int(payload.get("strategies", strategy_deck_count))
 			_attacked_this_turn = true
+			_battle_view_enabled = true
+			_battle_hold_timer = 0.0
+			_battle_last_atk_dice.clear()
+			_battle_last_def_dice.clear()
+			_battle_last_snapshot.clear()
+			_prev_my_queue_count = -1
+			_prev_opp_queue_count = -1
 			game_state = str(payload.get("game_state", "AttackerArmy"))
 			if payload.has("active_attack") and typeof(payload["active_attack"]) == TYPE_DICTIONARY:
 				active_attack = (payload["active_attack"] as Dictionary).duplicate(true)
@@ -1358,8 +1460,10 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 				AudioManager.sfx_bell()
 			var army_msg: String = ("🗡️ مهاجم +%s ارتش کمکی وارد کرد" % Risk3DFactory.fa_digits(committed)) if committed > 0 else "🗡️ مهاجم بدون ارتش کمکی حمله را آماده کرد"
 			_show_combat_toast("%s — نوبت دفاع %s!" % [army_msg, _get_player_name(def_id)], 3.2)
+			if committed > 0:
+				_animate_tactic_card_play(atk_id, "Army", "مهاجم +%s ارتش کمکی!" % Risk3DFactory.fa_digits(committed))
 			_refresh_all_3d_and_hud()
-			return 0.85
+			return 1.35 if committed > 0 else 0.85
 
 		Commands.Attack, Commands.Cancel_Attack:
 			return _handle_combat_resolution_payload(payload)
@@ -1381,6 +1485,8 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 				strategy_deck_count = _to_int(payload.get("strategies", strategy_deck_count))
 			active_attack.clear()
 			var got_bonus: bool = bool(payload.get("drew_bonus_strategy", not _attacked_this_turn))
+			if got_bonus and gid != my_player_index:
+				_animate_opponent_draw_cards(gid, 4, [])
 			var pass_txt: String = "⏭️ %s نوبت را پایان داد (+۱ استراتژی رایگان)" % _get_player_name(gid) if got_bonus else "⏭️ %s نوبت خود را پایان داد" % _get_player_name(gid)
 			_show_combat_toast(pass_txt, 2.0)
 			_append_battle_log(pass_txt)
@@ -1548,7 +1654,8 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 	var def_loss: int = _to_int(data.get("defender_losses", 0))
 	var atk_c_loss: int = _to_int(data.get("attacker_continent_losses", atk_loss))
 	var def_c_loss: int = _to_int(data.get("defender_continent_losses", def_loss))
-	var returned_c_count: int = _to_int(data.get("returned_continents_count", atk_c_loss + def_c_loss))
+	var captured_cards: int = _to_int(data.get("captured_cards", def_c_loss))
+	var returned_c_count: int = _to_int(data.get("returned_continents_count", atk_c_loss))
 
 	if data.has("continents"):
 		continent_deck_count = _to_int(data.get("continents", continent_deck_count))
@@ -1596,12 +1703,35 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 	var def_canon_used: int = _to_int(data.get("defender_canon_used", 0))
 
 	if not atk_dice.is_empty() or not def_dice.is_empty():
+		_battle_last_atk_dice = atk_dice.duplicate()
+		_battle_last_def_dice = def_dice.duplicate()
+		_battle_last_atk_canon = atk_canon_used
+		_battle_last_def_canon = def_canon_used
+		_battle_last_snapshot = {
+			"attacker_id": atk_id,
+			"defender_id": def_id,
+			"source_continent": src_c,
+			"target_continent": tgt_c,
+			"attacker_army": _to_int(data.get("attacker_army", 0)),
+			"defender_army": _to_int(data.get("defender_army", 0)),
+			"attacker_canon_bonus": atk_canon_used,
+			"defender_canon_bonus": def_canon_used,
+		}
+		_battle_hold_timer = 3.2
+		_battle_view_enabled = true
 		_spawn_and_roll_3d_dice(atk_dice, def_dice)
+	else:
+		_battle_hold_timer = 0.0
 
 	if atk_c_loss > 0:
 		_animate_returned_continent_cards_to_table(src_c, atk_c_loss)
-	if def_c_loss > 0:
-		_animate_returned_continent_cards_to_table(tgt_c, def_c_loss)
+	if captured_cards > 0:
+		_animate_captured_continent_cards(tgt_c, atk_id, def_id, captured_cards)
+	var def_army_committed_round: int = _to_int(data.get("defender_army", 0)) + _to_int(data.get("defender_army_losses", 0))
+	if def_army_committed_round > 0 and def_id != my_player_index and not canceled and not stopped:
+		_animate_tactic_card_play(def_id, "Army", "مدافع +%s ارتش کمکی!" % Risk3DFactory.fa_digits(def_army_committed_round))
+	if (_to_int(data.get("attacker_army_losses", 0)) > 0 or _to_int(data.get("defender_army_losses", 0)) > 0) and not canceled and not stopped:
+		ActionVFXManager.shake_camera(0.012, 0.14)
 
 	var atk_str: String = _format_dice_list(atk_dice) + (" 🎯" if atk_canon_used > 0 else "")
 	var def_str: String = _format_dice_list(def_dice) + (" 🎯" if def_canon_used > 0 else "")
@@ -1612,14 +1742,17 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 		Risk3DFactory.fa_digits(atk_loss),
 		Risk3DFactory.fa_digits(def_loss),
 	]
+	if captured_cards > 0:
+		msg += "  (🎁 %s کارت «%s» غنیمت گرفته شد!)" % [Risk3DFactory.fa_digits(captured_cards), _continent_fa(tgt_c)]
 	if returned_c_count > 0:
 		msg += "  (♻️ %s قاره برگشت)" % Risk3DFactory.fa_digits(returned_c_count)
 	if conquered:
 		msg += "  🏆 قاره پاکسازی شد!"
 	_show_combat_toast(msg, 4.4)
-	_append_battle_log("🎲 نبرد %s -> %s: مهاجم %s، مدافع %s (تلفات %s/%s)" % [
+	_append_battle_log("🎲 نبرد %s -> %s: مهاجم %s، مدافع %s (تلفات %s/%s%s)" % [
 		_continent_fa(src_c), _continent_fa(tgt_c), atk_str, def_str,
-		Risk3DFactory.fa_digits(atk_loss), Risk3DFactory.fa_digits(def_loss)
+		Risk3DFactory.fa_digits(atk_loss), Risk3DFactory.fa_digits(def_loss),
+		(" • غنیمت %s کارت" % Risk3DFactory.fa_digits(captured_cards)) if captured_cards > 0 else "",
 	])
 	_refresh_all_3d_and_hud()
 	_announce_token_events_and_victory(data)
@@ -1663,6 +1796,28 @@ func _handle_strategy_result_payload(data: Dictionary) -> float:
 	if strat == "Expand" and gid == my_player_index:
 		expand_ignore_adjacency = true
 
+	# Strict rulebook privacy: NEVER reveal opponent's secret Strategy card on Spy!
+	if data.has("drawn_continents") and typeof(data["drawn_continents"]) == TYPE_ARRAY:
+		var drawn_c: Array = data["drawn_continents"] as Array
+		if not drawn_c.is_empty():
+			if gid == my_player_index:
+				_animate_local_draw_reveal(drawn_c, 1)
+			else:
+				_animate_opponent_draw_cards(gid, 1, drawn_c)
+	elif strat == "Spy":
+		if gid == my_player_index:
+			var stolen_arr: Array = []
+			if data.has("stolen_strategy") and str(data["stolen_strategy"]) != "":
+				stolen_arr.append(str(data["stolen_strategy"]))
+			elif data.has("stolen_continent") and str(data["stolen_continent"]) != "":
+				stolen_arr.append(str(data["stolen_continent"]))
+			if not stolen_arr.is_empty():
+				_animate_local_draw_reveal(stolen_arr, 2)
+		elif data.has("stolen_continent") and str(data["stolen_continent"]) != "":
+			_animate_opponent_draw_cards(gid, 1, [str(data["stolen_continent"])])
+		else:
+			_animate_opponent_draw_cards(gid, 4, [])
+
 	if data.has("returned_continents") and typeof(data["returned_continents"]) == TYPE_ARRAY:
 		for rc: Variant in (data["returned_continents"] as Array):
 			_animate_returned_continent_cards_to_table(str(rc), 1)
@@ -1698,6 +1853,8 @@ func _handle_strategy_result_payload(data: Dictionary) -> float:
 	_restart_hud_turn_timer()
 	_show_combat_toast(toast_msg, 3.4)
 	_append_battle_log(toast_msg)
+	if strat != "" and strat != "Spy":
+		_animate_tactic_card_play(gid, strat, toast_msg)
 
 	selected_hand_card_idx = -1
 	selected_strategy_name = ""
@@ -1705,7 +1862,7 @@ func _handle_strategy_result_payload(data: Dictionary) -> float:
 	selected_target_continent = ""
 	_refresh_all_3d_and_hud()
 	_announce_token_events_and_victory(data)
-	return 1.15
+	return 1.70
 
 func _announce_token_events_and_victory(data: Dictionary) -> void:
 	var tok_msgs: Array[String] = []
@@ -1761,6 +1918,7 @@ func _restart_hud_turn_timer() -> void:
 # ==============================================================================
 
 func _refresh_all_3d_and_hud() -> void:
+	_ensure_player_stations_orientation()
 	_rebuild_hand_entries()
 	_refresh_3d_decks()
 	_refresh_3d_continents_and_bridges()
@@ -1776,15 +1934,20 @@ func _refresh_3d_decks() -> void:
 		cd["count_lbl"].text = Risk3DFactory.fa_digits(continent_deck_count)
 		cd["glow"].visible = is_draw_phase
 		if cd.has("title_lbl") and is_instance_valid(cd["title_lbl"]):
-			var cd_title: String = "دسته قاره 🗺️"
+			var cd_title: String = "قاره"
+			var cd_col := Color(0.98, 0.92, 0.72)
 			if is_draw_phase:
 				if _first_3d_deck_picked == "continent":
-					cd_title = "✅ انتخاب شد (۱/۲)"
+					cd_title = "✓ ۱/۲"
+					cd_col = Color(0.48, 0.98, 0.64)
 				elif _first_3d_deck_picked == "strategy":
-					cd_title = "🗺️ کارت دوم؟"
+					cd_title = "قاره (۲؟)"
+					cd_col = Color(1.0, 0.90, 0.42)
 				else:
-					cd_title = "🗺️ ضربه برای کشیدن"
+					cd_title = "لمس: قاره"
+					cd_col = Color(1.0, 0.90, 0.42)
 			(cd["title_lbl"] as Label3D).text = cd_title
+			(cd["title_lbl"] as Label3D).modulate = cd_col
 		var vis_layers: int = clampi(int(ceil(float(continent_deck_count) / 5.0)), 1, 8)
 		var cd_layers: Array = cd["layers"]
 		for i: int in range(cd_layers.size()):
@@ -1795,15 +1958,20 @@ func _refresh_3d_decks() -> void:
 		sd["count_lbl"].text = Risk3DFactory.fa_digits(strategy_deck_count)
 		sd["glow"].visible = is_draw_phase
 		if sd.has("title_lbl") and is_instance_valid(sd["title_lbl"]):
-			var sd_title: String = "دسته استراتژی ⚡"
+			var sd_title: String = "استراتژی"
+			var sd_col := Color(0.98, 0.92, 0.72)
 			if is_draw_phase:
 				if _first_3d_deck_picked == "strategy":
-					sd_title = "✅ انتخاب شد (۱/۲)"
+					sd_title = "✓ ۱/۲"
+					sd_col = Color(0.48, 0.98, 0.64)
 				elif _first_3d_deck_picked == "continent":
-					sd_title = "⚡ کارت دوم؟"
+					sd_title = "استراتژی (۲؟)"
+					sd_col = Color(1.0, 0.90, 0.42)
 				else:
-					sd_title = "⚡ ضربه برای کشیدن"
+					sd_title = "لمس: استراتژی"
+					sd_col = Color(1.0, 0.90, 0.42)
 			(sd["title_lbl"] as Label3D).text = sd_title
+			(sd["title_lbl"] as Label3D).modulate = sd_col
 		var vis_layers: int = clampi(int(ceil(float(strategy_deck_count) / 5.0)), 1, 8)
 		var sd_layers: Array = sd["layers"]
 		for i: int in range(sd_layers.size()):
@@ -1959,7 +2127,7 @@ func _refresh_3d_continents_and_bridges() -> void:
 		elif can_still_attack and selected_strategy_name == "":
 			if can_attack_from_here:
 				aura.visible = true
-				aura.material_override = _mats["glow_emerald"]
+				aura.material_override = _mats.get("glow_source_pulse", _mats["glow_emerald"])
 				visual_state = "highlighted"
 			else:
 				aura.visible = false
@@ -2076,8 +2244,13 @@ func _sync_top_strip_position() -> void:
 		_last_top_strip_y = target_y
 		_top_strip.offset_top = target_y
 		_top_strip.offset_bottom = target_y + 40.0
+		if is_instance_valid(_combat_clash_panel):
+			_combat_clash_panel.offset_top = target_y + 46.0
+			_combat_clash_panel.offset_bottom = target_y + 154.0
 		if is_instance_valid(_combat_banner_panel):
-			_combat_banner_panel.offset_top = target_y + 46.0
+			var clash_extra: float = 114.0 if (is_instance_valid(_combat_clash_panel) and _combat_clash_panel.visible) else 0.0
+			_combat_banner_panel.offset_top = target_y + 46.0 + clash_extra
+			_combat_banner_panel.offset_bottom = target_y + 130.0 + clash_extra
 			_combat_banner_panel.offset_bottom = target_y + 124.0
 
 func _set_tactical_detail(txt: String) -> void:
@@ -2128,7 +2301,7 @@ func _fit_command_dock_height() -> void:
 		return
 	var bottom_pad: float = float(HudTheme.get_safe_insets(get_viewport()).get("bottom", 14))
 	var content_h: float = _command_dock_margin.get_combined_minimum_size().y if is_instance_valid(_command_dock_margin) else 160.0
-	var target_h: float = clampf(content_h + 8.0, 96.0, 360.0)
+	var target_h: float = clampf(content_h + 10.0, 102.0, 442.0)
 	_command_dock_panel.offset_left = 10.0
 	_command_dock_panel.offset_right = -10.0
 	_command_dock_panel.offset_bottom = -bottom_pad
@@ -2197,7 +2370,8 @@ func _refresh_floating_hud() -> void:
 
 	if is_instance_valid(_hand_scroll_wrap):
 		_hand_scroll_wrap.visible = (not in_combat) or show_combat_strats
-		_hand_scroll_wrap.custom_minimum_size = Vector2(0, 118 if show_combat_strats else 150)
+		_hand_scroll_wrap.custom_minimum_size = Vector2(0, 164 if show_combat_strats else 168)
+	_refresh_live_combat_clash_panel(in_combat)
 
 	if is_instance_valid(_hand_cards_hbox):
 		for ch: Node in _hand_cards_hbox.get_children():
@@ -2309,7 +2483,7 @@ func _refresh_floating_hud() -> void:
 				22, 14, true
 			)
 			btn_roll_again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn_roll_again.custom_minimum_size = Vector2(0, 50)
+			btn_roll_again.custom_minimum_size = Vector2(0, 56)
 			btn_roll_again.pressed.connect(func() -> void:
 				AudioManager.sfx_button()
 				send_move(Commands.Attack, {})
@@ -2323,7 +2497,7 @@ func _refresh_floating_hud() -> void:
 					Color(0.96, 0.82, 0.28),
 					20, 14, true
 				)
-				btn_atk_canon.custom_minimum_size = Vector2(130, 50)
+				btn_atk_canon.custom_minimum_size = Vector2(130, 56)
 				btn_atk_canon.pressed.connect(func() -> void:
 					AudioManager.sfx_button()
 					send_move(Commands.Use_Strategy, {"strategy": "Canon"})
@@ -2336,7 +2510,7 @@ func _refresh_floating_hud() -> void:
 				Color(0.80, 0.64, 0.36),
 				20, 14
 			)
-			btn_stop_atk.custom_minimum_size = Vector2(114, 50)
+			btn_stop_atk.custom_minimum_size = Vector2(114, 56)
 			btn_stop_atk.pressed.connect(func() -> void:
 				AudioManager.sfx_button()
 				send_move(Commands.Cancel_Attack, {"stop": true})
@@ -2430,7 +2604,7 @@ func _refresh_floating_hud() -> void:
 				22, 14, true
 			)
 			btn_defend.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn_defend.custom_minimum_size = Vector2(0, 50)
+			btn_defend.custom_minimum_size = Vector2(0, 56)
 			btn_defend.pressed.connect(func() -> void:
 				AudioManager.sfx_button()
 				send_move(Commands.DefenderArmy, {"count": selected_army_commit})
@@ -2444,7 +2618,7 @@ func _refresh_floating_hud() -> void:
 					Color(0.96, 0.82, 0.28),
 					20, 14, true
 				)
-				btn_def_canon.custom_minimum_size = Vector2(128, 50)
+				btn_def_canon.custom_minimum_size = Vector2(128, 56)
 				btn_def_canon.pressed.connect(func() -> void:
 					AudioManager.sfx_button()
 					send_move(Commands.Use_Strategy, {"strategy": "Canon"})
@@ -2458,7 +2632,7 @@ func _refresh_floating_hud() -> void:
 					Color(0.42, 0.90, 0.96),
 					20, 14, true
 				)
-				btn_cancel_atk.custom_minimum_size = Vector2(118, 50)
+				btn_cancel_atk.custom_minimum_size = Vector2(118, 56)
 				btn_cancel_atk.pressed.connect(func() -> void:
 					AudioManager.sfx_button()
 					send_move(Commands.DefenderArmy, {"count": 0, "cancel": true})
@@ -2514,7 +2688,7 @@ func _refresh_floating_hud() -> void:
 				22, 14, true
 			)
 			btn_commit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			btn_commit.custom_minimum_size = Vector2(0, 50)
+			btn_commit.custom_minimum_size = Vector2(0, 56)
 			btn_commit.pressed.connect(func() -> void:
 				AudioManager.sfx_button()
 				send_move(Commands.AttackerArmy, {"count": selected_army_commit})
@@ -2528,7 +2702,7 @@ func _refresh_floating_hud() -> void:
 					Color(0.96, 0.82, 0.28),
 					20, 14, true
 				)
-				btn_canon.custom_minimum_size = Vector2(138, 50)
+				btn_canon.custom_minimum_size = Vector2(138, 56)
 				btn_canon.pressed.connect(func() -> void:
 					AudioManager.sfx_button()
 					send_move(Commands.Use_Strategy, {"strategy": "Canon"})
@@ -2619,8 +2793,8 @@ func _refresh_floating_hud() -> void:
 
 func _add_compact_army_stepper(max_allowed: int, label_prefix: String, target_row: HBoxContainer = null) -> void:
 	var row: HBoxContainer = target_row if is_instance_valid(target_row) else _action_buttons_row
-	var btn_minus: Button = _make_styled_button("-", Color(0.22, 0.15, 0.10, 0.96), Color(0.78, 0.60, 0.34), 24, 12)
-	btn_minus.custom_minimum_size = Vector2(44, 42)
+	var btn_minus: Button = _make_styled_button("−", Color(0.26, 0.17, 0.11, 0.98), Color(0.84, 0.66, 0.36), 28, 12)
+	btn_minus.custom_minimum_size = Vector2(52, 48)
 	btn_minus.disabled = (selected_army_commit <= 0)
 	btn_minus.pressed.connect(func() -> void:
 		AudioManager.sfx_tap()
@@ -2631,16 +2805,16 @@ func _add_compact_army_stepper(max_allowed: int, label_prefix: String, target_ro
 
 	var count_chip: Label = Label.new()
 	count_chip.text = "%s: +%s" % [label_prefix, Risk3DFactory.fa_digits(selected_army_commit)]
-	count_chip.custom_minimum_size = Vector2(138, 0)
+	count_chip.custom_minimum_size = Vector2(158, 0)
 	count_chip.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	count_chip.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	count_chip.add_theme_font_override("font", FontHekayat)
-	count_chip.add_theme_font_size_override("font_size", 20)
-	count_chip.add_theme_color_override("font_color", Color(1.0, 0.92, 0.46))
+	count_chip.add_theme_font_size_override("font_size", 21)
+	count_chip.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44))
 	row.add_child(count_chip)
 
-	var btn_plus: Button = _make_styled_button("+", Color(0.22, 0.15, 0.10, 0.96), Color(0.78, 0.60, 0.34), 24, 12)
-	btn_plus.custom_minimum_size = Vector2(44, 42)
+	var btn_plus: Button = _make_styled_button("+", Color(0.26, 0.17, 0.11, 0.98), Color(0.84, 0.66, 0.36), 28, 12)
+	btn_plus.custom_minimum_size = Vector2(52, 48)
 	btn_plus.disabled = (selected_army_commit >= max_allowed)
 	btn_plus.pressed.connect(func() -> void:
 		AudioManager.sfx_tap()
@@ -2648,6 +2822,17 @@ func _add_compact_army_stepper(max_allowed: int, label_prefix: String, target_ro
 		_refresh_floating_hud()
 	)
 	row.add_child(btn_plus)
+
+	if max_allowed >= 2:
+		var btn_max: Button = _make_styled_button("همه (%s)" % Risk3DFactory.fa_digits(max_allowed), Color(0.36, 0.24, 0.08, 0.96), Color(0.96, 0.80, 0.32), 17, 12)
+		btn_max.custom_minimum_size = Vector2(88, 46)
+		btn_max.disabled = (selected_army_commit >= max_allowed)
+		btn_max.pressed.connect(func() -> void:
+			AudioManager.sfx_tap()
+			selected_army_commit = max_allowed
+			_refresh_floating_hud()
+		)
+		row.add_child(btn_max)
 
 func _show_sub_choice_row() -> void:
 	if is_instance_valid(_sub_choice_row):
@@ -3253,7 +3438,7 @@ func _animate_returned_continent_cards_to_table(from_continent_id: String, count
 	var start_pos: Vector3 = Vector3(0.0, 0.09, 0.0)
 	if from_continent_id != "" and _continent_nodes.has(from_continent_id):
 		start_pos = _continent_nodes[from_continent_id]["base_pos"] + Vector3(0.0, 0.09, 0.0)
-	var end_pos: Vector3 = Vector3(-0.34, 0.09, -0.435)
+	var end_pos: Vector3 = Vector3(-0.40, 0.09, -0.535)
 	if _table_refs.has("continent_deck") and is_instance_valid(_table_refs["continent_deck"].get("root", null)):
 		end_pos = _table_refs["continent_deck"]["root"].position + Vector3(0.0, 0.04, 0.0)
 
@@ -3296,6 +3481,880 @@ func _animate_returned_continent_cards_to_table(from_continent_id: String, count
 			_refresh_3d_decks()
 		)
 
+# ==============================================================================
+# 8B. COLLECTIBLE CARD DRAW & CAPTURE REVEAL ANIMATIONS (LOCAL + OPPONENTS)
+# ==============================================================================
+
+func _card_display_meta(card_id: String) -> Dictionary:
+	if Risk3DFactory.CONTINENT_META.has(card_id):
+		return {
+			"kind": "continent",
+			"kind_fa": "کارت قاره",
+			"title_fa": str(Risk3DFactory.CONTINENT_META[card_id].get("fa", card_id)),
+			"icon": "🗺️",
+			"accent": RiskMaterials.CONTINENT_COLORS.get(card_id, Color(0.18, 0.58, 0.36)),
+			"art_path": "res://assets/images/cards/risk_continent_%s.png" % card_id.to_lower(),
+		}
+	var s_meta: Dictionary = Risk3DFactory.STRATEGY_META.get(card_id, {})
+	return {
+		"kind": "strategy",
+		"kind_fa": "کارت استراتژی",
+		"title_fa": str(s_meta.get("fa", card_id)),
+		"icon": str(s_meta.get("icon", "⚡")),
+		"accent": s_meta.get("color", Color(0.72, 0.22, 0.24)),
+		"art_path": "res://assets/images/cards/risk_%s.png" % card_id.to_lower(),
+	}
+
+func _project_3d_to_hud(world_pos: Vector3, fallback_uv: Vector2) -> Vector2:
+	var vp: Viewport = get_viewport()
+	var vp_sz: Vector2 = vp.get_visible_rect().size if vp != null else Vector2(720, 1280)
+	if vp != null:
+		var cam: Camera3D = vp.get_camera_3d()
+		if is_instance_valid(cam) and not cam.is_position_behind(world_pos):
+			var p: Vector2 = cam.unproject_position(world_pos)
+			return Vector2(clampf(p.x, 40.0, vp_sz.x - 40.0), clampf(p.y, 40.0, vp_sz.y - 40.0))
+	return Vector2(vp_sz.x * fallback_uv.x, vp_sz.y * fallback_uv.y)
+
+func _get_deck_screen_pos(is_continent: bool) -> Vector2:
+	var key: String = "continent_deck" if is_continent else "strategy_deck"
+	var fb: Vector2 = Vector2(0.24, 0.25) if is_continent else Vector2(0.76, 0.25)
+	if _table_refs.has(key) and is_instance_valid(_table_refs[key].get("root", null)):
+		return _project_3d_to_hud((_table_refs[key]["root"] as Node3D).global_position + Vector3(0.0, 0.04, 0.0), fb)
+	return _project_3d_to_hud(Vector3(-0.40 if is_continent else 0.40, 0.09, -0.535), fb)
+
+func _get_station_screen_pos(p_idx: int) -> Vector2:
+	var fb: Vector2 = Vector2(0.50, 0.68) if p_idx == my_player_index else Vector2(0.50, 0.22)
+	if _station_nodes.has(p_idx) and is_instance_valid(_station_nodes[p_idx].get("root", null)):
+		return _project_3d_to_hud((_station_nodes[p_idx]["root"] as Node3D).global_position + Vector3(0.0, 0.03, 0.0), fb)
+	return _project_3d_to_hud(Vector3(0.0, 0.08, 0.51 if p_idx == my_player_index else -0.535), fb)
+
+func _build_flying_card_node(card_id: String, face_up: bool, card_sz: Vector2, badge_override: String = "") -> Control:
+	var meta: Dictionary = _card_display_meta(card_id) if not card_id.is_empty() else {
+		"kind": "strategy",
+		"kind_fa": "کارت مخفی",
+		"title_fa": "استراتژی",
+		"icon": "⚡",
+		"accent": Color(0.56, 0.16, 0.18),
+		"art_path": "res://assets/images/cards/back_risk.png",
+	}
+	var accent: Color = meta["accent"]
+	var card := Panel.new()
+	card.size = card_sz
+	card.custom_minimum_size = card_sz
+	card.pivot_offset = card_sz * 0.5
+	card.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	card.z_index = 145
+	card.clip_contents = true
+
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = (accent.darkened(0.42)) if face_up else Color(0.18, 0.09, 0.07, 0.98)
+	sb.border_color = Color(0.98, 0.84, 0.36) if face_up else Color(0.84, 0.64, 0.28)
+	sb.set_border_width_all(3)
+	sb.set_corner_radius_all(14)
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0, 4)
+	card.add_theme_stylebox_override("panel", sb)
+
+	var tex_path: String = str(meta["art_path"]) if face_up else "res://assets/images/cards/back_risk.png"
+	if ResourceLoader.exists(tex_path):
+		var tr := TextureRect.new()
+		tr.texture = load(tex_path) as Texture2D
+		tr.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		tr.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		tr.set_anchors_preset(Control.PRESET_FULL_RECT)
+		tr.offset_left = 4
+		tr.offset_top = 4
+		tr.offset_right = -4
+		tr.offset_bottom = -4
+		tr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		card.add_child(tr)
+
+	if face_up:
+		var badge_txt: String = badge_override if not badge_override.is_empty() else str(meta["kind_fa"])
+		var top_pill := PanelContainer.new()
+		top_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var tp_sb := StyleBoxFlat.new()
+		tp_sb.bg_color = Color(0.06, 0.04, 0.03, 0.86)
+		tp_sb.border_color = accent.lightened(0.32)
+		tp_sb.set_border_width_all(1)
+		tp_sb.set_corner_radius_all(8)
+		tp_sb.content_margin_left = 6
+		tp_sb.content_margin_right = 6
+		tp_sb.content_margin_top = 2
+		tp_sb.content_margin_bottom = 2
+		top_pill.add_theme_stylebox_override("panel", tp_sb)
+		top_pill.position = Vector2(6, 6)
+		var tp_lbl := Label.new()
+		tp_lbl.text = badge_txt
+		tp_lbl.add_theme_font_override("font", FontHekayat)
+		tp_lbl.add_theme_font_size_override("font_size", 12 if card_sz.x < 100.0 else 15)
+		tp_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.68))
+		tp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		top_pill.add_child(tp_lbl)
+		card.add_child(top_pill)
+
+		var foot := PanelContainer.new()
+		foot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var f_sb := StyleBoxFlat.new()
+		f_sb.bg_color = Color(0.05, 0.035, 0.025, 0.90)
+		f_sb.border_color = Color(0.96, 0.80, 0.34, 0.85)
+		f_sb.set_border_width_all(1)
+		f_sb.set_corner_radius_all(8)
+		f_sb.content_margin_left = 6
+		f_sb.content_margin_right = 6
+		f_sb.content_margin_top = 3
+		f_sb.content_margin_bottom = 3
+		foot.add_theme_stylebox_override("panel", f_sb)
+		foot.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+		foot.offset_left = 5
+		foot.offset_right = -5
+		foot.offset_top = -(28.0 if card_sz.x < 100.0 else 36.0)
+		foot.offset_bottom = -5
+		var fl := Label.new()
+		fl.text = "%s %s" % [str(meta["icon"]), str(meta["title_fa"])]
+		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		fl.add_theme_font_override("font", FontHekayat)
+		fl.add_theme_font_size_override("font_size", 13 if card_sz.x < 100.0 else 17)
+		fl.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88))
+		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		foot.add_child(fl)
+		card.add_child(foot)
+
+	return card
+
+func _animate_local_draw_reveal(drawn_cards: Array, _draw_type: int, origin_override: Vector2 = Vector2(-1, -1), badge_override: String = "") -> void:
+	if drawn_cards.is_empty() or not is_instance_valid(_hud_root) or not is_inside_tree():
+		return
+	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
+	var n: int = mini(drawn_cards.size(), 4)
+	var max_card_w: float = (vp_sz.x - 56.0 - float(n - 1) * 18.0) / float(maxi(1, n))
+	var card_w: float = clampf(minf(176.0, max_card_w), 120.0, 176.0)
+	var card_sz := Vector2(card_w, roundf(card_w * 1.38))
+	var gap: float = 18.0
+	var total_w: float = float(n) * card_sz.x + float(n - 1) * gap
+	var start_x: float = (vp_sz.x - total_w) * 0.5
+	var center_y: float = vp_sz.y * 0.39 - card_sz.y * 0.5
+	var hand_target := Vector2(vp_sz.x * 0.5, vp_sz.y * 0.85)
+
+	# Non-blocking warm spotlight backdrop so big revealed cards pop clearly off the map
+	var spotlight := ColorRect.new()
+	spotlight.set_anchors_preset(Control.PRESET_FULL_RECT)
+	spotlight.color = Color(0.03, 0.02, 0.015, 0.0)
+	spotlight.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	spotlight.z_index = 140
+	_hud_root.add_child(spotlight)
+	var sp_tw := create_tween()
+	sp_tw.tween_property(spotlight, "color:a", 0.42, 0.25)
+	sp_tw.tween_interval(2.15 + float(n - 1) * 0.14)
+	sp_tw.tween_property(spotlight, "color:a", 0.0, 0.35)
+	sp_tw.tween_callback(func() -> void:
+		if is_instance_valid(spotlight):
+			spotlight.queue_free()
+	)
+
+	for i: int in range(n):
+		var cid: String = str(drawn_cards[i])
+		var meta: Dictionary = _card_display_meta(cid)
+		var is_cont: bool = (str(meta["kind"]) == "continent")
+		var from_pt: Vector2 = origin_override if origin_override.x >= 0.0 else _get_deck_screen_pos(is_cont)
+		var spot := Vector2(start_x + float(i) * (card_sz.x + gap), center_y)
+		var delay_s: float = float(i) * 0.14
+
+		var back_card: Control = _build_flying_card_node("", false, card_sz)
+		back_card.position = from_pt - card_sz * 0.5
+		back_card.scale = Vector2(0.32, 0.32)
+		_hud_root.add_child(back_card)
+
+		var face_card: Control = _build_flying_card_node(cid, true, card_sz, badge_override)
+		face_card.position = spot
+		face_card.scale = Vector2(0.02, 1.0)
+		face_card.visible = false
+		_hud_root.add_child(face_card)
+
+		var tw := create_tween()
+		if delay_s > 0.0:
+			tw.tween_interval(delay_s)
+		tw.tween_property(back_card, "position", spot, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(back_card, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(back_card, "scale:x", 0.02, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(back_card):
+				back_card.queue_free()
+			if is_instance_valid(face_card):
+				face_card.visible = true
+			CardTabletopFX.sfx("card_flip")
+		)
+		tw.tween_property(face_card, "scale:x", 1.06, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(face_card, "scale", Vector2.ONE, 0.12)
+		tw.tween_interval(1.75)
+		tw.tween_property(face_card, "position", hand_target - card_sz * 0.5, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(face_card, "scale", Vector2(0.30, 0.30), 0.38)
+		tw.parallel().tween_property(face_card, "modulate:a", 0.0, 0.34).set_delay(0.08)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(face_card):
+				face_card.queue_free()
+		)
+
+func _animate_opponent_draw_cards(gid: int, dtype: int, public_drawn_continents: Array) -> void:
+	if not is_instance_valid(_hud_root) or not is_inside_tree():
+		return
+	var target_pt: Vector2 = _get_station_screen_pos(gid)
+	var items: Array[Dictionary] = []
+	for c_var: Variant in public_drawn_continents:
+		items.append({"id": str(c_var), "face_up": true, "is_cont": true})
+	var expected_total: int = 1 if dtype == 4 else 2
+	var strat_missing: int = maxi(0, expected_total - items.size())
+	if dtype == 1 and items.is_empty():
+		items.append({"id": "", "face_up": false, "is_cont": true})
+		items.append({"id": "", "face_up": false, "is_cont": true})
+	else:
+		for _si: int in range(strat_missing):
+			items.append({"id": "", "face_up": false, "is_cont": false})
+
+	var card_sz := Vector2(116, 162)
+	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
+	for i: int in range(mini(items.size(), 3)):
+		var info: Dictionary = items[i]
+		var from_pt: Vector2 = _get_deck_screen_pos(bool(info["is_cont"]))
+		var mid_pt := Vector2(
+			clampf(vp_sz.x * 0.5 + (float(i) - 0.5) * 136.0, 80.0, vp_sz.x - 80.0),
+			clampf(vp_sz.y * 0.31, 140.0, vp_sz.y * 0.52)
+		)
+		var badge: String = _get_player_name(gid) if bool(info["face_up"]) else ""
+		var card: Control = _build_flying_card_node(str(info["id"]), bool(info["face_up"]), card_sz, badge)
+		card.position = from_pt - card_sz * 0.5
+		card.scale = Vector2(0.42, 0.42)
+		_hud_root.add_child(card)
+		var tw := create_tween()
+		if i > 0:
+			tw.tween_interval(float(i) * 0.16)
+		tw.tween_property(card, "position", mid_pt - card_sz * 0.5, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(card, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(1.05 if bool(info["face_up"]) else 0.58)
+		tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.34)
+		tw.parallel().tween_property(card, "modulate:a", 0.0, 0.28).set_delay(0.08)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(card):
+				card.queue_free()
+		)
+
+func _animate_tactic_card_play(actor_id: int, card_id: String, caption: String) -> void:
+	if card_id.is_empty() or not is_instance_valid(_hud_root) or not is_inside_tree():
+		return
+	var vp_sz: Vector2 = get_viewport().get_visible_rect().size
+	var from_pt: Vector2 = _get_station_screen_pos(actor_id)
+	var card_sz := Vector2(148, 204)
+	var center_pt := Vector2(vp_sz.x * 0.5, vp_sz.y * 0.40)
+	var target_pt: Vector2 = _combat_clash_panel.get_global_rect().get_center() if (is_instance_valid(_combat_clash_panel) and _combat_clash_panel.visible) else center_pt
+
+	var badge: String = _get_player_name(actor_id)
+	var card: Control = _build_flying_card_node(card_id, true, card_sz, badge)
+	card.position = from_pt - card_sz * 0.5
+	card.scale = Vector2(0.36, 0.36)
+	card.z_index = 152
+	_hud_root.add_child(card)
+
+	var cap_pill := PanelContainer.new()
+	cap_pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_pill.z_index = 153
+	var cp_sb := StyleBoxFlat.new()
+	cp_sb.bg_color = Color(0.07, 0.045, 0.03, 0.94)
+	cp_sb.border_color = Color(0.98, 0.84, 0.34)
+	cp_sb.set_border_width_all(2)
+	cp_sb.set_corner_radius_all(12)
+	cp_sb.content_margin_left = 14
+	cp_sb.content_margin_right = 14
+	cp_sb.content_margin_top = 6
+	cp_sb.content_margin_bottom = 6
+	cap_pill.add_theme_stylebox_override("panel", cp_sb)
+	var cap_lbl := Label.new()
+	cap_lbl.text = caption
+	cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	cap_lbl.add_theme_font_override("font", FontHekayat)
+	cap_lbl.add_theme_font_size_override("font_size", 20)
+	cap_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.80))
+	cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	cap_pill.add_child(cap_lbl)
+	cap_pill.position = Vector2(vp_sz.x * 0.5 - 160.0, center_pt.y + card_sz.y * 0.5 + 10.0)
+	cap_pill.custom_minimum_size = Vector2(320.0, 0.0)
+	cap_pill.modulate.a = 0.0
+	_hud_root.add_child(cap_pill)
+
+	CardTabletopFX.sfx("card_snap")
+	var tw := create_tween()
+	tw.tween_property(card, "position", center_pt - card_sz * 0.5, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card, "scale", Vector2(1.06, 1.06), 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(cap_pill, "modulate:a", 1.0, 0.24).set_delay(0.10)
+	tw.tween_property(card, "scale", Vector2.ONE, 0.10)
+	tw.tween_interval(1.10)
+	tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.30)
+	tw.parallel().tween_property(card, "modulate:a", 0.0, 0.26).set_delay(0.08)
+	tw.parallel().tween_property(cap_pill, "modulate:a", 0.0, 0.22)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(card):
+			card.queue_free()
+		if is_instance_valid(cap_pill):
+			cap_pill.queue_free()
+	)
+
+func _build_clash_side_card(
+	player_id: int,
+	role_label: String,
+	continent_id: String,
+	cont_count: int,
+	army_count: int,
+	canon_bonus: int,
+	dice_count: int
+) -> Control:
+	var f_col: Color = RiskMaterials.FACTION_COLORS.get(player_id, Color(0.92, 0.78, 0.36))
+	var panel := PanelContainer.new()
+	panel.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = f_col.darkened(0.68)
+	sb.border_color = f_col.lightened(0.18)
+	sb.set_border_width_all(2)
+	sb.border_width_top = 4
+	sb.set_corner_radius_all(12)
+	sb.content_margin_left = 8
+	sb.content_margin_right = 8
+	sb.content_margin_top = 5
+	sb.content_margin_bottom = 6
+	panel.add_theme_stylebox_override("panel", sb)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 3)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	panel.add_child(vb)
+
+	var name_l := Label.new()
+	name_l.text = "%s • %s" % [role_label, _get_player_name(player_id)]
+	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	name_l.add_theme_font_override("font", FontHekayat)
+	name_l.add_theme_font_size_override("font_size", 16)
+	name_l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
+	name_l.clip_text = true
+	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(name_l)
+
+	var loc_l := Label.new()
+	loc_l.text = "%s  •  🎲 %s تاس" % [_continent_fa(continent_id), Risk3DFactory.fa_digits(dice_count)]
+	loc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	loc_l.add_theme_font_override("font", FontHekayat)
+	loc_l.add_theme_font_size_override("font_size", 15)
+	loc_l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
+	loc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(loc_l)
+
+	var chips_row := HBoxContainer.new()
+	chips_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	chips_row.add_theme_constant_override("separation", 5)
+	chips_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(chips_row)
+
+	var chip_specs: Array[Dictionary] = [
+		{"txt": "🗺️ ×%s" % Risk3DFactory.fa_digits(cont_count), "bg": Color(0.14, 0.30, 0.22, 0.94), "bd": Color(0.45, 0.88, 0.60)},
+	]
+	if army_count > 0:
+		chip_specs.append({"txt": "⚔️ +%s ارتش" % Risk3DFactory.fa_digits(army_count), "bg": Color(0.42, 0.16, 0.14, 0.96), "bd": Color(0.98, 0.56, 0.38)})
+	if canon_bonus > 0:
+		chip_specs.append({"txt": "🎯 +%s توپ" % Risk3DFactory.fa_digits(canon_bonus), "bg": Color(0.40, 0.28, 0.08, 0.96), "bd": Color(1.0, 0.86, 0.32)})
+
+	for cs: Dictionary in chip_specs:
+		var cp := PanelContainer.new()
+		cp.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var c_sb := StyleBoxFlat.new()
+		c_sb.bg_color = cs["bg"]
+		c_sb.border_color = cs["bd"]
+		c_sb.set_border_width_all(1)
+		c_sb.set_corner_radius_all(7)
+		c_sb.content_margin_left = 6
+		c_sb.content_margin_right = 6
+		c_sb.content_margin_top = 1
+		c_sb.content_margin_bottom = 1
+		cp.add_theme_stylebox_override("panel", c_sb)
+		var cl := Label.new()
+		cl.text = str(cs["txt"])
+		cl.add_theme_font_override("font", FontHekayat)
+		cl.add_theme_font_size_override("font_size", 14)
+		cl.add_theme_color_override("font_color", Color(1.0, 0.97, 0.90))
+		cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		cp.add_child(cl)
+		chips_row.add_child(cp)
+
+	return panel
+
+func _build_battle_bay_panel(is_mine: bool) -> Dictionary:
+	var bay := PanelContainer.new()
+	bay.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var f_col: Color = RiskMaterials.FACTION_COLORS.get(my_player_index, Color(0.24, 0.56, 0.88)) if is_mine else Color(0.84, 0.24, 0.24)
+	var sb := StyleBoxFlat.new()
+	sb.bg_color = Color(0.06, 0.045, 0.032, 0.92)
+	sb.border_color = f_col.lightened(0.18)
+	sb.set_border_width_all(2)
+	sb.border_width_top = 4 if not is_mine else 2
+	sb.border_width_bottom = 4 if is_mine else 2
+	sb.set_corner_radius_all(18)
+	sb.content_margin_left = 10
+	sb.content_margin_right = 10
+	sb.content_margin_top = 6
+	sb.content_margin_bottom = 8
+	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+	sb.shadow_size = 10
+	sb.shadow_offset = Vector2(0, 4)
+	bay.add_theme_stylebox_override("panel", sb)
+
+	var vb := VBoxContainer.new()
+	vb.add_theme_constant_override("separation", 6)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	bay.add_child(vb)
+
+	var hdr := HBoxContainer.new()
+	hdr.add_theme_constant_override("separation", 8)
+	hdr.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(hdr)
+
+	var dice_pill_panel := PanelContainer.new()
+	dice_pill_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var dp_sb := StyleBoxFlat.new()
+	dp_sb.bg_color = Color(0.32, 0.20, 0.06, 0.96)
+	dp_sb.border_color = Color(1.0, 0.86, 0.34)
+	dp_sb.set_border_width_all(1)
+	dp_sb.set_corner_radius_all(9)
+	dp_sb.content_margin_left = 8
+	dp_sb.content_margin_right = 8
+	dp_sb.content_margin_top = 2
+	dp_sb.content_margin_bottom = 2
+	dice_pill_panel.add_theme_stylebox_override("panel", dp_sb)
+	hdr.add_child(dice_pill_panel)
+
+	var dice_lbl := Label.new()
+	dice_lbl.text = "🎲 ۳ تاس"
+	dice_lbl.add_theme_font_override("font", FontHekayat)
+	dice_lbl.add_theme_font_size_override("font_size", 16)
+	dice_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48))
+	dice_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	dice_pill_panel.add_child(dice_lbl)
+
+	var title_lbl := Label.new()
+	title_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	title_lbl.clip_text = true
+	title_lbl.add_theme_font_override("font", FontHekayat)
+	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
+	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	hdr.add_child(title_lbl)
+
+	var sc := ScrollContainer.new()
+	sc.vertical_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	sc.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_AUTO
+	sc.custom_minimum_size = Vector2(0, 118)
+	sc.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(sc)
+
+	var row := HBoxContainer.new()
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.alignment = BoxContainer.ALIGNMENT_CENTER
+	row.add_theme_constant_override("separation", 8)
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	sc.add_child(row)
+
+	return {"panel": bay, "title": title_lbl, "dice": dice_lbl, "row": row}
+
+func _build_battle_table_stage() -> void:
+	_battle_stage_root = Control.new()
+	_battle_stage_root.name = "BattleTableStage"
+	_battle_stage_root.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_battle_stage_root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_battle_stage_root.visible = false
+	_battle_stage_root.z_index = 2
+	_hud_root.add_child(_battle_stage_root)
+
+	# Upper Opponent Battle Bay (always opponent, matching world map -Z!)
+	var opp_info: Dictionary = _build_battle_bay_panel(false)
+	_battle_opp_bay = opp_info["panel"]
+	_battle_opp_header_lbl = opp_info["title"]
+	_battle_opp_dice_pill = opp_info["dice"]
+	_battle_opp_cards_hbox = opp_info["row"]
+	_battle_opp_bay.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_battle_opp_bay.offset_left = 12
+	_battle_opp_bay.offset_right = -12
+	_battle_opp_bay.offset_top = 216
+	_battle_opp_bay.offset_bottom = 386
+	_battle_stage_root.add_child(_battle_opp_bay)
+
+	# Center Open Brass Frame around the REAL 3D Tumbling Dice Arena (100% transparent inside!)
+	_battle_dice_frame = Panel.new()
+	_battle_dice_frame.name = "BattleDiceWindowFrame"
+	_battle_dice_frame.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_battle_dice_frame.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_battle_dice_frame.offset_left = 26
+	_battle_dice_frame.offset_right = -26
+	_battle_dice_frame.offset_top = 398
+	_battle_dice_frame.offset_bottom = 660
+	var df_sb := StyleBoxFlat.new()
+	df_sb.bg_color = Color(0.0, 0.0, 0.0, 0.0)
+	df_sb.border_color = Color(0.96, 0.80, 0.34, 0.82)
+	df_sb.set_border_width_all(2)
+	df_sb.set_corner_radius_all(20)
+	_battle_dice_frame.add_theme_stylebox_override("panel", df_sb)
+	_battle_stage_root.add_child(_battle_dice_frame)
+
+	_battle_dice_compare_row = HBoxContainer.new()
+	_battle_dice_compare_row.set_anchors_preset(Control.PRESET_BOTTOM_WIDE)
+	_battle_dice_compare_row.offset_left = 8
+	_battle_dice_compare_row.offset_right = -8
+	_battle_dice_compare_row.offset_top = -42
+	_battle_dice_compare_row.offset_bottom = -6
+	_battle_dice_compare_row.alignment = BoxContainer.ALIGNMENT_CENTER
+	_battle_dice_compare_row.add_theme_constant_override("separation", 8)
+	_battle_dice_compare_row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_battle_dice_frame.add_child(_battle_dice_compare_row)
+
+	# Lower Player Battle Bay (always YOU, matching world map +Z!)
+	var my_info: Dictionary = _build_battle_bay_panel(true)
+	_battle_my_bay = my_info["panel"]
+	_battle_my_header_lbl = my_info["title"]
+	_battle_my_dice_pill = my_info["dice"]
+	_battle_my_cards_hbox = my_info["row"]
+	_battle_my_bay.set_anchors_preset(Control.PRESET_TOP_WIDE)
+	_battle_my_bay.offset_left = 12
+	_battle_my_bay.offset_right = -12
+	_battle_my_bay.offset_top = 670
+	_battle_my_bay.offset_bottom = 840
+	_battle_stage_root.add_child(_battle_my_bay)
+
+func _set_battle_camera_mode(active: bool) -> void:
+	if _battle_cam_active == active:
+		return
+	_battle_cam_active = active
+	var table: Node = get_tree().get_first_node_in_group("cafe_table")
+	if not is_instance_valid(table):
+		table = get_tree().root.find_child("CafeTable", true, false)
+	if is_instance_valid(table):
+		if "target_distance" in table:
+			table.target_distance = 2.18 if active else camera_distance
+		if "target_pitch" in table:
+			table.target_pitch = -1.24 if active else camera_pitch
+	if _table_refs.has("dice_arena") and is_instance_valid(_table_refs["dice_arena"]):
+		var arena: Node3D = _table_refs["dice_arena"]
+		if active:
+			arena.visible = true
+			var tw := create_tween().set_parallel(true)
+			tw.tween_property(arena, "position", Vector3(0.0, 0.14, -0.02), 0.28).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.tween_property(arena, "scale", Vector3(1.12, 1.12, 1.12), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		elif _battle_hold_timer <= 0.0 and _dice_nodes.is_empty():
+			arena.visible = false
+			arena.scale = Vector3.ONE
+			arena.position = Vector3(0.0, 0.125, 0.02)
+
+func _populate_battle_bay_cards(
+	bay_panel: PanelContainer,
+	header_lbl: Label,
+	dice_lbl: Label,
+	row: HBoxContainer,
+	player_id: int,
+	role_label: String,
+	continent_id: String,
+	cont_count: int,
+	army_count: int,
+	canon_bonus: int,
+	dice_count: int,
+	prev_army_count: int
+) -> void:
+	var f_col: Color = RiskMaterials.FACTION_COLORS.get(player_id, Color(0.92, 0.78, 0.36))
+	if is_instance_valid(bay_panel):
+		var sb := bay_panel.get_theme_stylebox("panel") as StyleBoxFlat
+		if sb != null:
+			sb.border_color = f_col.lightened(0.22)
+	if is_instance_valid(header_lbl):
+		header_lbl.text = "%s • %s (%s)" % [role_label, _get_player_name(player_id), _continent_fa(continent_id)]
+	if is_instance_valid(dice_lbl):
+		dice_lbl.text = "🎲 %s تاس%s" % [Risk3DFactory.fa_digits(dice_count), ("  🎯+%s" % Risk3DFactory.fa_digits(canon_bonus)) if canon_bonus > 0 else ""]
+	if not is_instance_valid(row):
+		return
+	for ch: Node in row.get_children():
+		ch.queue_free()
+
+	# 1. Stacked Continent Card (with depth shadow card when count > 1)
+	var cont_wrap := Control.new()
+	cont_wrap.custom_minimum_size = Vector2(88, 114)
+	cont_wrap.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if cont_count > 1:
+		var back_shadow := Panel.new()
+		back_shadow.position = Vector2(5, 4)
+		back_shadow.size = Vector2(80, 108)
+		back_shadow.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var bs_sb := StyleBoxFlat.new()
+		bs_sb.bg_color = Color(0.14, 0.10, 0.06, 0.95)
+		bs_sb.border_color = Color(0.84, 0.66, 0.30, 0.85)
+		bs_sb.set_border_width_all(2)
+		bs_sb.set_corner_radius_all(10)
+		back_shadow.add_theme_stylebox_override("panel", bs_sb)
+		cont_wrap.add_child(back_shadow)
+	var c_card: Control = _build_flying_card_node(continent_id, true, Vector2(80, 108), "×%s" % Risk3DFactory.fa_digits(cont_count))
+	c_card.position = Vector2(0, 0)
+	c_card.z_index = 2
+	cont_wrap.add_child(c_card)
+	row.add_child(cont_wrap)
+
+	# Divider between Continent stack and Army Queue
+	var sep := VSeparator.new()
+	sep.modulate = Color(0.96, 0.82, 0.36, 0.45)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(sep)
+
+	# 2. Live Army Reinforcement Card Queue
+	if army_count <= 0:
+		var ghost := PanelContainer.new()
+		ghost.custom_minimum_size = Vector2(74, 100)
+		ghost.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var g_sb := StyleBoxFlat.new()
+		g_sb.bg_color = Color(0.10, 0.075, 0.055, 0.55)
+		g_sb.border_color = Color(0.82, 0.68, 0.40, 0.38)
+		g_sb.set_border_width_all(2)
+		g_sb.set_corner_radius_all(10)
+		ghost.add_theme_stylebox_override("panel", g_sb)
+		var g_lbl := Label.new()
+		g_lbl.text = "صف\nارتش"
+		g_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		g_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+		g_lbl.add_theme_font_override("font", FontHekayat)
+		g_lbl.add_theme_font_size_override("font_size", 14)
+		g_lbl.add_theme_color_override("font_color", Color(0.85, 0.78, 0.62, 0.55))
+		g_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		ghost.add_child(g_lbl)
+		row.add_child(ghost)
+	else:
+		for ai: int in range(mini(army_count, 5)):
+			var a_card: Control = _build_flying_card_node("Army", true, Vector2(68, 94), "+۱" if army_count == 1 else "سپر %s" % Risk3DFactory.fa_digits(ai + 1))
+			a_card.custom_minimum_size = Vector2(68, 94)
+			a_card.z_index = 2
+			row.add_child(a_card)
+			if prev_army_count >= 0 and ai >= prev_army_count:
+				CardTabletopFX.pop_bounce(a_card, 0.55, 0.24)
+		if army_count > 5:
+			var more_lbl := Label.new()
+			more_lbl.text = "+%s" % Risk3DFactory.fa_digits(army_count - 5)
+			more_lbl.add_theme_font_override("font", FontHekayat)
+			more_lbl.add_theme_font_size_override("font_size", 20)
+			more_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.42))
+			row.add_child(more_lbl)
+
+	# 3. Active Canon Tactic Card Slot (lit up when Canon is played in this battle!)
+	if canon_bonus > 0:
+		var t_card: Control = _build_flying_card_node("Canon", true, Vector2(68, 94), "+%s 🎯" % Risk3DFactory.fa_digits(canon_bonus))
+		t_card.custom_minimum_size = Vector2(68, 94)
+		t_card.z_index = 3
+		row.add_child(t_card)
+
+func _refresh_battle_dice_compare_row() -> void:
+	if not is_instance_valid(_battle_dice_compare_row):
+		return
+	for ch: Node in _battle_dice_compare_row.get_children():
+		ch.queue_free()
+	if _battle_last_atk_dice.is_empty() or _battle_last_def_dice.is_empty():
+		return
+	var pairs: int = mini(_battle_last_atk_dice.size(), _battle_last_def_dice.size())
+	for i: int in range(pairs):
+		var a_v: int = _to_int(_battle_last_atk_dice[i])
+		var d_v: int = _to_int(_battle_last_def_dice[i])
+		var atk_won: bool = (a_v > d_v)
+		var pill := PanelContainer.new()
+		pill.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var psb := StyleBoxFlat.new()
+		psb.bg_color = Color(0.14, 0.36, 0.22, 0.94) if atk_won else Color(0.42, 0.14, 0.14, 0.94)
+		psb.border_color = Color(0.48, 0.96, 0.64) if atk_won else Color(0.98, 0.56, 0.44)
+		psb.set_border_width_all(2)
+		psb.set_corner_radius_all(10)
+		psb.content_margin_left = 10
+		psb.content_margin_right = 10
+		psb.content_margin_top = 3
+		psb.content_margin_bottom = 3
+		pill.add_theme_stylebox_override("panel", psb)
+		var lbl := Label.new()
+		lbl.text = "%s %s %s  %s" % [
+			Risk3DFactory.fa_digits(a_v),
+			">" if atk_won else ("=" if a_v == d_v else "<"),
+			Risk3DFactory.fa_digits(d_v),
+			"مهاجم ✓" if atk_won else "مدافع ✓",
+		]
+		lbl.add_theme_font_override("font", FontHekayat)
+		lbl.add_theme_font_size_override("font_size", 16)
+		lbl.add_theme_color_override("font_color", Color(1.0, 0.97, 0.90))
+		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		pill.add_child(lbl)
+		_battle_dice_compare_row.add_child(pill)
+
+func _refresh_live_combat_clash_panel(in_combat: bool) -> void:
+	var has_active_battle: bool = (in_combat and not active_attack.is_empty()) or (_battle_hold_timer > 0.0 and not _battle_last_snapshot.is_empty())
+	if is_instance_valid(_battle_view_toggle_btn):
+		_battle_view_toggle_btn.visible = has_active_battle
+		_battle_view_toggle_btn.text = "🗺️ نقشه" if _battle_view_enabled else "⚔️ میز نبرد"
+
+	if not has_active_battle:
+		if is_instance_valid(_combat_clash_panel):
+			_combat_clash_panel.visible = false
+		if is_instance_valid(_battle_stage_root):
+			_battle_stage_root.visible = false
+		_last_clash_signature = ""
+		_prev_my_queue_count = -1
+		_prev_opp_queue_count = -1
+		_set_battle_camera_mode(false)
+		if is_instance_valid(_combat_banner_panel) and is_instance_valid(_top_strip):
+			_combat_banner_panel.offset_top = _top_strip.offset_top + 46.0
+		return
+
+	var b_src: Dictionary = active_attack if (in_combat and not active_attack.is_empty()) else _battle_last_snapshot
+	var atk_id: int = _to_int(b_src.get("attacker_id", _active_turn))
+	var def_id: int = _to_int(b_src.get("defender_id", 0))
+	var src_c: String = str(b_src.get("source_continent", ""))
+	var tgt_c: String = str(b_src.get("target_continent", ""))
+	var atk_c_cnt: int = _to_int(players_state.get(atk_id, {}).get("continents", {}).get(src_c, 0))
+	var def_c_cnt: int = _to_int(players_state.get(def_id, {}).get("continents", {}).get(tgt_c, 0))
+	var atk_army: int = _to_int(b_src.get("attacker_army", 0))
+	var def_army: int = _to_int(b_src.get("defender_army", 0))
+	var atk_canon: int = _to_int(b_src.get("attacker_canon_bonus", 0))
+	var def_canon: int = _to_int(b_src.get("defender_canon_bonus", 0))
+
+	if in_combat and game_state == "AttackerArmy" and atk_id == my_player_index:
+		atk_army += selected_army_commit
+	elif in_combat and game_state == "DefenderArmy" and def_id == my_player_index:
+		def_army += selected_army_commit
+
+	var atk_dice: int = clampi(atk_c_cnt + atk_army, 1, 3)
+	var def_dice: int = clampi(def_c_cnt + def_army, 1, 2)
+
+	# Switch between FULL Dedicated Battle Table View and compact World Map peeking strip!
+	if _battle_view_enabled and is_instance_valid(_battle_stage_root):
+		if is_instance_valid(_combat_clash_panel):
+			_combat_clash_panel.visible = false
+		_battle_stage_root.visible = true
+		_set_battle_camera_mode(true)
+
+		var vp_sz: Vector2 = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(720, 1280)
+		var top_y: float = (_top_strip.offset_top + 46.0) if is_instance_valid(_top_strip) else 212.0
+		var dock_top: float = _command_dock_panel.get_global_rect().position.y if (is_instance_valid(_command_dock_panel) and _command_dock_panel.visible) else (vp_sz.y - 260.0)
+		if dock_top < top_y + 420.0:
+			dock_top = vp_sz.y - 310.0
+		var bay_h: float = 172.0
+		_battle_opp_bay.offset_top = top_y + 4.0
+		_battle_opp_bay.offset_bottom = top_y + 4.0 + bay_h
+		_battle_my_bay.offset_top = dock_top - bay_h - 8.0
+		_battle_my_bay.offset_bottom = dock_top - 8.0
+		_battle_dice_frame.offset_top = _battle_opp_bay.offset_bottom + 8.0
+		_battle_dice_frame.offset_bottom = _battle_my_bay.offset_top - 8.0
+
+		if is_instance_valid(_combat_banner_panel):
+			_combat_banner_panel.offset_top = _battle_dice_frame.offset_top + 6.0
+			_combat_banner_panel.offset_bottom = _battle_dice_frame.offset_top + 86.0
+
+		var i_am_atk: bool = (atk_id == my_player_index)
+		var my_pid: int = atk_id if i_am_atk else def_id
+		var opp_pid: int = def_id if i_am_atk else atk_id
+
+		var my_army_v: int = atk_army if i_am_atk else def_army
+		var opp_army_v: int = def_army if i_am_atk else atk_army
+
+		_populate_battle_bay_cards(
+			_battle_opp_bay, _battle_opp_header_lbl, _battle_opp_dice_pill, _battle_opp_cards_hbox,
+			opp_pid,
+			"🛡️ مدافع" if i_am_atk else "⚔️ مهاجم",
+			tgt_c if i_am_atk else src_c,
+			def_c_cnt if i_am_atk else atk_c_cnt,
+			opp_army_v,
+			def_canon if i_am_atk else atk_canon,
+			def_dice if i_am_atk else atk_dice,
+			_prev_opp_queue_count
+		)
+		_populate_battle_bay_cards(
+			_battle_my_bay, _battle_my_header_lbl, _battle_my_dice_pill, _battle_my_cards_hbox,
+			my_pid,
+			"⚔️ مهاجم (شما)" if i_am_atk else "🛡️ مدافع (شما)",
+			src_c if i_am_atk else tgt_c,
+			atk_c_cnt if i_am_atk else def_c_cnt,
+			my_army_v,
+			atk_canon if i_am_atk else def_canon,
+			atk_dice if i_am_atk else def_dice,
+			_prev_my_queue_count
+		)
+		_prev_my_queue_count = my_army_v
+		_prev_opp_queue_count = opp_army_v
+		_refresh_battle_dice_compare_row()
+		return
+
+	# World Map Peek Mode (compact clash strip only)
+	if is_instance_valid(_battle_stage_root):
+		_battle_stage_root.visible = false
+	_set_battle_camera_mode(false)
+	if not is_instance_valid(_combat_clash_panel) or not is_instance_valid(_combat_clash_hbox):
+		return
+
+	var sig: String = "%d:%d:%s:%s:%d:%d:%d:%d:%d:%d" % [atk_id, def_id, src_c, tgt_c, atk_c_cnt, def_c_cnt, atk_army, def_army, atk_canon, def_canon]
+	for ch: Node in _combat_clash_hbox.get_children():
+		ch.queue_free()
+
+	_combat_clash_hbox.add_child(_build_clash_side_card(atk_id, "⚔️ مهاجم", src_c, atk_c_cnt, atk_army, atk_canon, atk_dice))
+	var vs_lbl := Label.new()
+	vs_lbl.text = "VS"
+	vs_lbl.custom_minimum_size = Vector2(36, 0)
+	vs_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	vs_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	vs_lbl.add_theme_font_override("font", FontHekayat)
+	vs_lbl.add_theme_font_size_override("font_size", 20)
+	vs_lbl.add_theme_color_override("font_color", Color(1.0, 0.86, 0.34))
+	vs_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_combat_clash_hbox.add_child(vs_lbl)
+	_combat_clash_hbox.add_child(_build_clash_side_card(def_id, "🛡️ مدافع", tgt_c, def_c_cnt, def_army, def_canon, def_dice))
+
+	_combat_clash_panel.visible = true
+	if is_instance_valid(_top_strip):
+		_combat_clash_panel.offset_top = _top_strip.offset_top + 46.0
+		_combat_clash_panel.offset_bottom = _top_strip.offset_top + 152.0
+		if is_instance_valid(_combat_banner_panel):
+			_combat_banner_panel.offset_top = _top_strip.offset_top + 160.0
+	if sig != _last_clash_signature:
+		_last_clash_signature = sig
+		CardTabletopFX.pop_bounce(_combat_clash_panel, 0.96, 0.16)
+
+func _animate_captured_continent_cards(continent_id: String, atk_id: int, _def_id: int, count: int) -> void:
+	if count <= 0 or not is_instance_valid(_hud_root) or not is_inside_tree():
+		return
+	var origin_3d: Vector3 = _continent_nodes[continent_id]["base_pos"] + Vector3(0.0, 0.04, 0.0) if _continent_nodes.has(continent_id) else Vector3(0.0, 0.08, 0.0)
+	var from_pt: Vector2 = _project_3d_to_hud(origin_3d, Vector2(0.5, 0.45))
+	var cards_arr: Array = []
+	for _i: int in range(mini(count, 3)):
+		cards_arr.append(continent_id)
+	if atk_id == my_player_index:
+		_animate_local_draw_reveal(cards_arr, 1, from_pt, "غنیمت جنگی! 🎁")
+	else:
+		var target_pt: Vector2 = _get_station_screen_pos(atk_id)
+		var card_sz := Vector2(88, 122)
+		for i: int in range(cards_arr.size()):
+			var card: Control = _build_flying_card_node(continent_id, true, card_sz, "غنیمت!")
+			card.position = from_pt - card_sz * 0.5
+			card.scale = Vector2(0.50, 0.50)
+			_hud_root.add_child(card)
+			var mid_pt := (from_pt + target_pt) * 0.5 + Vector2((float(i) - 0.5) * 48.0, -45.0)
+			var tw := create_tween()
+			if i > 0:
+				tw.tween_interval(float(i) * 0.12)
+			tw.tween_property(card, "position", mid_pt - card_sz * 0.5, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(card, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_interval(0.38)
+			tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.26)
+			tw.parallel().tween_property(card, "modulate:a", 0.0, 0.22).set_delay(0.08)
+			tw.tween_callback(func() -> void:
+				if is_instance_valid(card):
+					card.queue_free()
+			)
+
 func _process(delta: float) -> void:
 	if not visible or not is_inside_tree():
 		return
@@ -3312,6 +4371,21 @@ func _process(delta: float) -> void:
 	while _event_pace_timer <= 0.0 and not _event_queue.is_empty():
 		var next_ev: Dictionary = _event_queue.pop_front() as Dictionary
 		_event_pace_timer = _process_risk_event_now(str(next_ev["cmd"]), next_ev["payload"] as Dictionary)
+
+	# Battle Table Stage post-roll hold timer (lets player savor dice, comparisons & captures before returning to map)
+	if _battle_hold_timer > 0.0:
+		_battle_hold_timer = maxf(0.0, _battle_hold_timer - delta)
+		if _battle_hold_timer == 0.0 and not (game_state in ["AttackerArmy", "DefenderArmy", "Attack"]):
+			_refresh_live_combat_clash_panel(false)
+
+	# Gentle fade in/out pulse on eligible attack source continent rings when deciding where to attack
+	var pulse_mat: StandardMaterial3D = _mats.get("glow_source_pulse", null) as StandardMaterial3D
+	if pulse_mat != null:
+		var pulse_wave: float = 0.5 + 0.5 * sin(_anim_clock * 2.8)
+		var p_col: Color = pulse_mat.albedo_color
+		p_col.a = lerpf(0.20, 0.90, pulse_wave)
+		pulse_mat.albedo_color = p_col
+		pulse_mat.emission_energy_multiplier = lerpf(0.16, 1.05, pulse_wave)
 
 	var act_src: String = str(active_attack.get("source_continent", ""))
 	var act_tgt: String = str(active_attack.get("target_continent", ""))

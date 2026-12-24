@@ -121,6 +121,16 @@ static func create_palette() -> Dictionary:
 	glow_gold.emission_energy_multiplier = 1.25
 	mats["glow_gold"] = glow_gold
 
+	# Dedicated Pulsing Source-Continent Ring (gentle fade in/out when deciding where to attack from)
+	var glow_source_pulse = StandardMaterial3D.new()
+	glow_source_pulse.albedo_color = Color(0.30, 0.96, 0.60, 0.72)
+	glow_source_pulse.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	glow_source_pulse.emission_enabled = true
+	glow_source_pulse.emission = Color(0.24, 0.90, 0.54)
+	glow_source_pulse.emission_energy_multiplier = 0.70
+	glow_source_pulse.roughness = 0.24
+	mats["glow_source_pulse"] = glow_source_pulse
+
 	# Restrained Emerald Valid Target Ring
 	var glow_emerald = StandardMaterial3D.new()
 	glow_emerald.albedo_color = Color(0.24, 0.86, 0.50, 0.90)
@@ -252,20 +262,29 @@ static func get_continent_material_state(c_id: String, visual_state: String = "n
 	var base_col: Color = CONTINENT_COLORS.get(c_id, Color(0.26, 0.48, 0.36))
 	var mat: StandardMaterial3D = StandardMaterial3D.new()
 	if visual_state == "highlighted":
-		mat.albedo_color = base_col.lightened(0.14)
-		mat.roughness = 0.38
-		mat.metallic = 0.14
+		var hc: Color = base_col.lightened(0.14)
+		hc.a = 0.72
+		mat.albedo_color = hc
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness = 0.34
+		mat.metallic = 0.16
 		mat.emission_enabled = true
 		mat.emission = base_col
-		mat.emission_energy_multiplier = 0.24
+		mat.emission_energy_multiplier = 0.28
 	elif visual_state == "dimmed":
-		mat.albedo_color = base_col.darkened(0.46).lerp(Color(0.12, 0.15, 0.14), 0.38)
-		mat.roughness = 0.68
+		var dc: Color = base_col.darkened(0.42).lerp(Color(0.08, 0.11, 0.12), 0.34)
+		dc.a = 0.42
+		mat.albedo_color = dc
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness = 0.65
 		mat.metallic = 0.06
 	else:
-		mat.albedo_color = base_col
-		mat.roughness = 0.48
-		mat.metallic = 0.12
+		var nc: Color = base_col
+		nc.a = 0.56
+		mat.albedo_color = nc
+		mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		mat.roughness = 0.42
+		mat.metallic = 0.14
 	_continent_mat_cache[key] = mat
 	return mat
 

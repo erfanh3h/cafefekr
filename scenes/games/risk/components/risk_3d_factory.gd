@@ -9,41 +9,47 @@ extends RefCounted
 # - Dynamic 3D Tactical Attack Arc between source and target continents
 # ==============================================================================
 
+const MAP_WIDTH: float = 1.14
+const MAP_LENGTH: float = 0.76
+const MAP_TEXTURE_PATH: String = "res://assets/models/mobile/textures/risk_world_map.png"
+
+# Anchored directly over the painted continents of risk_world_map.png (3:2 equirectangular art)
+# Mapping: X = (u - 0.5) * MAP_WIDTH, Z = (v - 0.5) * MAP_LENGTH
 const CONTINENT_META: Dictionary = {
 	"NorthAmerica": {
 		"fa": "آمریکای شمالی",
-		"pos": Vector3(-0.37, 0.062, -0.15),
-		"radius": 0.128,
+		"pos": Vector3(-0.348, 0.062, -0.106),
+		"radius": 0.052,
 		"domination": 6,
 	},
 	"Europe": {
 		"fa": "اروپا",
-		"pos": Vector3(-0.02, 0.062, -0.17),
-		"radius": 0.114,
+		"pos": Vector3(0.055, 0.062, -0.125),
+		"radius": 0.050,
 		"domination": 5,
 	},
 	"Asia": {
 		"fa": "آسیا",
-		"pos": Vector3(0.35, 0.062, -0.14),
-		"radius": 0.138,
+		"pos": Vector3(0.306, 0.062, -0.095),
+		"radius": 0.056,
 		"domination": 8,
 	},
 	"SouthAmerica": {
 		"fa": "آمریکای جنوبی",
-		"pos": Vector3(-0.27, 0.062, 0.20),
-		"radius": 0.112,
+		"pos": Vector3(-0.234, 0.062, 0.130),
+		"radius": 0.049,
 		"domination": 3,
 	},
 	"Africa": {
 		"fa": "آفریقا",
-		"pos": Vector3(0.02, 0.062, 0.16),
-		"radius": 0.122,
+		"pos": Vector3(0.017, 0.062, 0.062),
+		"radius": 0.051,
 		"domination": 4,
 	},
 	"Australia": {
 		"fa": "اقیانوسیه",
-		"pos": Vector3(0.41, 0.062, 0.20),
-		"radius": 0.106,
+		"pos": Vector3(0.400, 0.062, 0.175),
+		"radius": 0.047,
 		"domination": 3,
 	},
 }
@@ -271,58 +277,44 @@ static func build_tabletop_and_board_frame(parent: Node3D, mats: Dictionary, fon
 
 	var y_felt: float = 0.059
 
-	# 1. Carved Royal Walnut & Brass World Map Frame + Vintage Ocean Cartography Bed
+	# 1. Carved Royal Walnut & Brass World Map Frame (3:2 ratio matching risk_world_map.png)
 	var frame_root: Node3D = Node3D.new()
 	frame_root.name = "WarMapFrame"
 	root.add_child(frame_root)
 
-	# Outer walnut wooden map board plinth under the ocean map
+	# Outer walnut wooden map board plinth under the illustrated world map
 	var map_plinth: MeshInstance3D = MeshInstance3D.new()
 	var mp_bm: BoxMesh = BoxMesh.new()
-	mp_bm.size = Vector3(1.16, 0.005, 0.77)
+	mp_bm.size = Vector3(1.22, 0.005, 0.84)
 	mp_bm.material = mats["walnut"]
 	map_plinth.mesh = mp_bm
-	map_plinth.position = Vector3(0.0, y_felt - 0.001, 0.005)
+	map_plinth.position = Vector3(0.0, y_felt - 0.001, 0.0)
 	map_plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	frame_root.add_child(map_plinth)
 
-	# Deep Nautical Teal-Navy Vintage Ocean Surface
-	var ocean_mi: MeshInstance3D = MeshInstance3D.new()
-	var oc_bm: BoxMesh = BoxMesh.new()
-	oc_bm.size = Vector3(1.10, 0.003, 0.71)
-	oc_bm.material = mats.get("ocean_bed", mats["emerald_velvet"])
-	ocean_mi.mesh = oc_bm
-	ocean_mi.position = Vector3(0.0, y_felt + 0.0015, 0.005)
-	ocean_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	frame_root.add_child(ocean_mi)
-
-	# Subtle Nautical Latitude / Longitude Grid Lines
-	var grid_mat: Material = mats.get("map_grid", mats["ocean_line"])
-	for gx: float in [-0.36, -0.18, 0.0, 0.18, 0.36]:
-		var lat_l: MeshInstance3D = MeshInstance3D.new()
-		var ll_bm: BoxMesh = BoxMesh.new()
-		ll_bm.size = Vector3(0.0022, 0.001, 0.69)
-		ll_bm.material = grid_mat
-		lat_l.mesh = ll_bm
-		lat_l.position = Vector3(gx, y_felt + 0.0032, 0.005)
-		frame_root.add_child(lat_l)
-	for gz: float in [-0.20, -0.02, 0.16]:
-		var lon_l: MeshInstance3D = MeshInstance3D.new()
-		var ln_bm: BoxMesh = BoxMesh.new()
-		ln_bm.size = Vector3(1.08, 0.001, 0.0022)
-		ln_bm.material = grid_mat
-		lon_l.mesh = ln_bm
-		lon_l.position = Vector3(0.0, y_felt + 0.0032, gz)
-		frame_root.add_child(lon_l)
-
-	# Subtle Vintage Compass Rose in South-West Ocean
-	_build_compass_rose_inlay(frame_root, Vector3(-0.46, y_felt + 0.0036, 0.27), 0.055, mats)
+	# Dark recessed inner shadow molding framing the teal ocean canvas
+	var inner_mat: Material = mats["charcoal"]
+	var inner_molding: Array[Dictionary] = [
+		{"pos": Vector3(0.0, y_felt + 0.0028, -0.376), "size": Vector3(1.150, 0.004, 0.008)},
+		{"pos": Vector3(0.0, y_felt + 0.0028, 0.376), "size": Vector3(1.150, 0.004, 0.008)},
+		{"pos": Vector3(-0.570, y_felt + 0.0028, 0.0), "size": Vector3(0.008, 0.004, 0.760)},
+		{"pos": Vector3(0.570, y_felt + 0.0028, 0.0), "size": Vector3(0.008, 0.004, 0.760)},
+	]
+	for mspec: Dictionary in inner_molding:
+		var im_mi := MeshInstance3D.new()
+		var im_bm := BoxMesh.new()
+		im_bm.size = mspec["size"]
+		im_bm.material = inner_mat
+		im_mi.mesh = im_bm
+		im_mi.position = mspec["pos"]
+		im_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		frame_root.add_child(im_mi)
 
 	var bezel_specs: Array[Dictionary] = [
-		{"pos": Vector3(0.0, y_felt + 0.004, -0.355), "size": Vector3(1.13, 0.008, 0.016)},
-		{"pos": Vector3(0.0, y_felt + 0.004, 0.365), "size": Vector3(1.13, 0.008, 0.016)},
-		{"pos": Vector3(-0.555, y_felt + 0.004, 0.005), "size": Vector3(0.016, 0.008, 0.736)},
-		{"pos": Vector3(0.555, y_felt + 0.004, 0.005), "size": Vector3(0.016, 0.008, 0.736)},
+		{"pos": Vector3(0.0, y_felt + 0.0042, -0.388), "size": Vector3(1.178, 0.008, 0.016)},
+		{"pos": Vector3(0.0, y_felt + 0.0042, 0.388), "size": Vector3(1.178, 0.008, 0.016)},
+		{"pos": Vector3(-0.581, y_felt + 0.0042, 0.0), "size": Vector3(0.016, 0.008, 0.792)},
+		{"pos": Vector3(0.581, y_felt + 0.0042, 0.0), "size": Vector3(0.016, 0.008, 0.792)},
 	]
 	for bspec: Dictionary in bezel_specs:
 		var bz_mi: MeshInstance3D = MeshInstance3D.new()
@@ -334,13 +326,13 @@ static func build_tabletop_and_board_frame(parent: Node3D, mats: Dictionary, fon
 		bz_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		frame_root.add_child(bz_mi)
 
-	# 4 Corner Brass Bolsters around the War-Map Perimeter
-	for cx: float in [-0.555, 0.555]:
-		for cz: float in [-0.355, 0.365]:
+	# 4 Corner Brass Bolsters + Gold Rivets around the War-Map Perimeter
+	for cx: float in [-0.581, 0.581]:
+		for cz: float in [-0.388, 0.388]:
 			var bolster: MeshInstance3D = MeshInstance3D.new()
 			var bl_cyl: CylinderMesh = CylinderMesh.new()
-			bl_cyl.top_radius = 0.018
-			bl_cyl.bottom_radius = 0.022
+			bl_cyl.top_radius = 0.019
+			bl_cyl.bottom_radius = 0.023
 			bl_cyl.height = 0.010
 			bl_cyl.radial_segments = 12
 			bl_cyl.material = mats["bronze"]
@@ -348,9 +340,41 @@ static func build_tabletop_and_board_frame(parent: Node3D, mats: Dictionary, fon
 			bolster.position = Vector3(cx, y_felt + 0.005, cz)
 			bolster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			frame_root.add_child(bolster)
+			var rivet := MeshInstance3D.new()
+			var rv_cyl := CylinderMesh.new()
+			rv_cyl.top_radius = 0.008
+			rv_cyl.bottom_radius = 0.009
+			rv_cyl.height = 0.012
+			rv_cyl.radial_segments = 10
+			rv_cyl.material = mats["gold"]
+			rivet.mesh = rv_cyl
+			rivet.position = Vector3(cx, y_felt + 0.006, cz)
+			rivet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			frame_root.add_child(rivet)
 	BaseGameBoard.bake_and_replace_static_meshes(frame_root, "BakedWarMapFrame", true)
 
-	# 2. World Map Cartography Ocean Bed Complete
+	# 2. Illustrated Vintage World Map Canvas (sibling of frame_root so UVs/texture are never baked)
+	var world_map_mi: MeshInstance3D = MeshInstance3D.new()
+	world_map_mi.name = "WorldMapSurface"
+	var map_qm: QuadMesh = QuadMesh.new()
+	map_qm.size = Vector2(MAP_WIDTH, MAP_LENGTH)
+	world_map_mi.mesh = map_qm
+	var map_mat: StandardMaterial3D = null
+	if ResourceLoader.exists(MAP_TEXTURE_PATH):
+		var map_tex: Texture2D = load(MAP_TEXTURE_PATH) as Texture2D
+		if map_tex != null:
+			map_mat = StandardMaterial3D.new()
+			map_mat.albedo_texture = map_tex
+			map_mat.albedo_color = Color(1.0, 0.99, 0.96)
+			map_mat.roughness = 0.74
+			map_mat.metallic = 0.02
+			map_mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+	world_map_mi.material_override = map_mat if map_mat != null else mats.get("ocean_bed", mats["emerald_velvet"])
+	world_map_mi.position = Vector3(0.0, y_felt + 0.0022, 0.0)
+	world_map_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	world_map_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(world_map_mi)
+	refs["world_map"] = world_map_mi
 
 	# 3. Interactive 3D Dice Rolling Tray (Hidden outside combat; pops up over map center during rolls!)
 	var dice_arena: Node3D = Node3D.new()
@@ -409,10 +433,10 @@ static func build_tabletop_and_board_frame(parent: Node3D, mats: Dictionary, fon
 	dice_area.add_child(dice_col)
 	dice_arena.add_child(dice_area)
 
-	# 4. Left & Right Interactive 3D Draw Decks in the Upper Command Bay (Zero overlap with 2P center station!)
+	# 4. Left & Right Interactive 3D Draw Decks in the Upper Command Bay (clears Z=-0.42 frame edge!)
 	refs["continent_deck"] = _build_draw_deck(
 		root,
-		Vector3(-0.40, y_felt + 0.003, -0.49),
+		Vector3(-0.40, y_felt + 0.003, -0.535),
 		"continent",
 		"دسته قاره 🗺️",
 		Color(0.12, 0.48, 0.30),
@@ -421,7 +445,7 @@ static func build_tabletop_and_board_frame(parent: Node3D, mats: Dictionary, fon
 	)
 	refs["strategy_deck"] = _build_draw_deck(
 		root,
-		Vector3(0.40, y_felt + 0.003, -0.49),
+		Vector3(0.40, y_felt + 0.003, -0.535),
 		"strategy",
 		"دسته استراتژی ⚡",
 		Color(0.58, 0.16, 0.18),
@@ -553,13 +577,24 @@ static func _build_draw_deck(
 	deck_root.position = pos
 	parent.add_child(deck_root)
 
+	# Sleek Walnut & Brass Card Shoe Tray (matches war-room board frame)
 	var tray_mi: MeshInstance3D = MeshInstance3D.new()
 	var tray_bm: BoxMesh = BoxMesh.new()
-	tray_bm.size = Vector3(0.142, 0.006, 0.112)
-	tray_bm.material = mats["bronze"]
+	tray_bm.size = Vector3(0.144, 0.0055, 0.114)
+	tray_bm.material = mats["walnut"]
 	tray_mi.mesh = tray_bm
-	tray_mi.position = Vector3(0.0, 0.003, 0.0)
+	tray_mi.position = Vector3(0.0, 0.0028, 0.0)
+	tray_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	deck_root.add_child(tray_mi)
+
+	var tray_rim: MeshInstance3D = MeshInstance3D.new()
+	var tr_bm: BoxMesh = BoxMesh.new()
+	tr_bm.size = Vector3(0.148, 0.0038, 0.118)
+	tr_bm.material = mats["bronze"]
+	tray_rim.mesh = tr_bm
+	tray_rim.position = Vector3(0.0, 0.0018, 0.0)
+	tray_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deck_root.add_child(tray_rim)
 
 	var stack_node: Node3D = Node3D.new()
 	stack_node.name = "CardStackVisual"
@@ -574,60 +609,152 @@ static func _build_draw_deck(
 	for i: int in range(8):
 		var layer_mi: MeshInstance3D = MeshInstance3D.new()
 		var layer_bm: BoxMesh = BoxMesh.new()
-		layer_bm.size = Vector3(0.124, 0.0024, 0.096)
+		layer_bm.size = Vector3(0.124, 0.0022, 0.096)
 		layer_bm.material = mats["parchment"] if i < 7 else top_mat
 		layer_mi.mesh = layer_bm
-		layer_mi.position = Vector3(0.0, 0.007 + float(i) * 0.0025, 0.0)
+		layer_mi.position = Vector3(0.0, 0.0065 + float(i) * 0.0022, 0.0)
+		layer_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		stack_node.add_child(layer_mi)
-		if i == 7 and deck_type == "strategy" and ResourceLoader.exists("res://assets/images/cards/back_risk.png"):
-			var rb_tex := load("res://assets/images/cards/back_risk.png") as Texture2D
-			if rb_tex != null:
-				var rb_mat := StandardMaterial3D.new()
-				rb_mat.albedo_texture = rb_tex
-				rb_mat.roughness = 0.30
-				var rb_mi := MeshInstance3D.new()
-				var rb_qm := QuadMesh.new()
-				rb_qm.size = Vector2(0.094, 0.122)
-				rb_mi.mesh = rb_qm
-				rb_mi.material_override = rb_mat
-				rb_mi.position = Vector3(0.0, 0.0016, 0.0)
-				rb_mi.rotation_degrees = Vector3(-90.0, 90.0, 0.0)
-				layer_mi.add_child(rb_mi)
+		if i == 7:
+			# Crisp framed top card surface (real back_risk.png for Strategy, emerald-gold compass tile for Continent)
+			var gold_frame := MeshInstance3D.new()
+			var gf_bm := BoxMesh.new()
+			gf_bm.size = Vector3(0.118, 0.0008, 0.090)
+			gf_bm.material = mats["gold"]
+			gold_frame.mesh = gf_bm
+			gold_frame.position = Vector3(0.0, 0.0013, 0.0)
+			gold_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			layer_mi.add_child(gold_frame)
+
+			if deck_type == "strategy" and ResourceLoader.exists("res://assets/images/cards/back_risk.png"):
+				var rb_tex := load("res://assets/images/cards/back_risk.png") as Texture2D
+				if rb_tex != null:
+					var rb_mat := StandardMaterial3D.new()
+					rb_mat.albedo_texture = rb_tex
+					rb_mat.roughness = 0.30
+					var rb_mi := MeshInstance3D.new()
+					var rb_qm := QuadMesh.new()
+					rb_qm.size = Vector2(0.088, 0.116)
+					rb_mi.mesh = rb_qm
+					rb_mi.material_override = rb_mat
+					rb_mi.position = Vector3(0.0, 0.0019, 0.0)
+					rb_mi.rotation_degrees = Vector3(-90.0, 90.0, 0.0)
+					rb_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+					layer_mi.add_child(rb_mi)
+			elif deck_type == "continent":
+				var c_face := MeshInstance3D.new()
+				var cf_bm := BoxMesh.new()
+				cf_bm.size = Vector3(0.110, 0.0008, 0.082)
+				cf_bm.material = top_mat
+				c_face.mesh = cf_bm
+				c_face.position = Vector3(0.0, 0.0018, 0.0)
+				c_face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				layer_mi.add_child(c_face)
+
+				var emblem := MeshInstance3D.new()
+				var em_tor := TorusMesh.new()
+				em_tor.inner_radius = 0.018
+				em_tor.outer_radius = 0.022
+				em_tor.rings = 16
+				em_tor.ring_segments = 8
+				em_tor.material = mats["gold"]
+				emblem.mesh = em_tor
+				emblem.position = Vector3(0.0, 0.0025, 0.0)
+				emblem.scale = Vector3(1.0, 0.35, 1.0)
+				emblem.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				layer_mi.add_child(emblem)
+
+				var emblem_dot := MeshInstance3D.new()
+				var ed_cyl := CylinderMesh.new()
+				ed_cyl.top_radius = 0.008
+				ed_cyl.bottom_radius = 0.009
+				ed_cyl.height = 0.0012
+				ed_cyl.radial_segments = 12
+				ed_cyl.material = mats["gold"]
+				emblem_dot.mesh = ed_cyl
+				emblem_dot.position = Vector3(0.0, 0.0024, 0.0)
+				emblem_dot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				layer_mi.add_child(emblem_dot)
 		card_layers.append(layer_mi)
 
 	var glow_mi: MeshInstance3D = MeshInstance3D.new()
 	var glow_bm: BoxMesh = BoxMesh.new()
-	glow_bm.size = Vector3(0.156, 0.004, 0.126)
+	glow_bm.size = Vector3(0.158, 0.0038, 0.128)
 	glow_bm.material = mats["glow_gold"]
 	glow_mi.mesh = glow_bm
-	glow_mi.position = Vector3(0.0, 0.0035, 0.0)
+	glow_mi.position = Vector3(0.0, 0.0032, 0.0)
 	glow_mi.visible = false
 	deck_root.add_child(glow_mi)
+
+	# Compact Corner Brass Medallion for Remaining Card Count (never obscures card art!)
+	var badge_disc := MeshInstance3D.new()
+	var bd_cyl := CylinderMesh.new()
+	bd_cyl.top_radius = 0.020
+	bd_cyl.bottom_radius = 0.022
+	bd_cyl.height = 0.004
+	bd_cyl.radial_segments = 16
+	bd_cyl.material = mats["charcoal"]
+	badge_disc.mesh = bd_cyl
+	badge_disc.position = Vector3(0.048, 0.027, -0.036)
+	badge_disc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deck_root.add_child(badge_disc)
+
+	var badge_rim := MeshInstance3D.new()
+	var br_tor := TorusMesh.new()
+	br_tor.inner_radius = 0.019
+	br_tor.outer_radius = 0.0225
+	br_tor.rings = 16
+	br_tor.ring_segments = 8
+	br_tor.material = mats["gold"]
+	badge_rim.mesh = br_tor
+	badge_rim.position = Vector3(0.048, 0.0285, -0.036)
+	badge_rim.scale = Vector3(1.0, 0.4, 1.0)
+	badge_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deck_root.add_child(badge_rim)
 
 	var count_lbl: Label3D = Label3D.new()
 	count_lbl.text = "۴۲"
 	if font:
 		count_lbl.font = font
-	count_lbl.font_size = 56
-	count_lbl.pixel_size = 0.00125
-	count_lbl.modulate = Color(1.0, 0.96, 0.62)
-	count_lbl.outline_size = 14
-	count_lbl.outline_modulate = Color(0.04, 0.02, 0.01, 0.99)
-	count_lbl.rotation_degrees = Vector3(-68.0, 0.0, 0.0)
-	count_lbl.position = Vector3(0.0, 0.036, -0.002)
+	count_lbl.font_size = 28
+	count_lbl.pixel_size = 0.00072
+	count_lbl.modulate = Color(1.0, 0.94, 0.56)
+	count_lbl.outline_size = 7
+	count_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.98)
+	count_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	count_lbl.position = Vector3(0.048, 0.031, -0.036)
 	deck_root.add_child(count_lbl)
 
+	# Slim Dark-Obsidian Nameplate Under Deck (matches continent ribbons!)
+	var plate_bg := MeshInstance3D.new()
+	var pb_bm := BoxMesh.new()
+	pb_bm.size = Vector3(0.118, 0.003, 0.028)
+	pb_bm.material = mats["charcoal"]
+	plate_bg.mesh = pb_bm
+	plate_bg.position = Vector3(0.0, 0.004, 0.072)
+	plate_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deck_root.add_child(plate_bg)
+
+	var plate_trim := MeshInstance3D.new()
+	var pt_bm := BoxMesh.new()
+	pt_bm.size = Vector3(0.123, 0.002, 0.032)
+	pt_bm.material = mats["bronze"]
+	plate_trim.mesh = pt_bm
+	plate_trim.position = Vector3(0.0, 0.003, 0.072)
+	plate_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deck_root.add_child(plate_trim)
+
 	var title_lbl: Label3D = Label3D.new()
-	title_lbl.text = title_fa
+	title_lbl.text = "قاره" if deck_type == "continent" else "استراتژی"
 	if font:
 		title_lbl.font = font
-	title_lbl.font_size = 42
-	title_lbl.pixel_size = 0.00118
-	title_lbl.modulate = Color(0.98, 0.90, 0.68)
-	title_lbl.outline_size = 10
-	title_lbl.outline_modulate = Color(0.04, 0.02, 0.01, 0.98)
-	title_lbl.rotation_degrees = Vector3(-68.0, 0.0, 0.0)
-	title_lbl.position = Vector3(0.0, 0.020, 0.072)
+	title_lbl.font_size = 24
+	title_lbl.pixel_size = 0.00070
+	title_lbl.modulate = Color(0.98, 0.92, 0.72)
+	title_lbl.outline_size = 6
+	title_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.98)
+	title_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	title_lbl.position = Vector3(0.0, 0.007, 0.072)
 	deck_root.add_child(title_lbl)
 
 	# Generous Hitbox for Direct 3D Deck Tapping
@@ -683,11 +810,11 @@ static func build_sea_lane_bridges(parent: Node3D, mats: Dictionary) -> Dictiona
 				bridges_root.add_child(wrap_node)
 				var na_pos: Vector3 = CONTINENT_META["NorthAmerica"]["pos"]
 				var as_pos: Vector3 = CONTINENT_META["Asia"]["pos"]
-				var p0 := Vector2(na_pos.x - 0.08, na_pos.z - 0.07)
-				var p3 := Vector2(as_pos.x + 0.08, as_pos.z - 0.07)
-				var p1 := Vector2(na_pos.x - 0.06, -0.345)
-				var p2 := Vector2(as_pos.x + 0.06, -0.345)
-				var steps: int = 14
+				var p0 := Vector2(na_pos.x - 0.055, na_pos.z - 0.042)
+				var p3 := Vector2(as_pos.x + 0.062, as_pos.z - 0.042)
+				var p1 := Vector2(na_pos.x - 0.050, -0.352)
+				var p2 := Vector2(as_pos.x + 0.055, -0.352)
+				var steps: int = 18
 				var prev := p0
 				for si: int in range(1, steps + 1):
 					var t: float = float(si) / float(steps)
@@ -698,7 +825,7 @@ static func build_sea_lane_bridges(parent: Node3D, mats: Dictionary) -> Dictiona
 						var seg_l: float = seg_v.length()
 						var dash_mi := MeshInstance3D.new()
 						var dash_bm := BoxMesh.new()
-						dash_bm.size = Vector3(0.007, 0.0025, maxf(0.012, seg_l * 0.90))
+						dash_bm.size = Vector3(0.0055, 0.0022, maxf(0.012, seg_l * 0.88))
 						dash_bm.material = mats["bridge_idle"]
 						dash_mi.mesh = dash_bm
 						var mid_pt: Vector2 = (prev + pt) * 0.5
@@ -710,48 +837,67 @@ static func build_sea_lane_bridges(parent: Node3D, mats: Dictionary) -> Dictiona
 				for ep: Vector2 in [p0, p3]:
 					var stud := MeshInstance3D.new()
 					var st_cyl := CylinderMesh.new()
-					st_cyl.top_radius = 0.007
-					st_cyl.bottom_radius = 0.008
-					st_cyl.height = 0.004
+					st_cyl.top_radius = 0.0055
+					st_cyl.bottom_radius = 0.0065
+					st_cyl.height = 0.0036
 					st_cyl.radial_segments = 10
 					st_cyl.material = mats["brass"]
 					stud.mesh = st_cyl
-					stud.position = Vector3(ep.x, y_line + 0.0008, ep.y)
+					stud.position = Vector3(ep.x, y_line + 0.0007, ep.y)
 					wrap_node.add_child(stud)
 				bridges[pair_key] = wrap_node
 				continue
 
+			# Graceful curved dashed cartography sea-lane arcs (no stiff boxy bars!)
+			var curve_offsets: Dictionary = {
+				"NorthAmerica_SouthAmerica": Vector2(0.024, 0.0),
+				"Europe_NorthAmerica": Vector2(0.0, -0.044),
+				"Africa_SouthAmerica": Vector2(0.0, 0.032),
+				"Africa_Europe": Vector2(-0.022, 0.0),
+				"Asia_Europe": Vector2(0.0, -0.026),
+				"Africa_Asia": Vector2(0.028, 0.022),
+				"Asia_Australia": Vector2(0.034, -0.010),
+			}
 			var diff: Vector3 = pos_b - pos_a
-			var dist: float = Vector2(diff.x, diff.z).length()
 			var dir: Vector2 = Vector2(diff.x, diff.z).normalized()
-			var start_trim: float = rad_a + 0.018
-			var end_trim: float = rad_b + 0.018
-			var seg_len: float = maxf(0.02, dist - (start_trim + end_trim))
+			var start_trim: float = rad_a + 0.009
+			var end_trim: float = rad_b + 0.009
 			var p_start: Vector2 = Vector2(pos_a.x, pos_a.z) + dir * start_trim
 			var p_end: Vector2 = Vector2(pos_b.x, pos_b.z) - dir * end_trim
-			var mid_2d: Vector2 = (p_start + p_end) * 0.5
-			var angle_y: float = atan2(diff.x, diff.z)
+			var ctrl_2d: Vector2 = (p_start + p_end) * 0.5 + (curve_offsets.get(pair_key, Vector2.ZERO) as Vector2)
 
 			var bridge_node: Node3D = Node3D.new()
 			bridge_node.name = "Bridge_" + pair_key
 			bridges_root.add_child(bridge_node)
 
-			var bridge_mi: MeshInstance3D = MeshInstance3D.new()
-			var bm: BoxMesh = BoxMesh.new()
-			bm.size = Vector3(0.008, 0.0025, seg_len)
-			bm.material = mats["bridge_idle"]
-			bridge_mi.mesh = bm
-			bridge_mi.position = Vector3(mid_2d.x, y_line, mid_2d.y)
-			bridge_mi.rotation.y = angle_y
-			bridge_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-			bridge_node.add_child(bridge_mi)
+			var seg_steps: int = 12
+			var prev_b: Vector2 = p_start
+			for si: int in range(1, seg_steps + 1):
+				var tb: float = float(si) / float(seg_steps)
+				var omtb: float = 1.0 - tb
+				var pt_b: Vector2 = (omtb * omtb) * p_start + (2.0 * omtb * tb) * ctrl_2d + (tb * tb) * p_end
+				if si % 2 == 1:
+					var sv: Vector2 = pt_b - prev_b
+					var sl: float = sv.length()
+					if sl > 0.002:
+						var dash_b := MeshInstance3D.new()
+						var dbm := BoxMesh.new()
+						dbm.size = Vector3(0.0055, 0.0022, maxf(0.009, sl * 0.92))
+						dbm.material = mats["bridge_idle"]
+						dash_b.mesh = dbm
+						var mp_b: Vector2 = (prev_b + pt_b) * 0.5
+						dash_b.position = Vector3(mp_b.x, y_line, mp_b.y)
+						dash_b.rotation.y = atan2(sv.x, sv.y)
+						dash_b.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+						bridge_node.add_child(dash_b)
+				prev_b = pt_b
 
 			for ep: Vector2 in [p_start, p_end]:
 				var stud: MeshInstance3D = MeshInstance3D.new()
 				var st_cyl: CylinderMesh = CylinderMesh.new()
-				st_cyl.top_radius = 0.0065
-				st_cyl.bottom_radius = 0.0075
-				st_cyl.height = 0.0035
+				st_cyl.top_radius = 0.0052
+				st_cyl.bottom_radius = 0.0062
+				st_cyl.height = 0.0032
 				st_cyl.radial_segments = 10
 				st_cyl.material = mats["brass"]
 				stud.mesh = st_cyl
@@ -799,119 +945,100 @@ static func build_continent_node(
 	var seg_cont: int = 18 if is_mob else 28
 	var seg_tor_ring: int = 6 if is_mob else 8
 
-	# 1. Shallow Coastal Shelf / Contact Shadow Silhouette
+	# Compact translucent brass-rimmed circular hub medallion so real-world topography shines through!
+	# 1. Subtle Contact Shadow Ring
 	var shadow_plinth: MeshInstance3D = MeshInstance3D.new()
-	var shelf_mesh: ArrayMesh = _get_extruded_continent_mesh(c_id, 1.13, 0.006)
-	if shelf_mesh != null:
-		shadow_plinth.mesh = shelf_mesh
-		shadow_plinth.material_override = mats["charcoal"]
-	else:
-		var sp_cyl: CylinderMesh = CylinderMesh.new()
-		sp_cyl.top_radius = rad + 0.013
-		sp_cyl.bottom_radius = rad + 0.017
-		sp_cyl.height = 0.006
-		sp_cyl.radial_segments = seg_cont
-		sp_cyl.rings = 1
-		sp_cyl.material = mats["charcoal"]
-		shadow_plinth.mesh = sp_cyl
-	shadow_plinth.position = Vector3(0.0, 0.003, 0.0)
+	var sp_tor: TorusMesh = TorusMesh.new()
+	sp_tor.inner_radius = rad + 0.002
+	sp_tor.outer_radius = rad + 0.011
+	sp_tor.rings = seg_cont
+	sp_tor.ring_segments = seg_tor_ring
+	sp_tor.material = mats["charcoal"]
+	shadow_plinth.mesh = sp_tor
+	shadow_plinth.position = Vector3(0.0, 0.0018, 0.0)
+	shadow_plinth.scale = Vector3(1.0, 0.45, 1.0)
 	shadow_plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(shadow_plinth)
 
-	# 2. Ownership Indicator Border/Base (Real-World Continent Coastal Outline!)
+	# 2. Ownership Indicator Brass/Faction Bezel Ring (Hollow so painted continent stays visible!)
 	var ownership_bezel: MeshInstance3D = MeshInstance3D.new()
-	var bezel_mesh: ArrayMesh = _get_extruded_continent_mesh(c_id, 1.075, 0.015)
-	if bezel_mesh != null:
-		ownership_bezel.mesh = bezel_mesh
-		ownership_bezel.material_override = mats["bronze"]
-	else:
-		var bz_cyl: CylinderMesh = CylinderMesh.new()
-		bz_cyl.top_radius = rad + 0.008
-		bz_cyl.bottom_radius = rad + 0.011
-		bz_cyl.height = 0.016
-		bz_cyl.radial_segments = seg_cont
-		bz_cyl.rings = 1
-		bz_cyl.material = mats["bronze"]
-		ownership_bezel.mesh = bz_cyl
-	ownership_bezel.position = Vector3(0.0, 0.008, 0.0)
+	var bz_tor: TorusMesh = TorusMesh.new()
+	bz_tor.inner_radius = rad - 0.0015
+	bz_tor.outer_radius = rad + 0.0065
+	bz_tor.rings = seg_cont
+	bz_tor.ring_segments = seg_tor_ring
+	bz_tor.material = mats["bronze"]
+	ownership_bezel.mesh = bz_tor
+	ownership_bezel.position = Vector3(0.0, 0.0062, 0.0)
+	ownership_bezel.scale = Vector3(1.0, 0.65, 1.0)
 	ownership_bezel.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(ownership_bezel)
 
-	# 3. Sculpted Real-World Extruded Continent Landmass Plateau
+	# 3. Translucent Tinted Enamel Medallion Face
 	var plateau: MeshInstance3D = MeshInstance3D.new()
-	var land_mesh: ArrayMesh = _get_extruded_continent_mesh(c_id, 1.00, 0.022)
-	if land_mesh != null:
-		plateau.mesh = land_mesh
-		plateau.material_override = cont_mat
-	else:
-		var pl_cyl: CylinderMesh = CylinderMesh.new()
-		pl_cyl.top_radius = rad
-		pl_cyl.bottom_radius = rad + 0.003
-		pl_cyl.height = 0.022
-		pl_cyl.radial_segments = seg_cont
-		pl_cyl.rings = 1
-		pl_cyl.material = cont_mat
-		plateau.mesh = pl_cyl
-	plateau.position = Vector3(0.0, 0.012, 0.0)
+	var pl_cyl: CylinderMesh = CylinderMesh.new()
+	pl_cyl.top_radius = rad - 0.001
+	pl_cyl.bottom_radius = rad - 0.001
+	pl_cyl.height = 0.0022
+	pl_cyl.radial_segments = seg_cont
+	pl_cyl.rings = 1
+	pl_cyl.material = cont_mat
+	plateau.mesh = pl_cyl
+	plateau.position = Vector3(0.0, 0.0038, 0.0)
 	plateau.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(plateau)
 
 	var inner_rim: MeshInstance3D = MeshInstance3D.new()
 	var ir_tor: TorusMesh = TorusMesh.new()
-	ir_tor.inner_radius = rad - 0.006
-	ir_tor.outer_radius = rad - 0.002
+	ir_tor.inner_radius = rad - 0.0045
+	ir_tor.outer_radius = rad - 0.0015
 	ir_tor.rings = seg_cont
 	ir_tor.ring_segments = seg_tor_ring
-	ir_tor.material = mats["bronze"]
+	ir_tor.material = mats["gold"]
 	inner_rim.mesh = ir_tor
-	inner_rim.position = Vector3(0.0, 0.023, 0.0)
+	inner_rim.position = Vector3(0.0, 0.0072, 0.0)
 	inner_rim.scale = Vector3(1.0, 0.35, 1.0)
-	inner_rim.visible = (land_mesh == null)
 	inner_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	root.add_child(inner_rim)
 
-	# Citadel mesh intentionally omitted to keep continent discs clean and garrison counts unobstructed
+	# Citadel mesh intentionally omitted to keep medallion clean and garrison counts unobstructed
 	var citadel_mi: MeshInstance3D = null
 
-	# 4. Continent-Hugging Glowing Selection / Attack Target Highlight Silhouette
+	# 4. Crisp Ring Highlight for Selection / Valid Targets
 	var aura_ring: MeshInstance3D = MeshInstance3D.new()
-	var aura_poly_mesh: ArrayMesh = _get_extruded_continent_mesh(c_id, 1.145, 0.009)
-	if aura_poly_mesh != null:
-		aura_ring.mesh = aura_poly_mesh
-		aura_ring.material_override = mats["glow_gold"]
-		aura_ring.position = Vector3(0.0, 0.007, 0.0)
-	else:
-		var torus: TorusMesh = TorusMesh.new()
-		torus.inner_radius = rad + 0.009
-		torus.outer_radius = rad + 0.020
-		torus.rings = seg_cont
-		torus.ring_segments = 8 if is_mob else 10
-		torus.material = mats["glow_gold"]
-		aura_ring.mesh = torus
-		aura_ring.position = Vector3(0.0, 0.014, 0.0)
+	var torus: TorusMesh = TorusMesh.new()
+	torus.inner_radius = rad + 0.006
+	torus.outer_radius = rad + 0.016
+	torus.rings = seg_cont
+	torus.ring_segments = 8 if is_mob else 10
+	torus.material = mats["glow_gold"]
+	aura_ring.mesh = torus
+	aura_ring.position = Vector3(0.0, 0.009, 0.0)
+	aura_ring.scale = Vector3(1.0, 0.65, 1.0)
 	aura_ring.visible = false
 	root.add_child(aura_ring)
 
 	# 5. Domination Token Coin + Miniature Golden 3D Crown at North Edge
-	var token_node: Node3D = build_domination_token_3d(c_id, mats, _king_mesh, 0.88)
-	token_node.position = Vector3(0.0, 0.025, -rad * 0.62)
+	var token_node: Node3D = build_domination_token_3d(c_id, mats, _king_mesh, 0.72)
+	token_node.position = Vector3(0.0, 0.010, -rad - 0.012)
 	root.add_child(token_node)
 
-	# 6. Flat High-Contrast Tabletop Name & Progress Ribbon (Zero tilt clipping!)
+	# 6. Slim Low-Profile Tabletop Name & Progress Ribbon (Zero tilt clipping, zero neighbor overlap!)
+	var ribbon_w: float = maxf(0.118, rad * 2.15)
 	var plaque_base: MeshInstance3D = MeshInstance3D.new()
 	var pb_box: BoxMesh = BoxMesh.new()
-	pb_box.size = Vector3(maxf(0.165, rad * 1.48), 0.006, 0.044)
+	pb_box.size = Vector3(ribbon_w, 0.0036, 0.033)
 	pb_box.material = mats["charcoal"]
 	plaque_base.mesh = pb_box
-	plaque_base.position = Vector3(0.0, 0.025, rad * 0.78)
+	plaque_base.position = Vector3(0.0, 0.0085, rad + 0.020)
 	root.add_child(plaque_base)
 
 	var plaque_trim: MeshInstance3D = MeshInstance3D.new()
 	var pt_box: BoxMesh = BoxMesh.new()
-	pt_box.size = Vector3(maxf(0.171, rad * 1.53), 0.004, 0.049)
+	pt_box.size = Vector3(ribbon_w + 0.005, 0.0024, 0.037)
 	pt_box.material = mats["bronze"]
 	plaque_trim.mesh = pt_box
-	plaque_trim.position = Vector3(0.0, 0.0235, rad * 0.78)
+	plaque_trim.position = Vector3(0.0, 0.0072, rad + 0.020)
 	root.add_child(plaque_trim)
 
 	var dom_req: int = int(meta.get("domination", 4))
@@ -919,34 +1046,34 @@ static func build_continent_node(
 	name_lbl.text = "%s\n۰/%s 👑" % [str(meta["fa"]), fa_digits(dom_req)]
 	if font:
 		name_lbl.font = font
-	name_lbl.font_size = 34
+	name_lbl.font_size = 27
 	name_lbl.line_spacing = -2.0
-	name_lbl.pixel_size = 0.00095
+	name_lbl.pixel_size = 0.00084
 	name_lbl.modulate = Color(1.0, 0.96, 0.86)
-	name_lbl.outline_size = 9
+	name_lbl.outline_size = 8
 	name_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
 	name_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	name_lbl.position = Vector3(0.0, 0.030, rad * 0.78)
+	name_lbl.position = Vector3(0.0, 0.012, rad + 0.020)
 	root.add_child(name_lbl)
 
-	# 7. Clean Non-Overlapping Faction Poker-Chip Counters (Instant Count Readability!)
+	# 7. Clean Non-Overlapping Faction Poker-Chip Counters Sized for Medallion
 	var default_slots: Dictionary = {
-		1: Vector3(-0.044, 0.024, -0.004),
-		2: Vector3(0.044, 0.024, -0.004),
-		3: Vector3(-0.044, 0.024, -0.044),
-		4: Vector3(0.044, 0.024, -0.044),
+		1: Vector3(-0.029, 0.014, -0.002),
+		2: Vector3(0.029, 0.014, -0.002),
+		3: Vector3(-0.029, 0.014, -0.032),
+		4: Vector3(0.029, 0.014, -0.032),
 	}
 	var shared_disc_cyl: CylinderMesh = CylinderMesh.new()
-	shared_disc_cyl.top_radius = 0.027
-	shared_disc_cyl.bottom_radius = 0.029
-	shared_disc_cyl.height = 0.008
+	shared_disc_cyl.top_radius = 0.022
+	shared_disc_cyl.bottom_radius = 0.024
+	shared_disc_cyl.height = 0.007
 	shared_disc_cyl.radial_segments = 16 if is_mob else 24
 	shared_disc_cyl.rings = 1
 
 	var shared_rim_tor: CylinderMesh = CylinderMesh.new()
-	shared_rim_tor.top_radius = 0.030
-	shared_rim_tor.bottom_radius = 0.031
-	shared_rim_tor.height = 0.004
+	shared_rim_tor.top_radius = 0.025
+	shared_rim_tor.bottom_radius = 0.026
+	shared_rim_tor.height = 0.0035
 	shared_rim_tor.radial_segments = 16 if is_mob else 24
 	shared_rim_tor.material = mats["gold"]
 
@@ -970,7 +1097,7 @@ static func build_continent_node(
 			var disc_mi: MeshInstance3D = MeshInstance3D.new()
 			disc_mi.mesh = shared_disc_cyl
 			disc_mi.material_override = f_mat
-			disc_mi.position = Vector3(0.0, 0.006 + float(s_i) * 0.006, 0.0)
+			disc_mi.position = Vector3(0.0, 0.0055 + float(s_i) * 0.005, 0.0)
 			g_node.add_child(disc_mi)
 			stack_discs.append(disc_mi)
 
@@ -983,13 +1110,13 @@ static func build_continent_node(
 		cnt_lbl.text = "۱"
 		if font:
 			cnt_lbl.font = font
-		cnt_lbl.font_size = 54
-		cnt_lbl.pixel_size = 0.00095
+		cnt_lbl.font_size = 46
+		cnt_lbl.pixel_size = 0.00088
 		cnt_lbl.modulate = Color.WHITE
-		cnt_lbl.outline_size = 12
+		cnt_lbl.outline_size = 11
 		cnt_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
 		cnt_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-		cnt_lbl.position = Vector3(0.0, 0.028, 0.0)
+		cnt_lbl.position = Vector3(0.0, 0.024, 0.0)
 		g_node.add_child(cnt_lbl)
 
 		garrisons[p_idx] = {
@@ -1002,27 +1129,27 @@ static func build_continent_node(
 	var status_lbl: Label3D = make_label_3d(
 		"",
 		font,
-		34,
+		32,
 		Color(1.0, 0.94, 0.72),
-		0.00105
+		0.00095
 	)
 	status_lbl.name = "TacticalStatusLabel"
-	status_lbl.position = Vector3(0.0, 0.088, -0.004)
-	status_lbl.outline_size = 14
+	status_lbl.position = Vector3(0.0, 0.072, -0.004)
+	status_lbl.outline_size = 12
 	status_lbl.visible = false
 	root.add_child(status_lbl)
 
-	# 8. Generous Mobile-Friendly Raycast Area3D for Tapping the Region
+	# 8. Generous Mobile-Friendly Raycast Area3D for Tapping the Continent Hub
 	var area: Area3D = Area3D.new()
 	area.name = "ContinentHitArea"
 	area.set_meta("interact_type", "continent")
 	area.set_meta("continent", c_id)
 	var col: CollisionShape3D = CollisionShape3D.new()
 	var cyl_shape: CylinderShape3D = CylinderShape3D.new()
-	cyl_shape.radius = rad + 0.024
-	cyl_shape.height = 0.095
+	cyl_shape.radius = maxf(0.105, rad + 0.036)
+	cyl_shape.height = 0.090
 	col.shape = cyl_shape
-	col.position = Vector3(0.0, 0.032, 0.0)
+	col.position = Vector3(0.0, 0.030, 0.0)
 	area.add_child(col)
 	root.add_child(area)
 
@@ -1045,24 +1172,24 @@ static func layout_continent_garrisons(c_ref: Dictionary, present_players: Array
 	var count: int = present_players.size()
 	var positions: Array[Vector3] = []
 	if count == 1:
-		positions = [Vector3(0.0, 0.024, -0.002)]
+		positions = [Vector3(0.0, 0.006, -0.001)]
 	elif count == 2:
 		positions = [
-			Vector3(-0.038, 0.024, -0.002),
-			Vector3(0.038, 0.024, -0.002),
+			Vector3(-0.026, 0.006, -0.001),
+			Vector3(0.026, 0.006, -0.001),
 		]
 	elif count == 3:
 		positions = [
-			Vector3(-0.044, 0.024, 0.012),
-			Vector3(0.0, 0.024, -0.032),
-			Vector3(0.044, 0.024, 0.012),
+			Vector3(-0.027, 0.006, 0.010),
+			Vector3(0.0, 0.006, -0.024),
+			Vector3(0.027, 0.006, 0.010),
 		]
 	else:
 		positions = [
-			Vector3(-0.038, 0.024, 0.012),
-			Vector3(0.038, 0.024, 0.012),
-			Vector3(-0.038, 0.024, -0.044),
-			Vector3(0.038, 0.024, -0.044),
+			Vector3(-0.025, 0.006, 0.010),
+			Vector3(0.025, 0.006, 0.010),
+			Vector3(-0.025, 0.006, -0.028),
+			Vector3(0.025, 0.006, -0.028),
 		]
 
 	for i: int in range(present_players.size()):
@@ -1295,7 +1422,9 @@ static func populate_station_assets_3d(
 
 	var stats_lbl: Label3D = station_ref.get("stats_lbl", null)
 	if is_instance_valid(stats_lbl):
-		stats_lbl.text = "👑%s  🗺️%s  ⚡%s" % [
+		var role_prefix: String = "شما · " if bool(station_ref.get("is_local", false)) else ""
+		stats_lbl.text = "%s👑%s  🗺️%s  ⚡%s" % [
+			role_prefix,
 			fa_digits(tokens.size()),
 			fa_digits(c_total),
 			fa_digits(s_total),
@@ -1336,6 +1465,21 @@ static func populate_station_assets_3d(
 		s_mi.mesh = bm
 		s_mi.position = Vector3(0.014, 0.014 + float(i) * 0.0026, -0.010)
 		container.add_child(s_mi)
+		if i == s_layers - 1 and ResourceLoader.exists("res://assets/images/cards/back_risk.png"):
+			var sb_tex := load("res://assets/images/cards/back_risk.png") as Texture2D
+			if sb_tex != null:
+				var sb_mat := StandardMaterial3D.new()
+				sb_mat.albedo_texture = sb_tex
+				sb_mat.roughness = 0.34
+				var sb_mi := MeshInstance3D.new()
+				var sb_qm := QuadMesh.new()
+				sb_qm.size = Vector2(0.032, 0.044)
+				sb_mi.mesh = sb_qm
+				sb_mi.material_override = sb_mat
+				sb_mi.position = Vector3(0.0, 0.0015, 0.0)
+				sb_mi.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+				sb_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				s_mi.add_child(sb_mi)
 
 static func build_3d_die(is_attacker: bool, mats: Dictionary, _font: Font = null, _final_val: int = 1) -> Node3D:
 	var die_root: Node3D = Node3D.new()
