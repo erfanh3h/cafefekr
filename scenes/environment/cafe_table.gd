@@ -7,31 +7,34 @@ signal camera_mode_changed(is_top_down: bool)
 @onready var candle_light: OmniLight3D = null
 
 # Camera Presets (3D Cafe Fekr Game Lounge Perspective)
-const CAM_POS_MENU: Vector3 = Vector3(0.0, 1.44, 2.82)
-const CAM_ROT_MENU: Vector3 = Vector3(-22.0, 0.0, 0.0)
+const TABLE_TOP_Y: float = -0.35
+const CAM_POS_MENU: Vector3 = Vector3(0.0, 1.25, 3.75)
+const CAM_ROT_MENU: Vector3 = Vector3(-11.2, 0.0, 0.0)
+const MENU_FOV: float = 66.0
+const BOARD_FOV: float = 54.0
 
 # Focus points:
 # - TARGET_FOCUS: Exact center of the active game board on the green felt tabletop.
 # - LOUNGE_FOCUS: Slightly elevated focal point used at lounge angles so the board sits in the
 #   lower half of the portrait frame while the 3D Cafe Fekr Game Lounge fills the upper half.
-const TARGET_FOCUS: Vector3 = Vector3(0.0, 0.08, 0.0)
-const LOUNGE_FOCUS: Vector3 = Vector3(0.0, 0.30, 0.0)
+const TARGET_FOCUS: Vector3 = Vector3(0.0, TABLE_TOP_Y, 0.0)
+const LOUNGE_FOCUS: Vector3 = Vector3(0.0, 0.35, -0.8)
 
-const ZOOM_DEFAULT: float = 2.92
+const ZOOM_DEFAULT: float = 3.25
 const ZOOM_MIN: float = 1.95
-const ZOOM_MAX: float = 4.50
+const ZOOM_MAX: float = 4.10
 
 const YAW_DEFAULT: float = 0.0
-const YAW_MIN: float = -0.50
-const YAW_MAX: float = 0.50
+const YAW_MIN: float = -0.32
+const YAW_MAX: float = 0.32
 
 const PITCH_LOUNGE_REF: float = -0.34 # Wide establishing cafe lounge horizon angle (-19.5 deg)
-const PITCH_DEFAULT: float = -1.14    # -65.3 degrees (Steep playable tabletop angle nearer 90 deg)
+const PITCH_DEFAULT: float = -0.88    # -50.4 degrees (Low sofreh tabletop angle showing the parlor behind)
 const PITCH_MIN: float = -1.420       # -81.4 degrees (Near top-down 3D board inspection angle)
-const PITCH_MAX: float = -0.280       # -16.0 degrees (Panoramic lounge view)
+const PITCH_MAX: float = -0.300       # -17.2 degrees (Panoramic lounge view, stays inside the room)
 
 # Cinematic Match Opening Approach (starts wide in the warm cafe parlor, then glides slowly into the desk)
-const INTRO_START_DISTANCE: float = 3.85
+const INTRO_START_DISTANCE: float = 3.55
 const INTRO_START_PITCH: float = -0.34
 const INTRO_START_YAW: float = 0.065
 const INTRO_GLIDE_DURATION: float = 1.85
@@ -91,6 +94,7 @@ var _last_tap_pos: Vector2 = Vector2.ZERO
 var current_board_node: Node3D = null
 var _lounge_root: Node3D = null
 var _lounge_backdrop_root: Node3D = null
+var _ceiling_root: Node3D = null
 
 var _dynamic_props_root: Node3D = null
 var _menu_showcase_root: Node3D = null
@@ -158,65 +162,28 @@ func _ready() -> void:
 	add_to_group("cafe_table")
 	_is_mobile_gpu = GameManager.is_mobile or OS.has_feature("mobile") or (OS.get_name() in ["Android", "iOS"])
 	if camera:
-		camera.fov = 54.0
+		camera.fov = MENU_FOV
 
 	_build_luxury_game_environment()
 	_build_menu_showcase()
 	update_player_chairs(2)
 
-	var env_node: WorldEnvironment = get_node_or_null("WorldEnvironment") as WorldEnvironment
-	if env_node and env_node.environment:
-		env_node.environment.glow_enabled = false
-
-	if has_node("SunLight"):
-		var sun: DirectionalLight3D = get_node("SunLight") as DirectionalLight3D
-		if sun:
-			sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
-			sun.directional_shadow_max_distance = 6.0
-			sun.shadow_blur = 0.2
-
 	if _is_mobile_gpu:
-		# Mobile GPU Optimization: disable secondary OmniLights & real-time shadow pass;
-		# rely on single DirectionalLight + warm sky ambient for full visual richness at high FPS.
-		if has_node("WallFillLight"):
-			var wf: OmniLight3D = get_node("WallFillLight") as OmniLight3D
-			if wf:
-				wf.visible = false
-		if has_node("TableLampLight"):
-			var tl: OmniLight3D = get_node("TableLampLight") as OmniLight3D
-			if tl:
-				tl.visible = false
-		if _side_lamp_light and is_instance_valid(_side_lamp_light):
-			_side_lamp_light.visible = false
+		# Mobile GPU: keep the warm parlor lit by the sun + ambient, skip real-time shadows.
 		if has_node("SunLight"):
 			var sun_mob: DirectionalLight3D = get_node("SunLight") as DirectionalLight3D
 			if sun_mob:
 				sun_mob.shadow_enabled = false
-				sun_mob.light_energy = 0.90
-				sun_mob.light_specular = 0.16
-				sun_mob.light_color = Color(1.0, 0.91, 0.78)
-		if env_node and env_node.environment:
-			env_node.environment.background_mode = Environment.BG_COLOR
-			env_node.environment.background_color = Color(0.16, 0.10, 0.06, 1.0)
-			env_node.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
-			env_node.environment.ambient_light_color = Color(0.92, 0.76, 0.56, 1.0)
-			env_node.environment.ambient_light_energy = 0.88
-			env_node.environment.tonemap_exposure = 0.98
+				sun_mob.light_energy = 1.05
 
 	var static_paths: Array[String] = [
-		"FloorMesh", "WallMesh", "WallWainscot",
-		"TableRoot/TableMesh", "TableRoot/TableRim", "TableRoot/TableMat",
-		"TableRoot/TablePedestal", "TableRoot/Foot1", "TableRoot/Foot2"
+		"FloorMesh", "TableRoot/TableMat"
 	]
 	for m_path: String in static_paths:
 		if has_node(m_path):
 			var n: Node = get_node(m_path)
 			if n is GeometryInstance3D:
 				(n as GeometryInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-
-	var tbl_root := get_node_or_null("TableRoot") as Node3D
-	if tbl_root:
-		BaseGameBoard.bake_scene_static_cabinet(tbl_root, ["TablePedestal", "Foot1", "Foot2"], "BakedTablePedestal")
 
 	if NetworkManager and NetworkManager.has_signal("game_data_received") and not NetworkManager.game_data_received.is_connected(_on_cafe_game_data_received):
 		NetworkManager.game_data_received.connect(_on_cafe_game_data_received)
@@ -267,6 +234,7 @@ func _process(delta: float) -> void:
 		_menu_parallax_current = _menu_parallax_current.lerp(_menu_parallax_target, 5.0 * delta)
 		camera.position = CAM_POS_MENU + Vector3(sway_x + _menu_parallax_current.x, sway_y + _menu_parallax_current.y, 0.0)
 		camera.look_at(LOUNGE_FOCUS, Vector3.UP)
+		camera.fov = MENU_FOV
 
 	# Animate rising porcelain teacup steam wisps only in 3D view (throttled for mobile efficiency)
 	if not is_top_down_view and not _steam_wisps.is_empty():
@@ -314,21 +282,14 @@ func _sync_2d_3d_visibility_and_lighting(top_down: bool) -> void:
 	# 2. Keep lighting completely even and glare-free so the board is 100% crisp and easy to read.
 	if _lounge_backdrop_root and is_instance_valid(_lounge_backdrop_root):
 		_lounge_backdrop_root.visible = not top_down
-	var wall_m: Node3D = get_node_or_null("WallMesh") as Node3D
-	if wall_m:
-		wall_m.visible = not top_down
-	var wain_m: Node3D = get_node_or_null("WallWainscot") as Node3D
-	if wain_m:
-		wain_m.visible = not top_down
+	if _ceiling_root and is_instance_valid(_ceiling_root):
+		_ceiling_root.visible = not top_down
 
 	if has_node("TableLampLight"):
 		var tl: OmniLight3D = get_node("TableLampLight") as OmniLight3D
 		if tl:
-			if _is_mobile_gpu:
-				tl.visible = false
-			else:
-				tl.light_specular = 0.0
-				tl.light_energy = 0.45 if top_down else 0.84
+			tl.light_specular = 0.0
+			tl.light_energy = 0.55 if top_down else 1.15
 
 	if has_node("SunLight"):
 		var sun: DirectionalLight3D = get_node("SunLight") as DirectionalLight3D
@@ -450,6 +411,7 @@ func _apply_intro_glide_progress(t: float) -> void:
 	current_distance = lerpf(_intro_start_distance, target_distance, s_pos)
 	current_pitch = lerpf(_intro_start_pitch, target_pitch, s_pitch)
 	current_yaw = lerpf(_intro_start_yaw, target_yaw, s_pos)
+	camera.fov = lerpf(MENU_FOV, BOARD_FOV, s_pos)
 	_apply_orbit_transform()
 
 
@@ -463,6 +425,7 @@ func _cancel_intro_glide_for_user_input() -> void:
 	target_distance = current_distance
 	target_pitch = current_pitch
 	target_yaw = current_yaw
+	camera.fov = BOARD_FOV
 
 
 func transition_to_menu_view(duration: float = 1.0) -> void:
@@ -478,6 +441,7 @@ func transition_to_menu_view(duration: float = 1.0) -> void:
 	_camera_tween = create_tween().set_parallel(true).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 	_camera_tween.tween_property(camera, "position", CAM_POS_MENU, duration)
 	_camera_tween.tween_property(camera, "rotation_degrees", CAM_ROT_MENU, duration)
+	_camera_tween.tween_property(camera, "fov", MENU_FOV, duration)
 	_camera_tween.chain().tween_callback(func() -> void:
 		is_transitioning = false
 		_camera_tween = null
@@ -487,6 +451,7 @@ func transition_to_menu_view(duration: float = 1.0) -> void:
 func transition_to_board_view(duration: float = INTRO_GLIDE_DURATION) -> void:
 	_kill_camera_tween()
 	set_menu_showcase_visible(false)
+	camera.fov = BOARD_FOV
 	update_player_chairs(_get_active_player_count())
 
 	var framing: Dictionary = _resolve_board_camera_framing()
@@ -570,6 +535,7 @@ func play_desk_approach_intro(duration: float = INTRO_GLIDE_DURATION) -> void:
 		current_distance = target_distance
 		current_pitch = target_pitch
 		current_yaw = target_yaw
+		camera.fov = BOARD_FOV
 		_apply_orbit_transform()
 		_intro_glide_active = false
 		is_board_view_active = true
@@ -1410,40 +1376,16 @@ func _load_cafe_tex(filename: String) -> Texture2D:
 
 
 func randomize_window_view() -> void:
-	if _window_vista_mat == null or WINDOW_VIEW_TEXTURES.is_empty():
+	# The orosi window keeps its fixed sunlit-garden vista; only the door state tints it.
+	if _window_vista_mat == null:
 		return
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.randomize()
-	var count: int = WINDOW_VIEW_TEXTURES.size()
-	var idx: int = rng.randi_range(0, count - 1)
-	if count > 1 and idx == _last_window_view_idx:
-		idx = (idx + 1 + rng.randi_range(0, count - 2)) % count
-	_last_window_view_idx = idx
-	# Lazy-load ONLY the single selected window texture so mobile VRAM stays minimal (~1 texture in memory)
-	var chosen_tex: Texture2D = _load_cafe_tex(WINDOW_VIEW_TEXTURES[idx])
-	if chosen_tex == null and idx != 0:
-		chosen_tex = _load_cafe_tex(WINDOW_VIEW_TEXTURES[0])
-	_window_vista_mat.albedo_texture = chosen_tex
 	var open_boost: Color = Color(1.02, 0.99, 0.95) if _window_doors_open else Color(0.92, 0.90, 0.86)
-	_window_vista_mat.albedo_color = open_boost if chosen_tex != null else Color(0.26, 0.22, 0.40)
+	_window_vista_mat.albedo_color = open_boost
 
 
 func randomize_carpet() -> void:
-	if _carpet_mat == null or CARPET_TEXTURES.is_empty():
-		return
-	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-	rng.randomize()
-	var count: int = CARPET_TEXTURES.size()
-	var idx: int = rng.randi_range(0, count - 1)
-	if count > 1 and idx == _last_carpet_idx:
-		idx = (idx + 1 + rng.randi_range(0, count - 2)) % count
-	_last_carpet_idx = idx
-	# Lazy-load ONLY the single selected Persian carpet texture so mobile VRAM stays minimal
-	var chosen_tex: Texture2D = _load_cafe_tex(CARPET_TEXTURES[idx])
-	if chosen_tex == null and idx != 0:
-		chosen_tex = _load_cafe_tex(CARPET_TEXTURES[0])
-	_carpet_mat.albedo_texture = chosen_tex
-	_carpet_mat.albedo_color = Color(0.88, 0.85, 0.80) if chosen_tex != null else Color(0.48, 0.10, 0.11)
+	# The parlor keeps its fixed red medallion Kashan carpet from the reference.
+	pass
 
 
 # ============================================================================
@@ -1519,7 +1461,7 @@ func _try_interact_with_cafe_prop(screen_pos: Vector2) -> bool:
 	# Protect active game board felt surface: never steal taps aimed at the playing surface!
 	var board_hit_t: float = INF
 	if absf(ray_dir.y) > 0.0001:
-		var t_plane: float = (0.068 - ray_origin.y) / ray_dir.y
+		var t_plane: float = (TABLE_TOP_Y - 0.012 - ray_origin.y) / ray_dir.y
 		if t_plane > 0.0:
 			var p_hit: Vector3 = ray_origin + ray_dir * t_plane
 			if absf(p_hit.x) <= 0.755 and absf(p_hit.z) <= 0.735:
@@ -1715,15 +1657,15 @@ func _trigger_cafe_prop_interaction(entry: Dictionary) -> void:
 			_prop_tweens[prop_id] = tw_sam
 			if _samovar_teapot_pivot and is_instance_valid(_samovar_teapot_pivot):
 				var tp: Node3D = _samovar_teapot_pivot
-				tw_sam.tween_property(tp, "position:y", 0.252, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+				tw_sam.tween_property(tp, "position:y", base_pos.y + 0.018, 0.08).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 				tw_sam.parallel().tween_property(tp, "rotation_degrees:z", 13.0, 0.08)
 				tw_sam.tween_property(tp, "rotation_degrees:z", -11.0, 0.11)
 				tw_sam.tween_property(tp, "rotation_degrees:z", 6.0, 0.10)
-				tw_sam.tween_property(tp, "position:y", 0.235, 0.12).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+				tw_sam.tween_property(tp, "position:y", base_pos.y, 0.12).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 				tw_sam.parallel().tween_property(tp, "rotation_degrees:z", 0.0, 0.12)
 			else:
 				_tween_tactile_squash_pulse(prop_id, node, base_scale, 1.07, 0.96)
-			_spawn_steam_puff(node.to_global(Vector3(0.0, 0.295, 0.0)), 4)
+			_spawn_steam_puff(node.to_global(Vector3(0.0, 0.62, 0.0)), 4)
 
 		"estante_bust":
 			_kill_prop_tween(prop_id)
@@ -1785,16 +1727,42 @@ func _trigger_cafe_prop_interaction(entry: Dictionary) -> void:
 				_right_lantern_glow_pool.visible = _right_lantern_on
 
 
+
+# ============================================================================
+# WARM PERSIAN VAULTED PARLOR — ENVIRONMENT BUILDERS (REFERENCE REBUILD)
+# ============================================================================
+
+const ROOM_FLOOR_Y: float = -0.78
+const ROOM_HALF_W: float = 1.85
+const ROOM_BACK_Z: float = -2.65
+const ROOM_FRONT_Z: float = 4.4
+const ROOM_WALL_TOP: float = 4.80
+const ROOM_INNER_HALF_W: float = 1.75
+const ROOM_INNER_BACK_Z: float = -2.55
+const WINDOW_Z_MIN: float = -1.75
+const WINDOW_Z_MAX: float = -0.75
+const WINDOW_Y_MIN: float = 0.20
+const WINDOW_Y_MAX: float = 1.95
+
+
 func _init_lounge_materials() -> void:
-	var wood_tex: Texture2D = null
-	if ResourceLoader.exists("res://assets/images/background2.jpg"):
+	var wood_tex: Texture2D = _load_cafe_tex("walnut_warm.png")
+	if wood_tex == null and ResourceLoader.exists("res://assets/images/background2.jpg"):
 		wood_tex = load("res://assets/images/background2.jpg") as Texture2D
 
-	# Lightweight mobile-optimized Persian craft & antique book textures (128-512px, VRAM-compressed)
+	var tex_plaster: Texture2D = _load_cafe_tex("plaster_warm.png")
+	var tex_parquet: Texture2D = _load_cafe_tex("herringbone_parquet.png")
+	var tex_stained: Texture2D = _load_cafe_tex("stained_glass_orosi.png")
+	var tex_tile: Texture2D = _load_cafe_tex("tile_mosaic_turquoise.png")
+	var tex_felt_border: Texture2D = _load_cafe_tex("felt_gold_border.png")
+	var tex_garden: Texture2D = _load_cafe_tex("sunlit_garden.png")
+	var tex_table_top: Texture2D = _load_cafe_tex("table_walnut_top.png")
+	var tex_contact: Texture2D = _load_cafe_tex("table_contact_shadow.png")
 	var tex_baize: Texture2D = _load_cafe_tex("parlor_baize_felt.jpg")
 	var tex_minakari: Texture2D = _load_cafe_tex("persian_minakari.jpg")
 	var tex_khatam: Texture2D = _load_cafe_tex("persian_khatam.jpg")
 	var tex_termeh: Texture2D = _load_cafe_tex("persian_termeh.jpg")
+	var tex_carpet: Texture2D = _load_cafe_tex("persian_carpet.jpg")
 	var tex_book_hafez: Texture2D = _load_cafe_tex("book_hafez_tazhib.jpg")
 	var tex_book_shamseh: Texture2D = _load_cafe_tex("book_leather_shamseh.jpg")
 	var tex_book_spine: Texture2D = _load_cafe_tex("book_spine_ornate.jpg")
@@ -1803,43 +1771,33 @@ func _init_lounge_materials() -> void:
 	var tex_book_abru: Texture2D = _load_cafe_tex("book_marbled_abru.jpg")
 	var tex_book_golestan: Texture2D = _load_cafe_tex("book_golestan_floral.jpg")
 	var tex_book_filigree: Texture2D = _load_cafe_tex("book_spine_filigree.jpg")
-	# Chair upholstery textures are lazy-loaded per active style in _ensure_chair_style_material()
 
-	# Mobile-friendly velvet-baize material (zero normal-map shader overhead, zero specular glare in 2D mode)
-	var mat_baize: StandardMaterial3D = StandardMaterial3D.new()
-	mat_baize.albedo_color = Color(0.11, 0.34, 0.19) if tex_baize != null else Color(0.08, 0.27, 0.15)
-	if tex_baize != null:
-		mat_baize.albedo_texture = tex_baize
-		mat_baize.uv1_scale = Vector3(4.5, 4.5, 4.5)
-	mat_baize.roughness = 0.90
-	mat_baize.metallic = 0.0
-	mat_baize.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	# --- Room shell: warm plaster, herringbone parquet, turquoise tile mosaic ---
+	var mat_plaster_wall: StandardMaterial3D = _make_mat(Color(0.86, 0.80, 0.72), 0.92, 0.0, tex_plaster, Vector3(2.6, 2.0, 1.0))
+	var mat_plaster_vault: StandardMaterial3D = _make_mat(Color(0.72, 0.66, 0.58), 0.94, 0.0, tex_plaster, Vector3(2.2, 2.2, 2.2))
+	var mat_plaster_alcove: StandardMaterial3D = _make_mat(Color(0.70, 0.62, 0.53), 0.94, 0.0, tex_plaster, Vector3(1.4, 1.4, 1.0))
+	var mat_parquet: StandardMaterial3D = _make_mat(Color(0.82, 0.76, 0.70), 0.52, 0.0, tex_parquet, Vector3(1.4, 1.9, 1.0))
+	var mat_tile_mosaic: StandardMaterial3D = _make_mat(Color(1.0, 0.98, 0.94), 0.32, 0.04, tex_tile, Vector3(0.4, 1.0, 1.0))
 
-	var mat_baize_border: StandardMaterial3D = StandardMaterial3D.new()
-	mat_baize_border.albedo_color = Color(0.06, 0.21, 0.11) if tex_baize != null else Color(0.05, 0.19, 0.10)
-	if tex_baize != null:
-		mat_baize_border.albedo_texture = tex_baize
-		mat_baize_border.uv1_scale = Vector3(4.0, 4.0, 4.0)
-	mat_baize_border.roughness = 0.92
-	mat_baize_border.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-
-	var mat_walnut_polished: StandardMaterial3D = _make_mat(Color(0.54, 0.31, 0.16), 0.32, 0.04, wood_tex, Vector3(1.5, 1.5, 1.5))
-	var mat_walnut_mid: StandardMaterial3D = _make_mat(Color(0.42, 0.24, 0.12), 0.38, 0.03, wood_tex, Vector3(1.8, 1.8, 1.8))
-	var mat_walnut_dark: StandardMaterial3D = _make_mat(Color(0.28, 0.15, 0.08), 0.42, 0.02, wood_tex, Vector3(2.0, 2.0, 2.0))
-	var mat_mahogany: StandardMaterial3D = _make_mat(Color(0.43, 0.19, 0.09), 0.34, 0.04, wood_tex, Vector3(1.4, 1.4, 1.4))
-	var mat_ebony_wood: StandardMaterial3D = _make_mat(Color(0.16, 0.09, 0.05), 0.36, 0.04)
-
-	var mat_brass: StandardMaterial3D = _make_mat(Color(0.94, 0.76, 0.34), 0.24, 0.86)
-	var mat_aged_brass: StandardMaterial3D = _make_mat(Color(0.76, 0.58, 0.24), 0.34, 0.80)
+	# --- Walnut & brass ---
+	var mat_walnut_polished: StandardMaterial3D = _make_mat(Color(0.95, 0.88, 0.80), 0.34, 0.04, wood_tex, Vector3(1.5, 1.5, 1.5))
+	var mat_walnut_mid: StandardMaterial3D = _make_mat(Color(0.82, 0.76, 0.70), 0.40, 0.03, wood_tex, Vector3(1.8, 1.8, 1.8))
+	var mat_walnut_dark: StandardMaterial3D = _make_mat(Color(0.55, 0.50, 0.46), 0.44, 0.02, wood_tex, Vector3(2.0, 2.0, 2.0))
+	var mat_mahogany: StandardMaterial3D = _make_mat(Color(0.95, 0.78, 0.68), 0.36, 0.04, wood_tex, Vector3(1.4, 1.4, 1.4))
+	var mat_ebony_wood: StandardMaterial3D = _make_mat(Color(0.16, 0.09, 0.05), 0.38, 0.04)
+	var mat_brass: StandardMaterial3D = _make_mat(Color(1.0, 0.82, 0.42), 0.30, 0.55)
+	var mat_aged_brass: StandardMaterial3D = _make_mat(Color(0.82, 0.64, 0.30), 0.38, 0.50)
 	var mat_emerald_jade: StandardMaterial3D = _make_mat(Color(0.11, 0.42, 0.25), 0.24, 0.15)
+
+	# --- Emissive accents ---
 	var mat_bulb_glow: StandardMaterial3D = _make_emissive_mat(Color(1.0, 0.94, 0.78), Color(1.0, 0.84, 0.48), 2.35, 0.15)
 	var mat_lampshade_glow: StandardMaterial3D = _make_emissive_mat(Color(0.96, 0.84, 0.62), Color(1.0, 0.76, 0.38), 1.32, 0.44)
 	_desk_lamp_shade_mat = _make_emissive_mat(Color(0.96, 0.84, 0.60), Color(1.0, 0.75, 0.36), 1.28, 0.40)
 	_left_lamp_shade_mat = _make_emissive_mat(Color(0.96, 0.84, 0.62), Color(1.0, 0.76, 0.38), 1.32, 0.44)
-	_right_lantern_glow_mat = _make_emissive_mat(Color(0.98, 0.76, 0.34), Color(1.0, 0.70, 0.22), 1.55, 0.22)
+	_right_lantern_glow_mat = _make_emissive_mat(Color(1.0, 0.72, 0.34), Color(1.0, 0.55, 0.16), 1.15, 0.22)
 	var mat_abajour_shade: StandardMaterial3D = _desk_lamp_shade_mat
 
-	# Mobile-optimized lightweight glass pane & diagonal reflection sheen for interactive hinged window doors
+	# --- Window glass, stained glass & sunlit garden vista ---
 	var mat_window_glass: StandardMaterial3D = StandardMaterial3D.new()
 	mat_window_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	mat_window_glass.albedo_color = Color(0.84, 0.92, 1.0, 0.20)
@@ -1855,20 +1813,32 @@ func _init_lounge_materials() -> void:
 	mat_window_glass_glint.albedo_color = Color(1.0, 0.97, 0.88, 0.11)
 	mat_window_glass_glint.cull_mode = BaseMaterial3D.CULL_DISABLED
 
-	var mat_leather_green: StandardMaterial3D = _make_mat(Color(0.12, 0.26, 0.15), 0.40, 0.06)
-	var mat_leather_green_dark: StandardMaterial3D = _make_mat(Color(0.07, 0.16, 0.09), 0.46, 0.04)
-	var mat_velvet_curtain: StandardMaterial3D = _make_mat(Color(0.72, 0.28, 0.28) if tex_termeh != null else Color(0.50, 0.09, 0.11), 0.84, 0.02, tex_termeh, Vector3(1.2, 3.2, 1.0))
+	var mat_stained_glass: StandardMaterial3D = _make_emissive_mat(Color(1.0, 0.98, 0.94), Color(1.0, 0.86, 0.62), 0.55, 0.30)
+	mat_stained_glass.albedo_texture = tex_stained
+	mat_stained_glass.uv1_scale = Vector3(1.0, 1.0, 1.0)
+
+	_window_vista_mat = StandardMaterial3D.new()
+	_window_vista_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	_window_vista_mat.roughness = 0.85
+	_window_vista_mat.albedo_texture = tex_garden
+	_window_vista_mat.albedo_color = Color(1.0, 0.98, 0.92)
+	var mat_window_twilight_view: StandardMaterial3D = _window_vista_mat
+
+	# --- Upholstery, curtain, porcelain, steam, foliage ---
+	var mat_leather_green: StandardMaterial3D = _make_mat(Color(0.10, 0.36, 0.22), 0.52, 0.02)
+	var mat_leather_green_dark: StandardMaterial3D = _make_mat(Color(0.06, 0.22, 0.13), 0.58, 0.02)
+	var mat_velvet_curtain: StandardMaterial3D = _make_mat(Color(0.85, 0.28, 0.26) if tex_termeh != null else Color(0.50, 0.09, 0.11), 0.86, 0.02, tex_termeh, Vector3(1.2, 2.2, 1.0))
 	mat_velvet_curtain.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	mat_velvet_curtain.cull_mode = BaseMaterial3D.CULL_DISABLED
 	var mat_marble: StandardMaterial3D = _make_mat(Color(0.84, 0.79, 0.71), 0.34, 0.02)
 	var mat_porcelain: StandardMaterial3D = _make_mat(Color(0.92, 0.88, 0.80), 0.18, 0.04)
 	var mat_coffee_dark: StandardMaterial3D = _make_mat(Color(0.16, 0.07, 0.03), 0.10, 0.05)
 	var mat_steam: StandardMaterial3D = _make_emissive_mat(Color(0.96, 0.92, 0.88), Color(0.90, 0.82, 0.72), 0.40, 0.80, 0.22)
-
 	var mat_leaf_dark: StandardMaterial3D = _make_mat(Color(0.13, 0.33, 0.12), 0.44, 0.02)
 	var mat_leaf_mid: StandardMaterial3D = _make_mat(Color(0.20, 0.44, 0.15), 0.40, 0.02)
 	var mat_leaf_bright: StandardMaterial3D = _make_mat(Color(0.28, 0.52, 0.19), 0.38, 0.02)
 
-	# Textured antique Persian book bindings (8 lightweight textures -> 22 distinct editions via vertex-color tinting!)
+	# --- Book bindings ---
 	var mat_book_red: StandardMaterial3D = _make_mat(Color(0.92, 0.34, 0.30) if tex_book_spine != null else Color(0.56, 0.13, 0.12), 0.48, 0.03, tex_book_spine, Vector3.ONE)
 	var mat_book_green: StandardMaterial3D = _make_mat(Color(0.36, 0.72, 0.46) if tex_book_spine != null else Color(0.12, 0.34, 0.19), 0.48, 0.03, tex_book_spine, Vector3.ONE)
 	var mat_book_navy: StandardMaterial3D = _make_mat(Color(0.36, 0.52, 0.86) if tex_book_spine != null else Color(0.13, 0.22, 0.40), 0.48, 0.03, tex_book_spine, Vector3.ONE)
@@ -1895,21 +1865,13 @@ func _init_lounge_materials() -> void:
 	var mat_book_filigree_ivory: StandardMaterial3D = _make_mat(Color(0.95, 0.90, 0.80) if tex_book_filigree != null else Color(0.78, 0.72, 0.60), 0.48, 0.04, tex_book_filigree, Vector3.ONE)
 	var mat_book_pages: StandardMaterial3D = _make_mat(Color(0.84, 0.77, 0.65), 0.68, 0.0)
 
-	# Persistent unshaded arched-window vista material (swapped randomly across 5 Persian views on each game!)
-	_window_vista_mat = StandardMaterial3D.new()
-	_window_vista_mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	_window_vista_mat.roughness = 0.85
-	_window_vista_mat.albedo_color = Color(0.96, 0.94, 0.90)
-	randomize_window_view()
-	var mat_window_twilight_view: StandardMaterial3D = _window_vista_mat
-
-	# Warm Persian parlor & craft accent materials (all baked into minimal shared texture/vertex-color surfaces!)
+	# --- Persian craft accents ---
 	var mat_rug_crimson: StandardMaterial3D = _make_mat(Color(0.48, 0.10, 0.11), 0.88, 0.0)
 	var mat_rug_navy: StandardMaterial3D = _make_mat(Color(0.09, 0.14, 0.26), 0.88, 0.0)
 	var mat_rug_gold: StandardMaterial3D = _make_mat(Color(0.78, 0.60, 0.24), 0.78, 0.04)
 	var mat_rug_cream: StandardMaterial3D = _make_mat(Color(0.82, 0.74, 0.60), 0.86, 0.0)
 	var mat_terracotta: StandardMaterial3D = _make_mat(Color(0.58, 0.27, 0.15), 0.54, 0.04)
-	var mat_cream_plaster: StandardMaterial3D = _make_mat(Color(0.82, 0.74, 0.62), 0.76, 0.0)
+	var mat_cream_plaster: StandardMaterial3D = _make_mat(Color(0.78, 0.70, 0.58), 0.80, 0.0)
 	var mat_tea_amber: StandardMaterial3D = _make_emissive_mat(Color(0.76, 0.26, 0.05), Color(0.88, 0.32, 0.05), 0.72, 0.18)
 	var mat_stained_amber: StandardMaterial3D = _make_emissive_mat(Color(0.98, 0.76, 0.34), Color(1.0, 0.70, 0.22), 1.55, 0.22)
 	var mat_stained_emerald: StandardMaterial3D = _make_emissive_mat(Color(0.22, 0.70, 0.44), Color(0.18, 0.66, 0.38), 1.25, 0.24)
@@ -1918,20 +1880,18 @@ func _init_lounge_materials() -> void:
 	var mat_stained_turquoise: StandardMaterial3D = _make_emissive_mat(Color(0.14, 0.72, 0.76), Color(0.12, 0.70, 0.74), 1.28, 0.24)
 	var mat_fairy_glow: StandardMaterial3D = _make_emissive_mat(Color(1.0, 0.90, 0.66), Color(1.0, 0.78, 0.36), 2.15, 0.12)
 	var mat_cove_glow: StandardMaterial3D = _make_emissive_mat(Color(0.96, 0.80, 0.50), Color(1.0, 0.72, 0.28), 1.15, 0.30)
-
-	# Authentic Persian craft pigments & textured materials (safe fallback to solid pigments if texture missing)
 	var mat_persian_turquoise: StandardMaterial3D = _make_mat(Color(0.08, 0.56, 0.62), 0.28, 0.06)
 	var mat_persian_cobalt: StandardMaterial3D = _make_mat(Color(0.11, 0.23, 0.54), 0.32, 0.06)
 	var mat_persian_copper: StandardMaterial3D = _make_mat(Color(0.76, 0.37, 0.19), 0.30, 0.78)
 	var mat_persian_saffron: StandardMaterial3D = _make_mat(Color(0.88, 0.64, 0.16), 0.42, 0.04)
 
-	# Persistent Persian floor carpet material (swapped randomly across 5 regional carpets on each game!)
+	# --- Persian rug (red medallion, matching the reference) ---
 	_carpet_mat = StandardMaterial3D.new()
-	_carpet_mat.roughness = 0.90
+	_carpet_mat.roughness = 0.92
 	_carpet_mat.metallic = 0.0
 	_carpet_mat.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
-	_carpet_mat.albedo_color = Color(0.88, 0.85, 0.80)
-	randomize_carpet()
+	_carpet_mat.albedo_texture = tex_carpet
+	_carpet_mat.albedo_color = Color(0.95, 0.92, 0.88) if tex_carpet != null else Color(0.48, 0.10, 0.11)
 	var mat_persian_carpet: StandardMaterial3D = _carpet_mat
 
 	var mat_minakari_ceramic: StandardMaterial3D = _make_mat(Color(0.95, 0.97, 0.98) if tex_minakari != null else Color(0.08, 0.56, 0.62), 0.22, 0.05, tex_minakari, Vector3.ONE)
@@ -1939,7 +1899,31 @@ func _init_lounge_materials() -> void:
 	var mat_termeh_fabric: StandardMaterial3D = _make_mat(Color(0.88, 0.84, 0.80) if tex_termeh != null else Color(0.48, 0.10, 0.11), 0.86, 0.0, tex_termeh, Vector3(1.4, 1.4, 1.4))
 	mat_termeh_fabric.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
 
+	# --- Table felt with woven gold ornamental border ---
+	var mat_baize: StandardMaterial3D = _make_mat(Color(0.16, 0.46, 0.30) if tex_baize != null else Color(0.10, 0.36, 0.22), 0.90, 0.0, tex_baize, Vector3(4.5, 4.5, 4.5))
+	mat_baize.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var mat_baize_border: StandardMaterial3D = _make_mat(Color(0.10, 0.32, 0.20) if tex_baize != null else Color(0.06, 0.24, 0.14), 0.92, 0.0, tex_baize, Vector3(4.0, 4.0, 4.0))
+	mat_baize_border.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var mat_felt_border: StandardMaterial3D = _make_mat(Color(0.94, 0.97, 0.94), 0.90, 0.0, tex_felt_border, Vector3.ONE)
+	mat_felt_border.specular_mode = BaseMaterial3D.SPECULAR_DISABLED
+	var mat_table_top: StandardMaterial3D = _make_mat(Color(1.0, 0.98, 0.95), 0.30, 0.03, tex_table_top, Vector3(1.6, 1.6, 1.6))
+	var mat_contact_shadow: StandardMaterial3D = StandardMaterial3D.new()
+	mat_contact_shadow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_contact_shadow.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mat_contact_shadow.albedo_texture = tex_contact
+	mat_contact_shadow.albedo_color = Color(1.0, 1.0, 1.0, 1.0)
+	mat_contact_shadow.cull_mode = BaseMaterial3D.CULL_DISABLED
+
 	_shared_mats = {
+		"plaster_wall": mat_plaster_wall,
+		"plaster_vault": mat_plaster_vault,
+		"plaster_alcove": mat_plaster_alcove,
+		"parquet": mat_parquet,
+		"tile_mosaic": mat_tile_mosaic,
+		"stained_glass": mat_stained_glass,
+		"felt_border": mat_felt_border,
+		"table_top": mat_table_top,
+		"contact_shadow": mat_contact_shadow,
 		"baize_emerald": mat_baize,
 		"baize_border": mat_baize_border,
 		"walnut_polished": mat_walnut_polished,
@@ -1953,6 +1937,11 @@ func _init_lounge_materials() -> void:
 		"bulb_glow": mat_bulb_glow,
 		"lampshade_glow": mat_lampshade_glow,
 		"abajour_shade": mat_abajour_shade,
+		"desk_lamp_shade": _desk_lamp_shade_mat,
+		"left_lamp_shade": _left_lamp_shade_mat,
+		"right_lantern_glow": _right_lantern_glow_mat,
+		"window_glass": mat_window_glass,
+		"window_glass_glint": mat_window_glass_glint,
 		"leather_green": mat_leather_green,
 		"leather_green_dark": mat_leather_green_dark,
 		"velvet_curtain": mat_velvet_curtain,
@@ -2010,11 +1999,7 @@ func _init_lounge_materials() -> void:
 		"persian_carpet": mat_persian_carpet,
 		"minakari_ceramic": mat_minakari_ceramic,
 		"khatam_inlay": mat_khatam_inlay,
-		"termeh_fabric": mat_termeh_fabric,
-		"window_glass": mat_window_glass,
-		"window_glass_glint": mat_window_glass_glint,
-		"left_lamp_shade": _left_lamp_shade_mat,
-		"right_lantern_glow": _right_lantern_glow_mat
+		"termeh_fabric": mat_termeh_fabric
 	}
 
 
@@ -2034,10 +2019,13 @@ func _build_luxury_game_environment() -> void:
 	_lounge_root.name = "CafeFekrLounge3D"
 	props_root.add_child(_lounge_root)
 
-	# Backdrop container for room walls, bookcase, side tables, window & curtains (culled in 2D top-down mode for mobile speed)
 	_lounge_backdrop_root = Node3D.new()
 	_lounge_backdrop_root.name = "LoungeBackdrop3D"
 	_lounge_root.add_child(_lounge_backdrop_root)
+
+	_ceiling_root = Node3D.new()
+	_ceiling_root.name = "Ceiling3D"
+	_lounge_backdrop_root.add_child(_ceiling_root)
 
 	_steam_wisps.clear()
 	_steam_base_positions.clear()
@@ -2057,38 +2045,190 @@ func _build_luxury_game_environment() -> void:
 	_clock_hands_pivot = null
 	_samovar_teapot_pivot = null
 	_hero_book_pivot = null
+	_desk_lamp_glow_pool = null
+	_right_lantern_glow_pool = null
 
-	# 1. Foreground Luxury Carved Walnut Gaming Table, Reusable Green Felt, Corner Desk Abajour & Tea Corner
+	# 1. Low carved walnut sofreh table with green felt & gold border
+	if board_container:
+		board_container.position = Vector3(0.0, TABLE_TOP_Y, 0.0)
 	var table_root: Node3D = get_node_or_null("TableRoot") as Node3D
 	if table_root:
 		_build_foreground_gaming_table(table_root)
-		_build_desk_abajour(table_root)
 
-	# 1B. Warm Persian Parlor Rug & Corner Floor Props (visible in 3D, Steep Board & 2D Top-Down; 1 baked mesh)
+	# 2. Herringbone parquet floor & Persian rug
 	_build_floor_rug_and_corners(_lounge_root)
 
-	# 3. Back 3-Bay Classical Walnut Library Bookcase, Cove Lights, Hanging Pendants, Fairy Garland, Art & Sign
+	# 3. Warm plaster room shell: walls, barrel-vault ceiling, tile-banded pilasters
+	_build_room_shell(_lounge_backdrop_root)
+
+	# 4. Back arched alcove with built-in walnut bookshelf & brass plaque
 	_build_back_bookcase_and_sign(_lounge_backdrop_root)
 
-	# 4. Left Arched Golden-Hour Window (Stained Glass + City Skyline), Left Side Table, Brass Lamp & Club Chair
-	_build_left_window_and_lounge(_lounge_backdrop_root)
+	# 5. Left wall orosi stained-glass window with interactive casement doors
+	_build_left_stained_glass_window(_lounge_backdrop_root)
 
-	# 5. Right Crimson Velvet Curtain Drapery, Right Side Table, Steaming Teacup, Brass Lantern, Books & Plant
+	# 6. Right wall red paisley curtain + round brass samovar side table
 	_build_right_curtain_and_side_table(_lounge_backdrop_root)
 
+	# 7. Hanging brass lantern from the vault
+	_build_hanging_lantern(_lounge_backdrop_root)
 
-# ============================================================================
-# 1. FOREGROUND CARVED WALNUT GAMING TABLE & DESK ABAJOUR
-# ============================================================================
+	# 8. Warm sunlit parlor lighting
+	_apply_parlor_lighting()
+
+
+func _apply_parlor_lighting() -> void:
+	var env_node: WorldEnvironment = get_node_or_null("WorldEnvironment") as WorldEnvironment
+	if env_node and env_node.environment:
+		var env: Environment = env_node.environment
+		env.background_mode = Environment.BG_COLOR
+		env.background_color = Color(0.20, 0.13, 0.08, 1.0)
+		env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
+		env.ambient_light_color = Color(1.0, 0.90, 0.78, 1.0)
+		env.ambient_light_energy = 0.64
+		env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+		env.tonemap_exposure = 0.98
+		env.glow_enabled = false
+
+	var sun: DirectionalLight3D = get_node_or_null("SunLight") as DirectionalLight3D
+	if sun:
+		sun.look_at_from_position(Vector3(-4.5, 2.7, -1.5), Vector3(0.2, 0.2, 0.0), Vector3.UP)
+		sun.light_color = Color(1.0, 0.90, 0.74)
+		sun.light_energy = 1.35
+		sun.light_specular = 0.25
+		sun.shadow_enabled = not _is_mobile_gpu
+		sun.directional_shadow_mode = DirectionalLight3D.SHADOW_ORTHOGONAL
+		sun.directional_shadow_max_distance = 9.0
+		sun.shadow_blur = 0.35
+		sun.shadow_bias = 0.04
+
+	var lantern_light: OmniLight3D = get_node_or_null("TableLampLight") as OmniLight3D
+	if lantern_light:
+		lantern_light.position = Vector3(0.0, 1.92, -0.55)
+		lantern_light.light_color = Color(1.0, 0.80, 0.50)
+		lantern_light.light_energy = 1.30
+		lantern_light.light_specular = 0.0
+		lantern_light.omni_range = 5.5
+		lantern_light.omni_attenuation = 1.2
+		lantern_light.shadow_enabled = false
+		lantern_light.visible = true
+
+	var fill_light: OmniLight3D = get_node_or_null("WallFillLight") as OmniLight3D
+	if fill_light:
+		fill_light.position = Vector3(-0.6, 1.5, 0.8)
+		fill_light.light_color = Color(1.0, 0.90, 0.78)
+		fill_light.light_energy = 0.45
+		fill_light.light_specular = 0.0
+		fill_light.omni_range = 7.0
+		fill_light.omni_attenuation = 1.0
+		fill_light.shadow_enabled = false
+		fill_light.visible = true
+
+
+func _build_room_shell(parent: Node3D) -> void:
+	var mat_wall: Material = _shared_mats["plaster_wall"]
+	var mat_vault: Material = _shared_mats["plaster_vault"]
+	var mat_walnut_mid: Material = _shared_mats["walnut_mid"]
+	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
+	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
+	var mat_tile: Material = _shared_mats["tile_mosaic"]
+	var mat_parquet: Material = _shared_mats["parquet"]
+
+	# Floor: herringbone walnut parquet
+	var floor_mesh: MeshInstance3D = get_node_or_null("FloorMesh") as MeshInstance3D
+	if floor_mesh:
+		var pm: PlaneMesh = PlaneMesh.new()
+		pm.size = Vector2(3.7, 7.0)
+		pm.material = mat_parquet
+		floor_mesh.mesh = pm
+		floor_mesh.position = Vector3(0.0, ROOM_FLOOR_Y, 0.85)
+		floor_mesh.rotation_degrees = Vector3.ZERO
+		floor_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	var old_wall: Node = get_node_or_null("WallMesh")
+	if old_wall:
+		(old_wall as Node3D).visible = false
+	var old_wain: Node = get_node_or_null("WallWainscot")
+	if old_wain:
+		(old_wain as Node3D).visible = false
+
+	var shell: Node3D = Node3D.new()
+	shell.name = "ParlorShell3D"
+	parent.add_child(shell)
+
+	var wall_h: float = ROOM_WALL_TOP - ROOM_FLOOR_Y
+	var wall_cy: float = ROOM_FLOOR_Y + wall_h * 0.5
+	var room_depth: float = ROOM_FRONT_Z - ROOM_BACK_Z
+	var room_cz: float = (ROOM_FRONT_Z + ROOM_BACK_Z) * 0.5
+
+	# Back & front walls
+	_add_box(shell, Vector3(ROOM_HALF_W * 2.0, wall_h, 0.2), Vector3(0.0, wall_cy, ROOM_BACK_Z), mat_wall)
+	_add_box(shell, Vector3(ROOM_HALF_W * 2.0, wall_h, 0.2), Vector3(0.0, wall_cy, ROOM_FRONT_Z), mat_wall)
+	# Right wall
+	_add_box(shell, Vector3(0.2, wall_h, room_depth), Vector3(ROOM_HALF_W, wall_cy, room_cz), mat_wall)
+	# Left wall built around the window opening
+	var win_h: float = WINDOW_Y_MAX - WINDOW_Y_MIN
+	var left_below_h: float = WINDOW_Y_MIN - ROOM_FLOOR_Y
+	_add_box(shell, Vector3(0.2, left_below_h, room_depth), Vector3(-ROOM_HALF_W, ROOM_FLOOR_Y + left_below_h * 0.5, room_cz), mat_wall)
+	var left_above_h: float = (ROOM_FLOOR_Y + wall_h) - WINDOW_Y_MAX
+	_add_box(shell, Vector3(0.2, left_above_h, room_depth), Vector3(-ROOM_HALF_W, WINDOW_Y_MAX + left_above_h * 0.5, room_cz), mat_wall)
+	var left_back_len: float = WINDOW_Z_MIN - ROOM_BACK_Z
+	_add_box(shell, Vector3(0.2, win_h, left_back_len), Vector3(-ROOM_HALF_W, WINDOW_Y_MIN + win_h * 0.5, ROOM_BACK_Z + left_back_len * 0.5), mat_wall)
+	var left_front_len: float = ROOM_FRONT_Z - WINDOW_Z_MAX
+	_add_box(shell, Vector3(0.2, win_h, left_front_len), Vector3(-ROOM_HALF_W, WINDOW_Y_MIN + win_h * 0.5, WINDOW_Z_MAX + left_front_len * 0.5), mat_wall)
+
+	# Dark walnut baseboards
+	_add_box(shell, Vector3(ROOM_HALF_W * 2.0 - 0.1, 0.15, 0.05), Vector3(0.0, ROOM_FLOOR_Y + 0.075, ROOM_INNER_BACK_Z + 0.025), mat_walnut_dark)
+	_add_box(shell, Vector3(0.05, 0.15, room_depth - 0.1), Vector3(ROOM_INNER_HALF_W - 0.025, ROOM_FLOOR_Y + 0.075, room_cz), mat_walnut_dark)
+	_add_box(shell, Vector3(0.05, 0.15, room_depth - 0.1), Vector3(-ROOM_INNER_HALF_W + 0.025, ROOM_FLOOR_Y + 0.075, room_cz), mat_walnut_dark)
+
+	# Two walnut pilasters with turquoise tile mosaic bands flanking the alcove
+	for side_s: float in [-1.0, 1.0]:
+		var px: float = side_s * 1.36
+		var pz: float = -2.42
+		_add_box(shell, Vector3(0.30, wall_h, 0.28), Vector3(px, wall_cy, pz), mat_walnut_mid)
+		_add_box(shell, Vector3(0.36, 0.20, 0.34), Vector3(px, ROOM_FLOOR_Y + 0.10, pz), mat_walnut_dark)
+		_add_box(shell, Vector3(0.38, 0.10, 0.36), Vector3(px, ROOM_FLOOR_Y + 0.22, pz), mat_walnut_pol)
+		_add_box(shell, Vector3(0.38, 0.14, 0.36), Vector3(px, ROOM_WALL_TOP - 0.10, pz), mat_walnut_pol)
+		_add_box(shell, Vector3(0.42, 0.08, 0.40), Vector3(px, ROOM_WALL_TOP - 0.02, pz), mat_walnut_dark)
+		for band_y: float in [0.36, 1.52]:
+			_add_box(shell, Vector3(0.32, 0.24, 0.30), Vector3(px, band_y, pz), mat_tile)
+			_add_box(shell, Vector3(0.34, 0.03, 0.32), Vector3(px, band_y + 0.135, pz), mat_walnut_pol)
+			_add_box(shell, Vector3(0.34, 0.03, 0.32), Vector3(px, band_y - 0.135, pz), mat_walnut_pol)
+
+	var baked_shell: MeshInstance3D = _bake_static_branch_to_merged_mesh(shell, "BakedParlorShellMesh")
+	if baked_shell:
+		baked_shell.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
 
 func _build_foreground_gaming_table(table_root: Node3D) -> void:
 	var mat_baize: Material = _shared_mats["baize_emerald"]
-	var mat_baize_border: Material = _shared_mats["baize_border"]
+	var mat_felt_border: Material = _shared_mats["felt_border"]
+	var mat_table_top: Material = _shared_mats["table_top"]
 	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
 	var mat_walnut_mid: Material = _shared_mats["walnut_mid"]
 	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
 	var mat_brass: Material = _shared_mats["brass"]
 	var mat_aged_brass: Material = _shared_mats["aged_brass"]
+
+	var top_y: float = TABLE_TOP_Y
+	var felt_y: float = top_y - 0.0145
+
+	# Soft grounding contact shadow on the rug beneath the low table (1 cheap unshaded plane)
+	var old_shadow: Node = table_root.get_node_or_null("TableContactShadow")
+	if old_shadow:
+		old_shadow.queue_free()
+	var contact_shadow: MeshInstance3D = _add_plane(table_root, Vector2(2.75, 2.65), Vector3(0.0, -0.7655, 0.0), _shared_mats["contact_shadow"])
+	contact_shadow.name = "TableContactShadow"
+	contact_shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	if table_root.has_node("TableMesh"):
+		var t_mesh: MeshInstance3D = table_root.get_node("TableMesh") as MeshInstance3D
+		var bm_top: BoxMesh = BoxMesh.new()
+		bm_top.size = Vector3(1.96, 0.055, 1.88)
+		bm_top.material = mat_table_top
+		t_mesh.mesh = bm_top
+		t_mesh.position = Vector3(0.0, felt_y - 0.0285, 0.0)
+		t_mesh.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 	if table_root.has_node("TableMat"):
 		var tm_node: MeshInstance3D = table_root.get_node("TableMat") as MeshInstance3D
@@ -2096,19 +2236,15 @@ func _build_foreground_gaming_table(table_root: Node3D) -> void:
 		bm.size = Vector3(1.56, 0.008, 1.52)
 		bm.material = mat_baize
 		tm_node.mesh = bm
-		tm_node.position = Vector3(0.0, 0.062, 0.0)
-
-	if table_root.has_node("TableMesh"):
-		var t_mesh: MeshInstance3D = table_root.get_node("TableMesh") as MeshInstance3D
-		var bm_top: BoxMesh = BoxMesh.new()
-		bm_top.size = Vector3(1.96, 0.065, 1.88)
-		bm_top.material = mat_walnut_dark
-		t_mesh.mesh = bm_top
-		t_mesh.position = Vector3(0.0, 0.025, 0.0)
+		tm_node.position = Vector3(0.0, felt_y - 0.004, 0.0)
+		tm_node.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 	if table_root.has_node("TableRim"):
-		var t_rim: MeshInstance3D = table_root.get_node("TableRim") as MeshInstance3D
-		t_rim.visible = false
+		(table_root.get_node("TableRim") as Node3D).visible = false
+	for hidden_name: String in ["TablePedestal", "Foot1", "Foot2"]:
+		var hn: Node = table_root.get_node_or_null(hidden_name)
+		if hn:
+			(hn as Node3D).visible = false
 
 	var old_frame: Node = table_root.get_node_or_null("LuxuryArenaFrame")
 	if old_frame:
@@ -2118,441 +2254,118 @@ func _build_foreground_gaming_table(table_root: Node3D) -> void:
 	arena_frame.name = "LuxuryArenaFrame"
 	table_root.add_child(arena_frame)
 
-	# Recessed dark-emerald felt border channel around the edge of the playing surface
-	var felt_half_x: float = 0.76
-	var felt_half_z: float = 0.74
-	_add_box(arena_frame, Vector3(felt_half_x * 2.0, 0.002, 0.028), Vector3(0.0, 0.0655, -felt_half_z), mat_baize_border)
-	_add_box(arena_frame, Vector3(felt_half_x * 2.0, 0.002, 0.028), Vector3(0.0, 0.0655, felt_half_z), mat_baize_border)
-	_add_box(arena_frame, Vector3(0.028, 0.002, felt_half_z * 2.0), Vector3(-felt_half_x, 0.0655, 0.0), mat_baize_border)
-	_add_box(arena_frame, Vector3(0.028, 0.002, felt_half_z * 2.0), Vector3(felt_half_x, 0.0655, 0.0), mat_baize_border)
+	# Green felt with woven gold ornamental border (top face)
+	_add_plane(arena_frame, Vector2(1.56, 1.52), Vector3(0.0, felt_y + 0.0005, 0.0), mat_felt_border)
 
-	# Inner stepped mahogany/brass fillet molding framing the green felt
+	# Inner dark lip framing the felt
 	var inner_x: float = 0.78
 	var inner_z: float = 0.76
-	_add_box(arena_frame, Vector3(inner_x * 2.0 + 0.04, 0.014, 0.024), Vector3(0.0, 0.069, -inner_z), mat_walnut_dark)
-	_add_box(arena_frame, Vector3(inner_x * 2.0 + 0.04, 0.014, 0.024), Vector3(0.0, 0.069, inner_z), mat_walnut_dark)
-	_add_box(arena_frame, Vector3(0.024, 0.014, inner_z * 2.0), Vector3(-inner_x, 0.069, 0.0), mat_walnut_dark)
-	_add_box(arena_frame, Vector3(0.024, 0.014, inner_z * 2.0), Vector3(inner_x, 0.069, 0.0), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(inner_x * 2.0 + 0.04, 0.014, 0.024), Vector3(0.0, felt_y - 0.003, -inner_z), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(inner_x * 2.0 + 0.04, 0.014, 0.024), Vector3(0.0, felt_y - 0.003, inner_z), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(0.024, 0.014, inner_z * 2.0), Vector3(-inner_x, felt_y - 0.003, 0.0), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(0.024, 0.014, inner_z * 2.0), Vector3(inner_x, felt_y - 0.003, 0.0), mat_walnut_dark)
 
-	# Fine antique-gold pinstripe along the inner wooden lip
-	_add_box(arena_frame, Vector3(inner_x * 2.0, 0.003, 0.006), Vector3(0.0, 0.0765, -inner_z + 0.008), mat_aged_brass)
-	_add_box(arena_frame, Vector3(inner_x * 2.0, 0.003, 0.006), Vector3(0.0, 0.0765, inner_z - 0.008), mat_aged_brass)
-	_add_box(arena_frame, Vector3(0.006, 0.003, inner_z * 2.0), Vector3(-inner_x + 0.008, 0.0765, 0.0), mat_aged_brass)
-	_add_box(arena_frame, Vector3(0.006, 0.003, inner_z * 2.0), Vector3(inner_x - 0.008, 0.0765, 0.0), mat_aged_brass)
-
-	# Wide Polished Walnut Top Rails
+	# Wide polished walnut top rails
 	var rail_w: float = 0.21
 	var rail_h: float = 0.022
-	var rail_y: float = 0.073
+	var rail_y: float = top_y - 0.007
 	var rail_cx: float = inner_x + rail_w * 0.5
 	var rail_cz: float = inner_z + rail_w * 0.5
 	var full_w: float = (inner_x + rail_w) * 2.0
 	var full_d: float = (inner_z + rail_w) * 2.0
-
 	_add_box(arena_frame, Vector3(full_w, rail_h, rail_w), Vector3(0.0, rail_y, -rail_cz), mat_walnut_pol)
 	_add_box(arena_frame, Vector3(full_w, rail_h, rail_w), Vector3(0.0, rail_y, rail_cz), mat_walnut_pol)
 	_add_box(arena_frame, Vector3(rail_w, rail_h, inner_z * 2.0), Vector3(-rail_cx, rail_y, 0.0), mat_walnut_pol)
 	_add_box(arena_frame, Vector3(rail_w, rail_h, inner_z * 2.0), Vector3(rail_cx, rail_y, 0.0), mat_walnut_pol)
 
-	# Molded Outer Bullnose Lip & Recessed Groove on the Walnut Rails
+	# Molded outer bullnose lip
 	var groove_x: float = inner_x + rail_w * 0.76
 	var groove_z: float = inner_z + rail_w * 0.76
-	_add_box(arena_frame, Vector3(groove_x * 2.0, 0.004, 0.010), Vector3(0.0, 0.0845, -groove_z), mat_walnut_dark)
-	_add_box(arena_frame, Vector3(groove_x * 2.0, 0.004, 0.010), Vector3(0.0, 0.0845, groove_z), mat_walnut_dark)
-	_add_box(arena_frame, Vector3(0.010, 0.004, groove_z * 2.0), Vector3(-groove_x, 0.0845, 0.0), mat_walnut_dark)
-	_add_box(arena_frame, Vector3(0.010, 0.004, groove_z * 2.0), Vector3(groove_x, 0.0845, 0.0), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(groove_x * 2.0, 0.004, 0.010), Vector3(0.0, top_y + 0.0045, -groove_z), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(groove_x * 2.0, 0.004, 0.010), Vector3(0.0, top_y + 0.0045, groove_z), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(0.010, 0.004, groove_z * 2.0), Vector3(-groove_x, top_y + 0.0045, 0.0), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(0.010, 0.004, groove_z * 2.0), Vector3(groove_x, top_y + 0.0045, 0.0), mat_walnut_dark)
 
-	# Outer Stepped Ogee Rim Overhang
-	_add_box(arena_frame, Vector3(full_w + 0.06, 0.028, 0.032), Vector3(0.0, 0.056, -(inner_z + rail_w + 0.01)), mat_walnut_mid)
-	_add_box(arena_frame, Vector3(full_w + 0.06, 0.028, 0.032), Vector3(0.0, 0.056, (inner_z + rail_w + 0.01)), mat_walnut_mid)
-	_add_box(arena_frame, Vector3(0.032, 0.028, full_d + 0.06), Vector3(-(inner_x + rail_w + 0.01), 0.056, 0.0), mat_walnut_mid)
-	_add_box(arena_frame, Vector3(0.032, 0.028, full_d + 0.06), Vector3((inner_x + rail_w + 0.01), 0.056, 0.0), mat_walnut_mid)
+	# Outer stepped ogee rim overhang
+	_add_box(arena_frame, Vector3(full_w + 0.06, 0.026, 0.032), Vector3(0.0, top_y - 0.024, -(inner_z + rail_w + 0.01)), mat_walnut_mid)
+	_add_box(arena_frame, Vector3(full_w + 0.06, 0.026, 0.032), Vector3(0.0, top_y - 0.024, (inner_z + rail_w + 0.01)), mat_walnut_mid)
+	_add_box(arena_frame, Vector3(0.032, 0.026, full_d + 0.06), Vector3(-(inner_x + rail_w + 0.01), top_y - 0.024, 0.0), mat_walnut_mid)
+	_add_box(arena_frame, Vector3(0.032, 0.026, full_d + 0.06), Vector3((inner_x + rail_w + 0.01), top_y - 0.024, 0.0), mat_walnut_mid)
 
-	# 4 Ornate Sculpted Gold/Brass Corner Scroll Appliques at the 4 Inner Corners of the Felt Frame
-	_build_table_corner_scroll(arena_frame, Vector3(-0.73, 0.072, -0.71), 1.0, 1.0, mat_brass, mat_aged_brass)
-	_build_table_corner_scroll(arena_frame, Vector3(0.73, 0.072, -0.71), -1.0, 1.0, mat_brass, mat_aged_brass)
-	_build_table_corner_scroll(arena_frame, Vector3(-0.65, 0.072, 0.71), 1.0, -1.0, mat_brass, mat_aged_brass)
-	_build_table_corner_scroll(arena_frame, Vector3(0.65, 0.072, 0.71), -1.0, -1.0, mat_brass, mat_aged_brass)
-
-	# Carved Front & Side Table Apron with Molded Panels & Corner Rosette Blocks
-	var apron_y: float = -0.075
-	var apron_h: float = 0.17
+	# Low carved apron with molded panels (sofreh table proportions)
+	var apron_y: float = felt_y - 0.1055
+	var apron_h: float = 0.10
 	var apron_z: float = 0.93
 	var apron_x: float = 0.95
-
 	_add_box(arena_frame, Vector3(1.88, apron_h, 0.045), Vector3(0.0, apron_y, apron_z), mat_walnut_dark)
 	_add_box(arena_frame, Vector3(1.88, apron_h, 0.045), Vector3(0.0, apron_y, -apron_z), mat_walnut_dark)
 	_add_box(arena_frame, Vector3(0.045, apron_h, 1.82), Vector3(-apron_x, apron_y, 0.0), mat_walnut_dark)
 	_add_box(arena_frame, Vector3(0.045, apron_h, 1.82), Vector3(apron_x, apron_y, 0.0), mat_walnut_dark)
-
-	_add_box(arena_frame, Vector3(1.16, 0.10, 0.018), Vector3(0.0, apron_y, apron_z + 0.022), mat_walnut_mid)
-	_add_box(arena_frame, Vector3(1.10, 0.07, 0.022), Vector3(0.0, apron_y, apron_z + 0.024), mat_walnut_dark)
-	_add_box(arena_frame, Vector3(1.92, 0.022, 0.058), Vector3(0.0, apron_y + 0.078, apron_z), mat_walnut_mid)
-	_add_box(arena_frame, Vector3(1.92, 0.024, 0.062), Vector3(0.0, apron_y - 0.078, apron_z), mat_walnut_mid)
-
+	_add_box(arena_frame, Vector3(1.16, 0.062, 0.018), Vector3(0.0, apron_y, apron_z + 0.022), mat_walnut_mid)
+	_add_box(arena_frame, Vector3(1.10, 0.042, 0.022), Vector3(0.0, apron_y, apron_z + 0.024), mat_walnut_dark)
+	_add_box(arena_frame, Vector3(1.92, 0.018, 0.058), Vector3(0.0, apron_y + 0.047, apron_z), mat_walnut_mid)
+	_add_box(arena_frame, Vector3(1.92, 0.020, 0.062), Vector3(0.0, apron_y - 0.047, apron_z), mat_walnut_mid)
 	for side_sign: float in [-1.0, 1.0]:
 		var rx: float = side_sign * 0.65
 		var rz: float = apron_z + 0.025
-		_add_box(arena_frame, Vector3(0.16, 0.15, 0.028), Vector3(rx, apron_y, rz), mat_walnut_mid)
-		_add_box(arena_frame, Vector3(0.125, 0.115, 0.032), Vector3(rx, apron_y, rz + 0.003), mat_walnut_dark)
-		_add_sphere(arena_frame, 0.018, 0.016, Vector3(rx, apron_y, rz + 0.020), mat_aged_brass)
-		for p_i: int in range(8):
-			var ang: float = float(p_i) * PI * 0.25
-			var px: float = rx + cos(ang) * 0.032
-			var py: float = apron_y + sin(ang) * 0.032
-			_add_sphere(arena_frame, 0.013, 0.012, Vector3(px, py, rz + 0.018), mat_walnut_pol)
+		_add_box(arena_frame, Vector3(0.16, 0.085, 0.028), Vector3(rx, apron_y, rz), mat_walnut_mid)
+		_add_box(arena_frame, Vector3(0.125, 0.058, 0.032), Vector3(rx, apron_y, rz + 0.003), mat_walnut_dark)
+		_add_sphere(arena_frame, 0.016, 0.014, Vector3(rx, apron_y, rz + 0.020), mat_aged_brass)
 
+	# Short turned legs with brass collars and foot caps
+	var leg_top: float = apron_y - apron_h * 0.5
+	var leg_h: float = leg_top - ROOM_FLOOR_Y
+	var leg_cy: float = ROOM_FLOOR_Y + leg_h * 0.5
 	for lx_sign: float in [-1.0, 1.0]:
 		for lz_sign: float in [-1.0, 1.0]:
 			var leg_x: float = lx_sign * 0.84
 			var leg_z: float = lz_sign * 0.84
-			_add_cyl(arena_frame, 0.068, 0.052, 0.64, Vector3(leg_x, -0.46, leg_z), mat_walnut_dark, Vector3.ZERO, 12)
-			_add_sphere(arena_frame, 0.078, 0.095, Vector3(leg_x, -0.26, leg_z), mat_walnut_mid)
+			_add_cyl(arena_frame, 0.068, 0.048, leg_h, Vector3(leg_x, leg_cy, leg_z), mat_walnut_dark, Vector3.ZERO, 12)
+			_add_cyl(arena_frame, 0.074, 0.074, 0.018, Vector3(leg_x, leg_top - 0.012, leg_z), mat_aged_brass, Vector3.ZERO, 12)
+			_add_sphere(arena_frame, 0.062, 0.075, Vector3(leg_x, leg_top - 0.055, leg_z), mat_walnut_mid, Vector3.ZERO, 10)
+			_add_cyl(arena_frame, 0.054, 0.058, 0.022, Vector3(leg_x, ROOM_FLOOR_Y + 0.011, leg_z), mat_aged_brass, Vector3.ZERO, 12)
 
-	# Shiraz Khatam-Kari marquetry inset panel on the front carved table apron
-	_add_box(arena_frame, Vector3(1.06, 0.062, 0.025), Vector3(0.0, apron_y, apron_z + 0.025), _shared_mats["khatam_inlay"])
+	# Senior polish: polished edge highlight strips along the outer rim
+	for edge_s: float in [-1.0, 1.0]:
+		_add_box(arena_frame, Vector3(full_w + 0.07, 0.006, 0.018), Vector3(0.0, top_y + 0.0055, edge_s * (inner_z + rail_w + 0.012)), mat_walnut_pol)
+		_add_box(arena_frame, Vector3(0.018, 0.006, full_d + 0.07), Vector3(edge_s * (inner_x + rail_w + 0.012), top_y + 0.0055, 0.0), mat_walnut_pol)
 
-	# Cozy Persian Parlor Corner Props on Outer Walnut Rails (strictly outside felt |X|>0.78 or |Z|>0.76)
-	_build_table_persian_tea_tray(arena_frame, Vector3(0.86, 0.084, -0.86))
-	_build_table_brass_hourglass(arena_frame, Vector3(-0.52, 0.084, -0.87))
-	_build_table_khatam_box(arena_frame, Vector3(0.48, 0.084, -0.88))
-	_build_table_ajil_dish(arena_frame, Vector3(0.88, 0.084, -0.58))
-	# Textured Persian Mina-Kari & Brass Corner Inlays on the Front-Left & Front-Right Walnut Corners
-	for corner_s: float in [-1.0, 1.0]:
-		var cx_in: float = corner_s * 0.88
-		_add_box(arena_frame, Vector3(0.088, 0.003, 0.088), Vector3(cx_in, 0.085, 0.86), mat_aged_brass, Vector3(0.0, 45.0, 0.0))
-		_add_plane(arena_frame, Vector2(0.068, 0.068), Vector3(cx_in, 0.0875, 0.86), _shared_mats["minakari_ceramic"], Vector3(0.0, 45.0, 0.0))
+	# Brass corner brackets on the four outer corners of the table top
+	for cx_s: float in [-1.0, 1.0]:
+		for cz_s: float in [-1.0, 1.0]:
+			_add_box(arena_frame, Vector3(0.12, 0.005, 0.045), Vector3(cx_s * 0.925, top_y + 0.0065, cz_s * 0.90), mat_brass)
+			_add_box(arena_frame, Vector3(0.045, 0.005, 0.12), Vector3(cx_s * 0.9625, top_y + 0.0065, cz_s * 0.8625), mat_brass)
+			_add_sphere(arena_frame, 0.012, 0.010, Vector3(cx_s * 0.945, top_y + 0.0085, cz_s * 0.885), mat_aged_brass, Vector3.ZERO, 8)
 
-	# Bake all table frame moldings, corner scrolls, rosettes, legs & rail props into 1 single draw-call mesh!
-	_bake_static_branch_to_merged_mesh(arena_frame, "BakedTableFrameMesh")
-
-
-func _build_table_corner_scroll(parent: Node3D, corner_pos: Vector3, dir_x: float, dir_z: float, mat_brass: Material, mat_aged_brass: Material) -> void:
-	var scroll_root: Node3D = Node3D.new()
-	scroll_root.position = corner_pos
-	parent.add_child(scroll_root)
-
-	_add_cyl(scroll_root, 0.034, 0.040, 0.012, Vector3(0.0, 0.006, 0.0), mat_aged_brass, Vector3.ZERO, 10)
-	_add_sphere(scroll_root, 0.024, 0.018, Vector3(0.0, 0.010, 0.0), mat_brass)
-	_add_torus(scroll_root, 0.024, 0.034, Vector3(0.0, 0.008, 0.0), mat_brass)
-	_add_sphere(scroll_root, 0.018, 0.014, Vector3(dir_x * 0.026, 0.009, dir_z * 0.026), mat_brass)
-
-	for step_i: int in range(1, 5):
-		var t: float = float(step_i)
-		var sx: float = dir_x * (0.028 + t * 0.026)
-		var sz: float = -dir_z * (0.006 - sin(t * 0.8) * 0.010)
-		var r_s: float = 0.020 - t * 0.003
-		_add_sphere(scroll_root, r_s, 0.013, Vector3(sx, 0.008, sz), mat_brass)
-	_add_torus(scroll_root, 0.014, 0.022, Vector3(dir_x * 0.075, 0.008, -dir_z * 0.012), mat_brass)
-	_add_torus(scroll_root, 0.010, 0.016, Vector3(dir_x * 0.125, 0.008, dir_z * 0.006), mat_aged_brass)
-
-	for step_j: int in range(1, 5):
-		var tj: float = float(step_j)
-		var sz_j: float = dir_z * (0.028 + tj * 0.026)
-		var sx_j: float = -dir_x * (0.006 - sin(tj * 0.8) * 0.010)
-		var r_sj: float = 0.020 - tj * 0.003
-		_add_sphere(scroll_root, r_sj, 0.013, Vector3(sx_j, 0.008, sz_j), mat_brass)
-	_add_torus(scroll_root, 0.014, 0.022, Vector3(-dir_x * 0.012, 0.008, dir_z * 0.075), mat_brass)
-	_add_torus(scroll_root, 0.010, 0.016, Vector3(dir_x * 0.006, 0.008, dir_z * 0.125), mat_aged_brass)
-
-
-func _build_desk_abajour(table_root: Node3D) -> void:
-	var old_abajour: Node = table_root.get_node_or_null("DeskAbajour")
-	if old_abajour:
-		old_abajour.queue_free()
-
-	# Positioned on the upper-left polished walnut rail corner of the gaming desk,
-	# completely outside the central green felt playing surface so it never blocks any game board!
-	var abajour: Node3D = Node3D.new()
-	abajour.name = "DeskAbajour"
-	abajour.position = Vector3(-0.76, 0.084, -0.82)
-	table_root.add_child(abajour)
-
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged_brass: Material = _shared_mats["aged_brass"]
-	var mat_jade: Material = _shared_mats["emerald_jade"]
-	var mat_shade: Material = _shared_mats["abajour_shade"]
-	var mat_bulb: Material = _shared_mats["bulb_glow"]
-	var mat_baize: Material = _shared_mats["baize_border"]
-
-	var b_lamp: MeshInstance3D = Mobile3DAssets.create_cafe_abajour(0.325, mat_brass, mat_shade)
-	if b_lamp != null:
-		abajour.add_child(b_lamp)
-	else:
-		# Protective Emerald Felt Coaster Pad & Stepped Antique Brass Plinth
-		_add_cyl(abajour, 0.078, 0.082, 0.005, Vector3(0.0, 0.0025, 0.0), mat_baize, Vector3.ZERO, 14)
-		_add_cyl(abajour, 0.068, 0.076, 0.016, Vector3(0.0, 0.012, 0.0), mat_aged_brass, Vector3.ZERO, 16)
-		_add_cyl(abajour, 0.048, 0.064, 0.018, Vector3(0.0, 0.028, 0.0), mat_brass, Vector3.ZERO, 16)
-		_add_torus(abajour, 0.036, 0.048, Vector3(0.0, 0.038, 0.0), mat_brass, Vector3.ZERO, 14)
-		_add_sphere(abajour, 0.042, 0.062, Vector3(0.0, 0.072, 0.0), mat_jade, Vector3.ZERO, 14)
-		_add_torus(abajour, 0.032, 0.044, Vector3(0.0, 0.072, 0.0), mat_brass, Vector3.ZERO, 14)
-		_add_cyl(abajour, 0.018, 0.024, 0.075, Vector3(0.0, 0.132, 0.0), mat_brass, Vector3.ZERO, 12)
-		_add_sphere(abajour, 0.024, 0.030, Vector3(0.0, 0.168, 0.0), mat_aged_brass, Vector3.ZERO, 12)
-		for chain_s: float in [-1.0, 1.0]:
-			var cx: float = chain_s * 0.034
-			_add_cyl(abajour, 0.0025, 0.0025, 0.052, Vector3(cx, 0.155, 0.012), mat_brass, Vector3.ZERO, 6)
-			_add_sphere(abajour, 0.0065, 0.012, Vector3(cx, 0.126, 0.012), mat_brass, Vector3.ZERO, 8)
-		var shade_y: float = 0.228
-		_add_sphere(abajour, 0.026, 0.042, Vector3(0.0, shade_y - 0.02, 0.0), mat_bulb, Vector3.ZERO, 10)
-		_add_cyl(abajour, 0.066, 0.132, 0.128, Vector3(0.0, shade_y, 0.0), mat_shade, Vector3.ZERO, 20)
-		_add_torus(abajour, 0.062, 0.070, Vector3(0.0, shade_y + 0.064, 0.0), mat_brass, Vector3.ZERO, 18)
-		_add_torus(abajour, 0.128, 0.136, Vector3(0.0, shade_y - 0.064, 0.0), mat_brass, Vector3.ZERO, 20)
-		_add_cyl(abajour, 0.006, 0.014, 0.026, Vector3(0.0, shade_y + 0.078, 0.0), mat_brass, Vector3.ZERO, 10)
-		_add_sphere(abajour, 0.010, 0.018, Vector3(0.0, shade_y + 0.095, 0.0), mat_brass, Vector3.ZERO, 10)
-		_bake_interactive_prop_branch(abajour, "BakedDeskAbajourMesh")
-	_desk_lamp_glow_pool = _create_warm_glow_pool(Vector2(0.58, 0.58), Vector3(0.0, 0.002, 0.0))
-	_desk_lamp_glow_pool.visible = _desk_lamp_on
-	abajour.add_child(_desk_lamp_glow_pool)
-	_register_interactive_prop("desk_abajour", abajour, Vector3(0.0, 0.18, 0.0), 0.17)
-
-
-func _get_warm_glow_pool_material() -> StandardMaterial3D:
-	if _warm_glow_pool_mat != null:
-		return _warm_glow_pool_mat
-	const SZ: int = 64
-	var img := Image.create(SZ, SZ, false, Image.FORMAT_RGBA8)
-	var center: float = (float(SZ) - 1.0) * 0.5
-	var inv_r: float = 1.0 / (center - 1.0)
-	for y in range(SZ):
-		var dy: float = (float(y) - center) * inv_r
-		for x in range(SZ):
-			var dx: float = (float(x) - center) * inv_r
-			var r2: float = dx * dx + dy * dy
-			var alpha: float = 0.0
-			if r2 < 1.0:
-				var t: float = 1.0 - r2
-				alpha = t * t * 0.24
-			img.set_pixel(x, y, Color(1.0, 0.78, 0.36, alpha))
-	var tex := ImageTexture.create_from_image(img)
-	var mat := StandardMaterial3D.new()
-	mat.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	mat.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	mat.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	mat.albedo_texture = tex
-	mat.albedo_color = Color.WHITE
-	mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR
-	mat.cull_mode = BaseMaterial3D.CULL_BACK
-	_warm_glow_pool_mat = mat
-	return _warm_glow_pool_mat
-
-
-func _create_warm_glow_pool(pool_size: Vector2, local_pos: Vector3) -> MeshInstance3D:
-	var mi := MeshInstance3D.new()
-	var pm := PlaneMesh.new()
-	pm.size = pool_size
-	mi.mesh = pm
-	mi.material_override = _get_warm_glow_pool_material()
-	mi.position = local_pos
-	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	mi.set_meta("skip_bake", true)
-	return mi
-
-
-# ============================================================================
-# 3. BACK 3-BAY CLASSICAL LIBRARY BOOKCASE, SCONCES & "کافه فکر" SIGN
-# ============================================================================
-
-func _build_back_bookcase_and_sign(parent: Node3D) -> void:
-	var bc: Node3D = Node3D.new()
-	bc.name = "BackBookcase3D"
-	bc.position = Vector3(0.0, 0.0, -2.38)
-	parent.add_child(bc)
-
-	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
-	var mat_walnut_mid: Material = _shared_mats["walnut_mid"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_mahogany: Material = _shared_mats["mahogany"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged_brass: Material = _shared_mats["aged_brass"]
-	var mat_shade: Material = _shared_mats["lampshade_glow"]
-
-	# Back Wood Paneling Wall
-	_add_box(bc, Vector3(3.40, 2.90, 0.06), Vector3(0.0, 0.65, -0.14), mat_walnut_dark)
-
-	# 4 Fluted Vertical Bookcase Pilasters
-	var pilaster_xs: Array[float] = [-1.24, -0.68, 0.68, 1.24]
-	for px: float in pilaster_xs:
-		_add_box(bc, Vector3(0.085, 2.75, 0.24), Vector3(px, 0.60, 0.0), mat_walnut_mid)
-		_add_box(bc, Vector3(0.105, 0.08, 0.27), Vector3(px, 1.52, 0.01), mat_walnut_pol)
-		_add_box(bc, Vector3(0.105, 0.06, 0.26), Vector3(px, 0.54, 0.01), mat_walnut_pol)
-		if absf(px) < 0.9:
-			_add_box(bc, Vector3(0.036, 0.22, 0.03), Vector3(px, 1.38, 0.125), mat_aged_brass)
-
+	# Brass inlay line and central medallion on the carved apron
+	_add_box(arena_frame, Vector3(1.04, 0.012, 0.006), Vector3(0.0, apron_y, apron_z + 0.036), mat_aged_brass)
 	for side_s: float in [-1.0, 1.0]:
-		_add_box(bc, Vector3(0.16, 2.75, 0.22), Vector3(side_s * 1.34, 0.60, 0.02), mat_walnut_mid)
+		_add_box(arena_frame, Vector3(0.006, 0.012, 1.02), Vector3(side_s * (apron_x + 0.025), apron_y, 0.0), mat_aged_brass)
+	_add_cyl(arena_frame, 0.042, 0.042, 0.012, Vector3(0.0, apron_y, apron_z + 0.038), mat_brass, Vector3(90.0, 0.0, 0.0), 14)
+	_add_cyl(arena_frame, 0.026, 0.026, 0.016, Vector3(0.0, apron_y, apron_z + 0.040), mat_aged_brass, Vector3(90.0, 0.0, 0.0), 12)
+	_add_sphere(arena_frame, 0.011, 0.011, Vector3(0.0, apron_y, apron_z + 0.050), mat_brass, Vector3.ZERO, 8)
 
-	# Full-Width Upper Attic Bookshelf & Crown Cornice
-	_add_box(bc, Vector3(2.85, 0.045, 0.28), Vector3(0.0, 1.54, 0.02), mat_walnut_pol)
-	_add_box(bc, Vector3(2.92, 0.065, 0.32), Vector3(0.0, 1.86, 0.04), mat_walnut_pol)
-	_populate_book_row(bc, -1.16, -0.72, 1.565, -0.02, 7, 0.21, 0.25)
-	_populate_book_row(bc, -0.60, 0.60, 1.565, -0.02, 18, 0.21, 0.26)
-	_populate_book_row(bc, 0.72, 1.16, 1.565, -0.02, 7, 0.21, 0.25)
-
-	# Center Bay: Ornate Scalloped "کافه فکر / Cafe Fekr" Sign Plaque
-	_build_cafe_fekr_plaque(bc, Vector3(0.0, 1.14, 0.04), mat_mahogany, mat_walnut_dark, mat_brass, mat_aged_brass)
-
-	# Center Bay Shelves
-	_add_box(bc, Vector3(1.30, 0.042, 0.26), Vector3(0.0, 0.54, 0.01), mat_walnut_pol)
-	_add_box(bc, Vector3(1.30, 0.042, 0.26), Vector3(0.0, 0.14, 0.01), mat_walnut_pol)
-	_populate_book_row(bc, -0.61, -0.20, 0.562, 0.0, 8, 0.20, 0.25)
-	_populate_book_row(bc, 0.20, 0.61, 0.562, 0.0, 8, 0.20, 0.25)
-
-	var center_stack_mats: Array[Material] = _pick_random_book_cover_mats(3)
-	_build_horizontal_book(bc, Vector3(0.0, 0.582, 0.02), Vector3(0.32, 0.042, 0.20), center_stack_mats[0], 2.0)
-	_build_horizontal_book(bc, Vector3(0.0, 0.624, 0.02), Vector3(0.28, 0.038, 0.18), center_stack_mats[1], -3.0)
-	_hero_book_pivot = _build_horizontal_book(bc, Vector3(0.0, 0.660, 0.02), Vector3(0.24, 0.034, 0.16), center_stack_mats[2], 1.5)
-	if _hero_book_pivot:
-		_hero_book_pivot.name = "HeroEstanteBookPivot"
-		_bake_interactive_prop_branch(_hero_book_pivot, "BakedHeroEstanteBookMesh")
-		_register_interactive_prop("estante_books", _hero_book_pivot, Vector3.ZERO, 0.19)
-	# Small brass finial figurine perched neatly beside the center book stack
-	_add_cyl(bc, 0.022, 0.030, 0.018, Vector3(0.17, 0.570, 0.08), mat_brass, Vector3.ZERO, 10)
-	_add_sphere(bc, 0.030, 0.038, Vector3(0.17, 0.596, 0.08), mat_brass, Vector3.ZERO, 10)
-	_add_cyl(bc, 0.010, 0.018, 0.022, Vector3(0.17, 0.624, 0.08), mat_aged_brass, Vector3.ZERO, 10)
-	_add_sphere(bc, 0.011, 0.018, Vector3(0.17, 0.642, 0.08), mat_brass, Vector3.ZERO, 8)
-
-	_populate_book_row(bc, -0.61, -0.32, 0.162, 0.0, 5, 0.20, 0.24)
-	_populate_book_row(bc, 0.32, 0.61, 0.162, 0.0, 5, 0.20, 0.24)
-
-	# Left Bookcase Bay
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(-0.96, 1.22, 0.01), mat_walnut_pol)
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(-0.96, 0.64, 0.01), mat_walnut_pol)
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(-0.96, 0.28, 0.01), mat_walnut_pol)
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(-0.96, -0.08, 0.01), mat_walnut_pol)
-	_populate_book_row(bc, -1.17, -0.78, 1.24, 0.0, 7, 0.19, 0.23)
-	_build_trailing_ivy_vine(bc, Vector3(-0.73, 1.26, 0.11), 0.50, -1.0)
-	_build_armillary_sphere(bc, Vector3(-0.94, 0.66, 0.04), mat_brass, mat_aged_brass, mat_walnut_dark)
-	_populate_book_row(bc, -1.17, -0.76, 0.30, 0.0, 7, 0.19, 0.23)
-	_populate_book_row(bc, -1.17, -0.76, -0.06, 0.0, 7, 0.19, 0.23)
-
-	# Right Bookcase Bay
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(0.96, 1.22, 0.01), mat_walnut_pol)
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(0.96, 0.78, 0.01), mat_walnut_pol)
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(0.96, 0.42, 0.01), mat_walnut_pol)
-	_add_box(bc, Vector3(0.50, 0.038, 0.25), Vector3(0.96, 0.06, 0.01), mat_walnut_pol)
-	_populate_book_row(bc, 0.78, 1.17, 1.24, 0.0, 7, 0.19, 0.23)
-	_build_marble_portrait_bust(bc, Vector3(0.94, 0.80, 0.04), _shared_mats["marble"])
-	_build_trailing_ivy_vine(bc, Vector3(1.06, 0.82, 0.11), 0.44, 1.0)
-	_populate_book_row(bc, 0.74, 0.88, 0.44, 0.0, 3, 0.22, 0.25)
-	_build_vintage_shelf_clock(bc, Vector3(1.01, 0.44, 0.04), mat_brass, mat_aged_brass, _shared_mats["porcelain"], mat_walnut_dark)
-	_populate_book_row(bc, 0.75, 1.17, 0.08, 0.0, 7, 0.19, 0.23)
-
-	# Two Symmetrical Brass Wall Sconces Mounted on the Outer Pilasters
-	for sconce_s: float in [-1.0, 1.0]:
-		var sc: Node3D = Node3D.new()
-		sc.position = Vector3(sconce_s * 0.98, 1.32, 0.12)
-		bc.add_child(sc)
-		_add_cyl(sc, 0.036, 0.036, 0.018, Vector3(0.0, -0.08, -0.04), mat_brass, Vector3(90.0, 0.0, 0.0), 12)
-		_add_sphere(sc, 0.022, 0.055, Vector3(0.0, -0.12, -0.03), mat_aged_brass, Vector3.ZERO, 10)
-		_add_torus(sc, 0.024, 0.034, Vector3(0.0, -0.09, 0.01), mat_brass, Vector3(0.0, 90.0, 0.0), 10)
-		_add_cyl(sc, 0.032, 0.018, 0.022, Vector3(0.0, -0.045, 0.04), mat_brass, Vector3.ZERO, 12)
-		_add_cyl(sc, 0.012, 0.012, 0.045, Vector3(0.0, -0.015, 0.04), mat_aged_brass, Vector3.ZERO, 8)
-		_add_cyl(sc, 0.052, 0.092, 0.135, Vector3(0.0, 0.065, 0.04), mat_shade, Vector3.ZERO, 14)
-		_add_torus(sc, 0.048, 0.056, Vector3(0.0, 0.132, 0.04), mat_brass, Vector3.ZERO, 14)
-		_add_torus(sc, 0.088, 0.096, Vector3(0.0, -0.002, 0.04), mat_brass, Vector3.ZERO, 14)
-
-	# Warm Recessed Shelf Cove-Lights, Persian Brass Samovar, Overhead Stained-Glass Pendants, Fairy Garland & Framed Art
-	_build_bookcase_cove_lights_and_decor(bc)
-
-	# Bake the entire 3-Bay Bookcase, Books, Curios, Cove Lights, Pendants, Fairy Garland, Wall Art & Sconces into 1 MeshInstance3D!
-	_bake_static_branch_to_merged_mesh(bc, "BakedBookcaseMesh")
+	var baked_frame: MeshInstance3D = _bake_static_branch_to_merged_mesh(arena_frame, "BakedTableFrameMesh")
+	if baked_frame:
+		baked_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-func _build_cafe_fekr_plaque(parent: Node3D, pos: Vector3, mat_mahogany: Material, mat_walnut_dark: Material, mat_brass: Material, mat_aged_brass: Material) -> void:
-	var plaque: Node3D = Node3D.new()
-	plaque.name = "CafeFekrPlaque"
-	plaque.position = pos
-	parent.add_child(plaque)
+func _build_floor_rug_and_corners(parent: Node3D) -> void:
+	var floor_grp: Node3D = Node3D.new()
+	floor_grp.name = "FloorRug3D"
+	parent.add_child(floor_grp)
 
-	_add_box(plaque, Vector3(1.16, 0.56, 0.036), Vector3(0.0, 0.0, 0.0), mat_walnut_dark)
-	_add_box(plaque, Vector3(1.08, 0.50, 0.046), Vector3(0.0, 0.0, 0.008), mat_mahogany)
-	_add_cyl(plaque, 0.34, 0.34, 0.046, Vector3(0.0, 0.12, 0.008), mat_mahogany, Vector3(90.0, 0.0, 0.0), 18)
-	_add_cyl(plaque, 0.24, 0.24, 0.044, Vector3(0.0, -0.10, 0.006), mat_mahogany, Vector3(90.0, 0.0, 0.0), 16)
+	var mat_navy: Material = _shared_mats["rug_navy"]
+	var mat_cream: Material = _shared_mats["rug_cream"]
+	var mat_carpet: Material = _shared_mats["persian_carpet"]
 
-	var fw: float = 1.10
-	var fh: float = 0.50
-	var arch_pts: int = 9
-	for i: int in range(arch_pts):
-		var t: float = float(i) / float(arch_pts - 1)
-		var ang: float = lerpf(-0.95, 0.95, t)
-		var ax: float = sin(ang) * 0.38
-		var ay: float = 0.06 + cos(ang) * 0.26
-		var rz: float = -rad_to_deg(ang) * 0.65
-		_add_box(plaque, Vector3(0.11, 0.022, 0.022), Vector3(ax, ay, 0.028), mat_brass, Vector3(0.0, 0.0, rz))
-		_add_box(plaque, Vector3(0.10, 0.012, 0.024), Vector3(ax * 0.94, ay - 0.022, 0.030), mat_aged_brass, Vector3(0.0, 0.0, rz))
+	var rug_y: float = ROOM_FLOOR_Y + 0.008
+	_add_box(floor_grp, Vector3(3.08, 0.010, 2.68), Vector3(0.0, rug_y - 0.003, 0.20), mat_navy)
+	_add_plane(floor_grp, Vector2(3.00, 2.60), Vector3(0.0, rug_y + 0.003, 0.20), mat_carpet)
+	for side_s: float in [-1.0, 1.0]:
+		_add_box(floor_grp, Vector3(0.07, 0.006, 2.58), Vector3(side_s * 1.52, rug_y - 0.001, 0.20), mat_cream)
 
-	_add_box(plaque, Vector3(0.24, 0.022, 0.022), Vector3(-0.42, 0.22, 0.028), mat_brass)
-	_add_box(plaque, Vector3(0.24, 0.022, 0.022), Vector3(0.42, 0.22, 0.028), mat_brass)
-	_add_box(plaque, Vector3(fw * 0.86, 0.022, 0.022), Vector3(0.0, -0.25, 0.028), mat_brass)
-	_add_box(plaque, Vector3(fw * 0.80, 0.012, 0.024), Vector3(0.0, -0.225, 0.030), mat_aged_brass)
-	_add_box(plaque, Vector3(0.022, fh * 0.86, 0.022), Vector3(-0.54, -0.01, 0.028), mat_brass)
-	_add_box(plaque, Vector3(0.022, fh * 0.86, 0.022), Vector3(0.54, -0.01, 0.028), mat_brass)
-	_add_box(plaque, Vector3(0.012, fh * 0.78, 0.024), Vector3(-0.515, -0.01, 0.030), mat_aged_brass)
-	_add_box(plaque, Vector3(0.012, fh * 0.78, 0.024), Vector3(0.515, -0.01, 0.030), mat_aged_brass)
-
-	for sx: float in [-1.0, 1.0]:
-		for sy: float in [-1.0, 1.0]:
-			_add_torus(plaque, 0.022, 0.034, Vector3(sx * 0.51, sy * 0.21, 0.028), mat_brass, Vector3(90.0, 0.0, 0.0), 12)
-			_add_sphere(plaque, 0.016, 0.016, Vector3(sx * 0.54, sy * 0.24, 0.030), mat_brass, Vector3.ZERO, 8)
-
-	# 3D Sculpted Golden Steaming Coffee Cup Emblem
-	var cup_emblem: Node3D = Node3D.new()
-	cup_emblem.position = Vector3(0.0, 0.175, 0.036)
-	plaque.add_child(cup_emblem)
-	_add_box(cup_emblem, Vector3(0.135, 0.012, 0.016), Vector3(0.0, -0.036, 0.0), mat_brass)
-	_add_cyl(cup_emblem, 0.048, 0.068, 0.012, Vector3(0.0, -0.030, 0.0), mat_brass, Vector3.ZERO, 12)
-	_add_cyl(cup_emblem, 0.042, 0.028, 0.056, Vector3(0.0, 0.002, 0.0), mat_brass, Vector3.ZERO, 12)
-	_add_torus(cup_emblem, 0.012, 0.020, Vector3(0.044, 0.004, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 10)
-	for w_i: int in range(-1, 2):
-		var wx: float = float(w_i) * 0.020
-		var wh: float = 0.042 if w_i == 0 else 0.032
-		_add_box(cup_emblem, Vector3(0.007, wh, 0.012), Vector3(wx, 0.054, 0.0), mat_brass, Vector3(0.0, 0.0, float(w_i) * -12.0))
-
-	var font_fa: FontFile = null
-	if ResourceLoader.exists("res://assets/fonts/hekayat.ttf"):
-		font_fa = load("res://assets/fonts/hekayat.ttf") as FontFile
-	var font_en: FontFile = null
-	if ResourceLoader.exists("res://assets/fonts/Vazir.ttf"):
-		font_en = load("res://assets/fonts/Vazir.ttf") as FontFile
-
-	var lbl_fa_shadow: Label3D = Label3D.new()
-	lbl_fa_shadow.text = "کافه فکر"
-	if font_fa:
-		lbl_fa_shadow.font = font_fa
-	lbl_fa_shadow.font_size = 126
-	lbl_fa_shadow.pixel_size = 0.0019
-	lbl_fa_shadow.modulate = Color(0.14, 0.06, 0.02, 1.0)
-	lbl_fa_shadow.outline_size = 18
-	lbl_fa_shadow.outline_modulate = Color(0.10, 0.04, 0.01, 1.0)
-	lbl_fa_shadow.position = Vector3(0.006, 0.005, 0.035)
-	plaque.add_child(lbl_fa_shadow)
-
-	var lbl_fa: Label3D = Label3D.new()
-	lbl_fa.text = "کافه فکر"
-	if font_fa:
-		lbl_fa.font = font_fa
-	lbl_fa.font_size = 126
-	lbl_fa.pixel_size = 0.0019
-	lbl_fa.modulate = Color(0.98, 0.83, 0.44, 1.0)
-	lbl_fa.outline_size = 14
-	lbl_fa.outline_modulate = Color(0.28, 0.14, 0.04, 1.0)
-	lbl_fa.position = Vector3(0.0, 0.012, 0.044)
-	plaque.add_child(lbl_fa)
-
-	var lbl_en: Label3D = Label3D.new()
-	lbl_en.text = "Cafe Fekr"
-	if font_en:
-		lbl_en.font = font_en
-	lbl_en.font_size = 64
-	lbl_en.pixel_size = 0.0018
-	lbl_en.modulate = Color(0.94, 0.77, 0.38, 1.0)
-	lbl_en.outline_size = 12
-	lbl_en.outline_modulate = Color(0.18, 0.08, 0.02, 1.0)
-	lbl_en.position = Vector3(0.0, -0.145, 0.044)
-	plaque.add_child(lbl_en)
-
-	_bake_interactive_prop_branch(plaque, "BakedCafeFekrPlaqueMesh")
-	_register_interactive_prop("estante_sign", plaque, Vector3(0.0, 0.0, 0.03), 0.36)
+	_bake_static_branch_to_merged_mesh(floor_grp, "BakedFloorLoungeMesh")
 
 
 func _pick_random_book_cover_mats(count: int) -> Array[Material]:
@@ -2654,905 +2467,419 @@ func _build_horizontal_book(parent: Node3D, pos: Vector3, size: Vector3, mat_cov
 	return b_node
 
 
-func _build_armillary_sphere(parent: Node3D, pos: Vector3, mat_brass: Material, mat_aged_brass: Material, mat_wood: Material) -> void:
-	var arm: Node3D = Node3D.new()
-	arm.name = "BrassArmillarySphere"
-	arm.position = pos
-	parent.add_child(arm)
 
-	_add_cyl(arm, 0.085, 0.105, 0.022, Vector3(0.0, 0.011, 0.0), mat_wood, Vector3.ZERO, 12)
-	_add_cyl(arm, 0.055, 0.078, 0.024, Vector3(0.0, 0.032, 0.0), mat_brass, Vector3.ZERO, 12)
-	_add_cyl(arm, 0.018, 0.026, 0.085, Vector3(0.0, 0.082, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_sphere(arm, 0.028, 0.036, Vector3(0.0, 0.075, 0.0), mat_aged_brass, Vector3.ZERO, 10)
-
-	var center_y: float = 0.255
-	var rings_pivot: Node3D = Node3D.new()
-	rings_pivot.name = "ArmillaryRingsPivot"
-	rings_pivot.position = Vector3(0.0, center_y, 0.0)
-	arm.add_child(rings_pivot)
-	_armillary_rings_pivot = rings_pivot
-
-	_add_torus(rings_pivot, 0.145, 0.162, Vector3.ZERO, mat_brass, Vector3(90.0, 12.0, 0.0), 16)
-	_add_torus(rings_pivot, 0.148, 0.164, Vector3.ZERO, mat_aged_brass, Vector3(8.0, 0.0, -18.0), 16)
-	_add_torus(rings_pivot, 0.122, 0.142, Vector3.ZERO, mat_brass, Vector3(62.0, 28.0, 15.0), 14)
-	_add_torus(rings_pivot, 0.118, 0.132, Vector3.ZERO, mat_aged_brass, Vector3(90.0, -52.0, 22.0), 14)
-	_add_torus(rings_pivot, 0.095, 0.108, Vector3.ZERO, mat_brass, Vector3(35.0, 45.0, -25.0), 12)
-
-	_add_sphere(rings_pivot, 0.074, 0.148, Vector3.ZERO, _shared_mats["book_ochre"], Vector3(0.0, 0.0, -23.5), 10)
-	_add_torus(rings_pivot, 0.072, 0.078, Vector3.ZERO, mat_brass, Vector3(0.0, 0.0, -23.5), 12)
-	_add_cyl(rings_pivot, 0.005, 0.005, 0.36, Vector3.ZERO, mat_brass, Vector3(0.0, 0.0, -23.5), 8)
-	_add_sphere(rings_pivot, 0.014, 0.028, Vector3(0.068, 0.165, 0.0), mat_brass, Vector3.ZERO, 8)
-
-	_bake_interactive_prop_branch(rings_pivot, "BakedArmillaryRingsMesh")
-	_bake_interactive_prop_branch(arm, "BakedArmillaryBaseMesh")
-	_register_interactive_prop("estante_armillary", arm, Vector3(0.0, 0.24, 0.0), 0.22)
-
-
-func _build_marble_portrait_bust(parent: Node3D, pos: Vector3, mat_marble: Material) -> void:
-	var bust: Node3D = Node3D.new()
-	bust.name = "ClassicalMarbleBust"
-	bust.position = pos
-	bust.rotation_degrees = Vector3(0.0, -12.0, 0.0)
-	parent.add_child(bust)
-
-	_add_box(bust, Vector3(0.12, 0.024, 0.11), Vector3(0.0, 0.012, 0.0), mat_marble)
-	_add_cyl(bust, 0.042, 0.056, 0.036, Vector3(0.0, 0.042, 0.0), mat_marble, Vector3.ZERO, 12)
-	_add_torus(bust, 0.036, 0.048, Vector3(0.0, 0.060, 0.0), mat_marble, Vector3.ZERO, 12)
-
-	_add_sphere(bust, 0.115, 0.125, Vector3(0.0, 0.118, 0.0), mat_marble, Vector3(0.0, 0.0, 90.0), 12)
-	_add_box(bust, Vector3(0.18, 0.095, 0.095), Vector3(0.0, 0.115, 0.0), mat_marble)
-	_add_torus(bust, 0.065, 0.082, Vector3(0.01, 0.125, 0.025), mat_marble, Vector3(55.0, -18.0, 20.0), 12)
-	_add_torus(bust, 0.052, 0.068, Vector3(-0.01, 0.142, 0.028), mat_marble, Vector3(62.0, 15.0, -15.0), 12)
-
-	_add_cyl(bust, 0.034, 0.038, 0.065, Vector3(0.0, 0.185, 0.0), mat_marble, Vector3(4.0, 0.0, 0.0), 10)
-	_add_sphere(bust, 0.064, 0.148, Vector3(0.0, 0.258, 0.008), mat_marble, Vector3(6.0, -6.0, 0.0), 12)
-	_add_box(bust, Vector3(0.062, 0.016, 0.026), Vector3(0.0, 0.278, 0.056), mat_marble, Vector3(0.0, -6.0, 0.0))
-	_add_box(bust, Vector3(0.016, 0.042, 0.028), Vector3(-0.003, 0.256, 0.064), mat_marble, Vector3(-12.0, -6.0, 0.0))
-	_add_sphere(bust, 0.026, 0.038, Vector3(-0.002, 0.214, 0.048), mat_marble, Vector3.ZERO, 8)
-
-	var curl_offsets: Array[Vector3] = [
-		Vector3(0.0, 0.322, 0.018), Vector3(-0.038, 0.312, 0.024), Vector3(0.038, 0.312, 0.024),
-		Vector3(-0.056, 0.285, 0.012), Vector3(0.056, 0.285, 0.012), Vector3(0.0, 0.326, -0.022),
-		Vector3(-0.048, 0.296, -0.025), Vector3(0.048, 0.296, -0.025)
-	]
-	for c_off: Vector3 in curl_offsets:
-		_add_sphere(bust, 0.024, 0.044, c_off, mat_marble, Vector3.ZERO, 8)
-
-	_bake_interactive_prop_branch(bust, "BakedMarbleBustMesh")
-	_register_interactive_prop("estante_bust", bust, Vector3(0.0, 0.20, 0.0), 0.19)
-
-
-func _build_vintage_shelf_clock(parent: Node3D, pos: Vector3, mat_brass: Material, mat_aged_brass: Material, mat_dial: Material, mat_dark: Material) -> void:
-	var clk: Node3D = Node3D.new()
-	clk.name = "VintageShelfClock"
-	clk.position = pos
-	parent.add_child(clk)
-
-	_add_box(clk, Vector3(0.16, 0.026, 0.09), Vector3(0.0, 0.013, 0.0), mat_aged_brass)
-	_add_cyl(clk, 0.088, 0.088, 0.075, Vector3(0.0, 0.105, 0.0), mat_aged_brass, Vector3(90.0, 0.0, 0.0), 16)
-	_add_torus(clk, 0.078, 0.092, Vector3(0.0, 0.105, 0.038), mat_brass, Vector3(90.0, 0.0, 0.0), 16)
-	_add_cyl(clk, 0.076, 0.076, 0.010, Vector3(0.0, 0.105, 0.036), mat_dial, Vector3(90.0, 0.0, 0.0), 16)
-	_add_cyl(clk, 0.016, 0.024, 0.028, Vector3(0.0, 0.202, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_torus(clk, 0.022, 0.030, Vector3(0.0, 0.228, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 12)
-
-	var hands_pivot: Node3D = Node3D.new()
-	hands_pivot.name = "ClockHandsPivot"
-	hands_pivot.position = Vector3(0.0, 0.105, 0.044)
-	clk.add_child(hands_pivot)
-	_clock_hands_pivot = hands_pivot
-	_add_sphere(hands_pivot, 0.008, 0.012, Vector3.ZERO, mat_dark, Vector3.ZERO, 8)
-	_add_box(hands_pivot, Vector3(0.006, 0.048, 0.006), Vector3(-0.012, 0.017, 0.0), mat_dark, Vector3(0.0, 0.0, 28.0))
-	_add_box(hands_pivot, Vector3(0.005, 0.062, 0.006), Vector3(0.018, 0.013, 0.0), mat_dark, Vector3(0.0, 0.0, -48.0))
-
-	_bake_interactive_prop_branch(hands_pivot, "BakedClockHandsMesh")
-	_bake_interactive_prop_branch(clk, "BakedVintageClockMesh")
-	_register_interactive_prop("estante_clock", clk, Vector3(0.0, 0.12, 0.02), 0.16)
-
-
-func _build_trailing_ivy_vine(parent: Node3D, top_pos: Vector3, length: float, side_dir: float) -> void:
-	var vine: Node3D = Node3D.new()
-	vine.position = top_pos
-	parent.add_child(vine)
-
-	var leaf_mats: Array[Material] = [
-		_shared_mats["leaf_dark"],
-		_shared_mats["leaf_mid"],
-		_shared_mats["leaf_bright"]
-	]
-
-	for c_i: int in range(7):
-		var ang: float = float(c_i) * 0.89
-		var lx: float = cos(ang) * 0.052
-		var ly: float = sin(ang * 1.7) * 0.032 + 0.02
-		var lz: float = sin(ang) * 0.032
-		var l_mat: Material = leaf_mats[c_i % leaf_mats.size()]
-		_add_sphere(vine, 0.032, 0.014, Vector3(lx, ly, lz), l_mat, Vector3(25.0, ang * 40.0, side_dir * 18.0), 8)
-
-	for s_idx: int in range(3):
-		var s_x_off: float = (float(s_idx) - 1.0) * 0.048
-		var s_len: float = length * (1.0 - float(s_idx) * 0.18)
-		var leaf_count: int = 6 - s_idx
-		for l_idx: int in range(leaf_count):
-			var t: float = float(l_idx) / float(maxi(leaf_count - 1, 1))
-			var vy: float = -t * s_len
-			var vx: float = s_x_off + sin(t * 5.2 + float(s_idx)) * 0.028
-			var vz: float = 0.015 + cos(t * 4.0) * 0.014
-			var r_leaf: float = lerpf(0.030, 0.018, t)
-			var mat_l: Material = leaf_mats[(l_idx + s_idx) % leaf_mats.size()]
-			var tilt_x: float = 35.0 + float((l_idx * 13) % 25)
-			var tilt_z: float = float((l_idx % 2) * 2 - 1) * 28.0
-			_add_sphere(vine, r_leaf, 0.010, Vector3(vx, vy, vz), mat_l, Vector3(tilt_x, 0.0, tilt_z), 8)
-
-
-# ============================================================================
-# 4. LEFT ARCHED TWILIGHT WINDOW, SIDE TABLE, BRASS LAMP & LEATHER CLUB CHAIR
-# ============================================================================
-
-func _build_left_window_and_lounge(parent: Node3D) -> void:
-	var left_area: Node3D = Node3D.new()
-	left_area.name = "LeftLoungeArea3D"
-	parent.add_child(left_area)
+func _build_back_bookcase_and_sign(parent: Node3D) -> void:
+	var bc: Node3D = Node3D.new()
+	bc.name = "BackBookcase3D"
+	bc.position = Vector3(0.0, 0.0, -2.42)
+	parent.add_child(bc)
 
 	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
 	var mat_walnut_mid: Material = _shared_mats["walnut_mid"]
 	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
 	var mat_brass: Material = _shared_mats["brass"]
 	var mat_aged_brass: Material = _shared_mats["aged_brass"]
+	var mat_alcove: Material = _shared_mats["plaster_alcove"]
+	var mat_trim: Material = _shared_mats["cream_plaster"]
 
-	var win_root: Node3D = Node3D.new()
-	win_root.name = "LeftArchedWindow"
-	win_root.position = Vector3(-1.32, 0.96, -1.88)
-	win_root.rotation_degrees = Vector3(0.0, 28.0, 0.0)
-	left_area.add_child(win_root)
+	# Arched plaster alcove recess behind the bookshelf
+	_add_box(bc, Vector3(1.90, 1.98, 0.02), Vector3(0.0, 0.21, -0.125), mat_alcove)
+	_add_cyl(bc, 0.95, 0.95, 0.02, Vector3(0.0, 1.20, -0.125), mat_alcove, Vector3(90.0, 0.0, 0.0), 20)
+	for a_i: int in range(27):
+		var at: float = float(a_i) / 26.0
+		var aang: float = PI * at
+		var ax: float = cos(aang) * 0.97
+		var ay: float = 1.20 + sin(aang) * 0.97
+		_add_box(bc, Vector3(0.14, 0.05, 0.06), Vector3(ax, ay, -0.095), mat_trim, Vector3(0.0, 0.0, rad_to_deg(aang) + 90.0))
 
-	# Single 2-triangle unshaded Persian window vista (swapped randomly across 5 scenes per match!)
-	_add_plane(win_root, Vector2(0.76, 1.50), Vector3(0.0, 0.01, -0.095), _shared_mats["window_twilight_view"], Vector3(90.0, 0.0, 0.0))
+	# Built-in walnut bookshelf (2 bays, 3 book shelves, lower cabinet)
+	var shelf_depth: float = 0.30
+	var shelf_w: float = 1.80
+	var shelf_top: float = 1.02
+	var shelf_bottom: float = ROOM_FLOOR_Y
+	var shelf_h: float = shelf_top - shelf_bottom
+	var shelf_cy: float = (shelf_top + shelf_bottom) * 0.5
 
-	# Upgraded Architectural Carved Walnut Casing, Deep Reveals, Sill & Corbel Brackets
+	_add_box(bc, Vector3(shelf_w, shelf_h, 0.03), Vector3(0.0, shelf_cy, -0.135), mat_walnut_dark)
 	for side_s: float in [-1.0, 1.0]:
-		# Outer carved jamb + inner stepped molding reveal + brass casing rosette
-		_add_box(win_root, Vector3(0.072, 1.30, 0.135), Vector3(side_s * 0.405, -0.10, 0.0), mat_walnut_dark)
-		_add_box(win_root, Vector3(0.028, 1.24, 0.155), Vector3(side_s * 0.368, -0.11, 0.012), mat_walnut_pol)
-		_add_box(win_root, Vector3(0.014, 1.18, 0.012), Vector3(side_s * 0.415, -0.11, 0.070), mat_aged_brass)
-		# Carved walnut sill corbel bracket underneath sill
-		_add_box(win_root, Vector3(0.062, 0.082, 0.125), Vector3(side_s * 0.345, -0.822, 0.035), mat_walnut_mid)
-		_add_sphere(win_root, 0.026, 0.032, Vector3(side_s * 0.345, -0.848, 0.088), mat_aged_brass, Vector3.ZERO, 8)
-	# Deep Molded Walnut Window Sill & Brass Lip Inlay
-	_add_box(win_root, Vector3(0.92, 0.056, 0.185), Vector3(0.0, -0.752, 0.030), mat_walnut_pol)
-	_add_box(win_root, Vector3(0.88, 0.026, 0.155), Vector3(0.0, -0.785, 0.018), mat_walnut_dark)
-	_add_box(win_root, Vector3(0.86, 0.008, 0.010), Vector3(0.0, -0.728, 0.118), mat_brass)
-	# Carved Walnut & Brass Transom Bar Separating Upper Orosi Stained-Glass Arch from Hinged Casement Doors
-	_add_box(win_root, Vector3(0.76, 0.044, 0.115), Vector3(0.0, 0.285, 0.012), mat_walnut_pol)
-	_add_box(win_root, Vector3(0.74, 0.010, 0.012), Vector3(0.0, 0.285, 0.072), mat_aged_brass)
-	# Subtle walnut arch spandrels masking the upper corners of the rectangular vista plane cleanly behind the arch
-	_add_box(win_root, Vector3(0.30, 0.15, 0.095), Vector3(-0.35, 0.74, -0.02), mat_walnut_dark, Vector3(0.0, 0.0, 42.0))
-	_add_box(win_root, Vector3(0.30, 0.15, 0.095), Vector3(0.35, 0.74, -0.02), mat_walnut_dark, Vector3(0.0, 0.0, -42.0))
-	# Rich 11-Segment Arched Crown Molding + Inner Brass Arch Fillet + Apex Keystone
-	for a_i: int in range(11):
-		var at: float = float(a_i) / 10.0
-		var aang: float = lerpf(-1.46, 1.46, at)
-		var ax: float = sin(aang) * 0.402
-		var ay: float = 0.415 + cos(aang) * 0.372
-		var rot_z: float = -rad_to_deg(aang)
-		_add_box(win_root, Vector3(0.125, 0.068, 0.140), Vector3(ax, ay, 0.004), mat_walnut_dark, Vector3(0.0, 0.0, rot_z))
-		_add_box(win_root, Vector3(0.115, 0.020, 0.155), Vector3(sin(aang) * 0.370, 0.415 + cos(aang) * 0.340, 0.014), mat_walnut_pol, Vector3(0.0, 0.0, rot_z))
-	_add_box(win_root, Vector3(0.078, 0.088, 0.162), Vector3(0.0, 0.790, 0.016), mat_walnut_pol)
-	_add_box(win_root, Vector3(0.042, 0.042, 0.016), Vector3(0.0, 0.790, 0.096), mat_brass, Vector3(0.0, 0.0, 45.0))
+		_add_box(bc, Vector3(0.06, shelf_h, shelf_depth), Vector3(side_s * 0.87, shelf_cy, 0.0), mat_walnut_mid)
+	_add_box(bc, Vector3(0.05, shelf_h, shelf_depth - 0.02), Vector3(0.0, shelf_cy, 0.0), mat_walnut_mid)
+	_add_box(bc, Vector3(1.92, 0.07, 0.34), Vector3(0.0, shelf_top + 0.035, 0.0), mat_walnut_pol)
+	_add_box(bc, Vector3(1.98, 0.035, 0.38), Vector3(0.0, shelf_top + 0.085, 0.0), mat_walnut_pol)
+	_add_box(bc, Vector3(1.90, 0.08, 0.33), Vector3(0.0, shelf_bottom + 0.04, 0.0), mat_walnut_dark)
 
-	# Upper Fixed Transom Mullions ONLY (lower window opening stays 100% clear for the hinged glass doors!)
-	for mx: float in [-0.18, 0.0, 0.18]:
-		_add_box(win_root, Vector3(0.018, 0.44, 0.032), Vector3(mx, 0.51, 0.012), mat_walnut_dark)
-	_add_box(win_root, Vector3(0.68, 0.018, 0.032), Vector3(0.0, 0.48, 0.012), mat_walnut_dark)
+	var shelf_ys: Array[float] = [-0.30, 0.14, 0.58, 1.02]
+	for sy: float in shelf_ys:
+		_add_box(bc, Vector3(1.74, 0.035, shelf_depth - 0.01), Vector3(0.0, sy, 0.0), mat_walnut_pol)
 
-	# Glowing Stained-Glass Transom Diamonds Inside the Window Arch (0ms unshaded emissive)
-	_build_window_stained_glass_transom(win_root)
+	# Lower cabinet doors with recessed panels and brass knobs
+	var cab_top: float = -0.30
+	var cab_bot: float = shelf_bottom + 0.08
+	var cab_cy: float = (cab_top + cab_bot) * 0.5
+	var cab_h: float = cab_top - cab_bot
+	_add_box(bc, Vector3(1.74, 0.05, 0.03), Vector3(0.0, cab_top - 0.025, 0.145), mat_walnut_mid)
+	_add_box(bc, Vector3(1.74, 0.05, 0.03), Vector3(0.0, cab_bot + 0.025, 0.145), mat_walnut_mid)
+	for stile_x: float in [-0.85, -0.425, 0.0, 0.425, 0.85]:
+		_add_box(bc, Vector3(0.05, cab_h, 0.03), Vector3(stile_x, cab_cy, 0.145), mat_walnut_mid)
+	for door_cx: float in [-0.6375, -0.2125, 0.2125, 0.6375]:
+		_add_box(bc, Vector3(0.34, cab_h - 0.10, 0.02), Vector3(door_cx, cab_cy, 0.148), mat_walnut_mid)
+		_add_box(bc, Vector3(0.25, cab_h - 0.20, 0.014), Vector3(door_cx, cab_cy, 0.158), mat_walnut_dark)
+		var knob_x: float = door_cx + (0.12 if door_cx < 0.0 else -0.12)
+		_add_sphere(bc, 0.018, 0.020, Vector3(knob_x, cab_cy, 0.175), mat_brass, Vector3.ZERO, 8)
 
-	# Interactive Hinged Wooden & Translucent Glass Double Casement Doors (Tap Window to Swing Open/Closed!)
-	_window_door_left = _build_window_casement_door(win_root, true)
-	_window_door_right = _build_window_casement_door(win_root, false)
-	_register_interactive_prop("window_doors", win_root, Vector3(0.0, -0.14, 0.06), 0.52)
+	# Books on the three shelves
+	var book_shelf_ys: Array[float] = [-0.2825, 0.1575, 0.5975]
+	var row_specs: Array[Dictionary] = [
+		{"shelf": 0, "x0": -0.82, "x1": -0.07, "count": 8},
+		{"shelf": 0, "x0": 0.07, "x1": 0.82, "count": 8},
+		{"shelf": 1, "x0": -0.82, "x1": -0.07, "count": 8},
+		{"shelf": 1, "x0": 0.42, "x1": 0.82, "count": 5},
+		{"shelf": 2, "x0": -0.82, "x1": -0.42, "count": 5},
+		{"shelf": 2, "x0": 0.07, "x1": 0.82, "count": 8}
+	]
+	for spec: Dictionary in row_specs:
+		var sy: float = book_shelf_ys[int(spec["shelf"])]
+		_populate_book_row(bc, float(spec["x0"]), float(spec["x1"]), sy, 0.02, int(spec["count"]), 0.26, 0.34)
 
-	_build_potted_broadleaf_plant(left_area, Vector3(-1.14, 0.18, -1.56), 0.85, false)
+	var stack_mats: Array[Material] = _pick_random_book_cover_mats(4)
+	_build_horizontal_book(bc, Vector3(-0.22, book_shelf_ys[2] + 0.022, 0.03), Vector3(0.26, 0.042, 0.18), stack_mats[0], 2.0)
+	_build_horizontal_book(bc, Vector3(-0.22, book_shelf_ys[2] + 0.062, 0.03), Vector3(0.23, 0.038, 0.16), stack_mats[1], -3.0)
 
-	# Left Round Carved Walnut Side Table & Glowing Brass Table Lamp
-	var side_tbl_l: Node3D = Node3D.new()
-	side_tbl_l.name = "LeftSideTable"
-	side_tbl_l.position = Vector3(-0.88, 0.0, -1.42)
-	left_area.add_child(side_tbl_l)
+	# Interactive hero book on the middle-right shelf (tap to pull out)
+	_hero_book_pivot = _build_horizontal_book(bc, Vector3(0.22, book_shelf_ys[1] + 0.022, 0.02), Vector3(0.24, 0.042, 0.17), stack_mats[2], 1.5)
+	if _hero_book_pivot:
+		_hero_book_pivot.name = "HeroEstanteBookPivot"
+		_bake_interactive_prop_branch(_hero_book_pivot, "BakedHeroEstanteBookMesh")
+		_register_interactive_prop("estante_books", _hero_book_pivot, Vector3.ZERO, 0.19)
 
-	_add_cyl(side_tbl_l, 0.34, 0.34, 0.028, Vector3(0.0, 0.126, 0.0), mat_walnut_pol, Vector3.ZERO, 18)
-	_add_torus(side_tbl_l, 0.32, 0.348, Vector3(0.0, 0.128, 0.0), mat_walnut_mid, Vector3.ZERO, 18)
-	_add_cyl(side_tbl_l, 0.30, 0.30, 0.095, Vector3(0.0, 0.065, 0.0), mat_walnut_dark, Vector3.ZERO, 16)
-	_add_torus(side_tbl_l, 0.285, 0.312, Vector3(0.0, 0.020, 0.0), mat_walnut_mid, Vector3.ZERO, 16)
-	for l_ang: float in [-0.7, 0.0, 0.7]:
-		var lx: float = sin(l_ang) * 0.22
-		var lz: float = cos(l_ang) * 0.22
-		_add_cyl(side_tbl_l, 0.036, 0.026, 0.42, Vector3(lx, -0.20, lz), mat_walnut_mid, Vector3.ZERO, 10)
-		_add_sphere(side_tbl_l, 0.046, 0.062, Vector3(lx, -0.06, lz), mat_walnut_pol, Vector3.ZERO, 8)
+	# Ornate brass plaque above the bookshelf
+	var plaque: Node3D = Node3D.new()
+	plaque.name = "BrassPlaque"
+	plaque.position = Vector3(0.0, 1.56, -0.10)
+	bc.add_child(plaque)
+	_add_box(plaque, Vector3(0.66, 0.38, 0.025), Vector3(0.0, 0.0, 0.0), mat_aged_brass)
+	_add_box(plaque, Vector3(0.60, 0.32, 0.030), Vector3(0.0, 0.0, 0.004), mat_brass)
+	_add_box(plaque, Vector3(0.52, 0.24, 0.034), Vector3(0.0, 0.0, 0.006), mat_aged_brass)
+	_add_box(plaque, Vector3(0.48, 0.20, 0.038), Vector3(0.0, 0.0, 0.008), mat_brass)
+	for sx: float in [-1.0, 1.0]:
+		for sy: float in [-1.0, 1.0]:
+			_add_box(plaque, Vector3(0.05, 0.05, 0.042), Vector3(sx * 0.285, sy * 0.155, 0.008), mat_aged_brass, Vector3(0.0, 0.0, 45.0))
+			_add_sphere(plaque, 0.014, 0.014, Vector3(sx * 0.25, sy * 0.12, 0.012), mat_brass, Vector3.ZERO, 8)
+	var font_fa: FontFile = null
+	if ResourceLoader.exists("res://assets/fonts/hekayat.ttf"):
+		font_fa = load("res://assets/fonts/hekayat.ttf") as FontFile
+	var lbl: Label3D = Label3D.new()
+	lbl.text = "کافه فکر"
+	if font_fa:
+		lbl.font = font_fa
+	lbl.font_size = 96
+	lbl.pixel_size = 0.0016
+	lbl.modulate = Color(0.24, 0.15, 0.05, 1.0)
+	lbl.outline_size = 0
+	lbl.position = Vector3(0.0, 0.0, 0.03)
+	plaque.add_child(lbl)
+	_bake_interactive_prop_branch(plaque, "BakedBrassPlaqueMesh")
+	_register_interactive_prop("estante_sign", plaque, Vector3(0.0, 0.0, 0.03), 0.34)
 
-	var lamp_l: Node3D = Node3D.new()
-	lamp_l.name = "LeftBrassTableLamp"
-	lamp_l.position = Vector3(0.02, 0.14, 0.02)
-	side_tbl_l.add_child(lamp_l)
-
-	_add_cyl(lamp_l, 0.092, 0.112, 0.022, Vector3(0.0, 0.011, 0.0), mat_aged_brass, Vector3.ZERO, 14)
-	_add_cyl(lamp_l, 0.068, 0.088, 0.024, Vector3(0.0, 0.032, 0.0), mat_brass, Vector3.ZERO, 14)
-	_add_torus(lamp_l, 0.048, 0.066, Vector3(0.0, 0.052, 0.0), mat_brass, Vector3.ZERO, 14)
-	_add_sphere(lamp_l, 0.082, 0.125, Vector3(0.0, 0.118, 0.0), mat_brass, Vector3.ZERO, 14)
-	_add_torus(lamp_l, 0.055, 0.078, Vector3(0.0, 0.122, 0.0), mat_aged_brass, Vector3.ZERO, 14)
-	_add_cyl(lamp_l, 0.028, 0.046, 0.085, Vector3(0.0, 0.202, 0.0), mat_brass, Vector3.ZERO, 12)
-	_add_sphere(lamp_l, 0.036, 0.042, Vector3(0.0, 0.248, 0.0), mat_brass, Vector3.ZERO, 10)
-
-	var shade_y: float = 0.345
-	_add_cyl(lamp_l, 0.115, 0.225, 0.21, Vector3(0.0, shade_y, 0.0), _shared_mats["left_lamp_shade"], Vector3.ZERO, 18)
-	_add_torus(lamp_l, 0.108, 0.120, Vector3(0.0, shade_y + 0.105, 0.0), mat_brass, Vector3.ZERO, 16)
-	_add_torus(lamp_l, 0.218, 0.230, Vector3(0.0, shade_y - 0.105, 0.0), mat_brass, Vector3.ZERO, 18)
-	_add_cyl(lamp_l, 0.008, 0.018, 0.036, Vector3(0.0, shade_y + 0.126, 0.0), mat_brass, Vector3.ZERO, 8)
-	_add_sphere(lamp_l, 0.014, 0.024, Vector3(0.0, shade_y + 0.148, 0.0), mat_brass, Vector3.ZERO, 8)
-	_bake_interactive_prop_branch(lamp_l, "BakedLeftBrassLampMesh")
-	_register_interactive_prop("left_table_lamp", lamp_l, Vector3(0.0, 0.26, 0.0), 0.23)
-
-	# Isfahan Turquoise Mina-Kari Amphora Vase resting beside the Left Brass Lamp (baked into LeftLoungeMesh!)
-	_build_minakari_vase(side_tbl_l, Vector3(-0.18, 0.14, 0.12))
-
-	# Bake the entire Left Lounge Area (window, skyline, side table, lamp) into 1 MeshInstance3D!
-	_bake_static_branch_to_merged_mesh(left_area, "BakedLeftLoungeMesh")
+	var baked_bc: MeshInstance3D = _bake_static_branch_to_merged_mesh(bc, "BakedBookcaseMesh")
+	if baked_bc:
+		baked_bc.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
 
-# ============================================================================
-# 5. RIGHT CRIMSON VELVET CURTAIN, SIDE TABLE, STEAMING TEACUP, BOOKS & PLANT
-# ============================================================================
+func _build_left_stained_glass_window(parent: Node3D) -> void:
+	var win_root: Node3D = Node3D.new()
+	win_root.name = "LeftOrosiWindow"
+	win_root.position = Vector3(-ROOM_INNER_HALF_W, 1.075, -1.45)
+	win_root.rotation_degrees = Vector3(0.0, 90.0, 0.0)
+	win_root.scale = Vector3(1.15, 1.15, 1.0)
+	parent.add_child(win_root)
+
+	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
+	var mat_walnut_mid: Material = _shared_mats["walnut_mid"]
+	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
+	var mat_brass: Material = _shared_mats["brass"]
+	var mat_glass: Material = _shared_mats["stained_glass"]
+
+	var frame_root: Node3D = Node3D.new()
+	frame_root.name = "WindowFrame"
+	win_root.add_child(frame_root)
+
+	for side_s: float in [-1.0, 1.0]:
+		_add_box(frame_root, Vector3(0.09, 1.78, 0.16), Vector3(side_s * 0.455, 0.0, 0.02), mat_walnut_mid)
+		_add_box(frame_root, Vector3(0.035, 1.70, 0.18), Vector3(side_s * 0.415, 0.0, 0.03), mat_walnut_pol)
+	_add_box(frame_root, Vector3(1.0, 0.09, 0.16), Vector3(0.0, 0.845, 0.02), mat_walnut_mid)
+	_add_box(frame_root, Vector3(1.0, 0.07, 0.24), Vector3(0.0, -0.845, 0.06), mat_walnut_pol)
+	_add_box(frame_root, Vector3(1.06, 0.035, 0.28), Vector3(0.0, -0.885, 0.08), mat_walnut_mid)
+	_add_box(frame_root, Vector3(0.055, 1.66, 0.11), Vector3(0.0, 0.0, 0.03), mat_walnut_dark)
+	_add_box(frame_root, Vector3(0.86, 0.055, 0.11), Vector3(0.0, 0.235, 0.03), mat_walnut_dark)
+	_add_plane(frame_root, Vector2(0.84, 0.56), Vector3(0.0, 0.535, 0.02), mat_glass, Vector3(90.0, 0.0, 0.0))
+	_add_box(frame_root, Vector3(0.028, 0.56, 0.03), Vector3(0.0, 0.535, 0.035), mat_walnut_dark)
+	_add_box(frame_root, Vector3(0.84, 0.028, 0.03), Vector3(0.0, 0.535, 0.035), mat_walnut_dark)
+	for sx: float in [-1.0, 1.0]:
+		_add_sphere(frame_root, 0.018, 0.018, Vector3(sx * 0.40, 0.80, 0.09), mat_brass, Vector3.ZERO, 8)
+
+	var baked_frame: MeshInstance3D = _bake_static_branch_to_merged_mesh(frame_root, "BakedWindowFrameMesh")
+	if baked_frame:
+		baked_frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+
+	# Bright sunlit garden vista behind the opening (visible when casement doors swing open)
+	var vista: MeshInstance3D = _add_plane(win_root, Vector2(0.92, 1.72), Vector3(0.0, 0.0, -0.075), _shared_mats["window_twilight_view"], Vector3(90.0, 0.0, 0.0))
+	vista.set_meta("skip_bake", true)
+	vista.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+	_window_door_left = _build_stained_glass_casement_door(win_root, true)
+	_window_door_right = _build_stained_glass_casement_door(win_root, false)
+	_register_interactive_prop("window_doors", win_root, Vector3(0.0, -0.30, 0.10), 0.55)
+
+
+func _build_stained_glass_casement_door(win_root: Node3D, is_left: bool) -> Node3D:
+	var dir: float = 1.0 if is_left else -1.0
+	var door_piv: Node3D = Node3D.new()
+	door_piv.name = "LeftWindowDoorPivot" if is_left else "RightWindowDoorPivot"
+	door_piv.position = Vector3(-0.405 if is_left else 0.405, -0.30, 0.07)
+	win_root.add_child(door_piv)
+
+	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
+	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
+	var mat_glass: Material = _shared_mats["stained_glass"]
+	var mat_brass: Material = _shared_mats["brass"]
+	var mat_aged: Material = _shared_mats["aged_brass"]
+
+	var w: float = 0.40
+	var h: float = 1.02
+	var cx: float = dir * (w * 0.5)
+
+	_add_box(door_piv, Vector3(0.045, h, 0.035), Vector3(dir * 0.0225, 0.0, 0.0), mat_walnut_pol)
+	_add_box(door_piv, Vector3(0.040, h, 0.035), Vector3(dir * (w - 0.02), 0.0, 0.0), mat_walnut_pol)
+	_add_box(door_piv, Vector3(w, 0.045, 0.035), Vector3(cx, h * 0.5 - 0.0225, 0.0), mat_walnut_pol)
+	_add_box(door_piv, Vector3(w, 0.060, 0.035), Vector3(cx, -h * 0.5 + 0.03, 0.0), mat_walnut_pol)
+	_add_box(door_piv, Vector3(w - 0.07, 0.022, 0.022), Vector3(cx, 0.17, 0.0), mat_walnut_dark)
+	_add_box(door_piv, Vector3(w - 0.07, 0.022, 0.022), Vector3(cx, -0.17, 0.0), mat_walnut_dark)
+	_add_plane(door_piv, Vector2(w - 0.075, h - 0.09), Vector3(cx, 0.005, 0.0), mat_glass, Vector3(90.0, 0.0, 0.0))
+
+	for hy: float in [-0.36, 0.36]:
+		_add_cyl(door_piv, 0.010, 0.010, 0.06, Vector3(0.0, hy, 0.02), mat_brass, Vector3.ZERO, 8)
+	var hx: float = dir * (w - 0.028)
+	_add_box(door_piv, Vector3(0.018, 0.10, 0.010), Vector3(hx, -0.04, 0.022), mat_aged)
+	_add_cyl(door_piv, 0.008, 0.008, 0.028, Vector3(hx, -0.03, 0.034), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
+
+	_bake_interactive_prop_branch(door_piv, "BakedLeftWindowDoorMesh" if is_left else "BakedRightWindowDoorMesh")
+	return door_piv
+
 
 func _build_right_curtain_and_side_table(parent: Node3D) -> void:
 	var right_area: Node3D = Node3D.new()
 	right_area.name = "RightLoungeArea3D"
 	parent.add_child(right_area)
 
-	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
-	var mat_walnut_mid: Material = _shared_mats["walnut_mid"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_velvet: Material = _shared_mats["velvet_curtain"]
 	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged_brass: Material = _shared_mats["aged_brass"]
-	var mat_porcelain: Material = _shared_mats["porcelain"]
+	var mat_aged: Material = _shared_mats["aged_brass"]
+	var mat_tea: Material = _shared_mats["tea_amber"]
+	var mat_velvet: Material = _shared_mats["velvet_curtain"]
 
-	var curtain: Node3D = Node3D.new()
-	curtain.name = "RightCrimsonCurtain"
-	curtain.position = Vector3(1.20, 1.05, -1.78)
-	curtain.rotation_degrees = Vector3(0.0, -24.0, 5.5)
-	right_area.add_child(curtain)
+	# Red paisley curtain on the right wall, gathered with a brass tieback
+	var curtain_root: Node3D = Node3D.new()
+	curtain_root.name = "RightCrimsonCurtain"
+	curtain_root.position = Vector3(ROOM_INNER_HALF_W - 0.02, 2.16, -1.15)
+	right_area.add_child(curtain_root)
 
-	for f_idx: int in range(6):
-		var fx: float = float(f_idx) * 0.052 - 0.12
-		var fz: float = sin(float(f_idx) * 1.4) * 0.025
-		var fr: float = 0.042 + float(f_idx % 2) * 0.008
-		_add_cyl(curtain, fr * 0.85, fr * 1.15, 1.75, Vector3(fx, 0.0, fz), mat_velvet, Vector3(0.0, 0.0, float(f_idx - 2) * 1.8), 10)
-	_add_torus(curtain, 0.11, 0.135, Vector3(0.02, -0.38, 0.02), mat_brass, Vector3(12.0, 0.0, -15.0), 12)
+	var drape_mesh: ArrayMesh = _build_curtain_drape_mesh(0.98, 0.24, 0.34, 2.92, 4, 0.085)
+	var drape_mi: MeshInstance3D = MeshInstance3D.new()
+	drape_mi.name = "CurtainDrapeMesh"
+	drape_mi.mesh = drape_mesh
+	drape_mi.material_override = mat_velvet
+	drape_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	drape_mi.set_meta("skip_bake", true)
+	curtain_root.add_child(drape_mi)
 
-	var side_tbl_r: Node3D = Node3D.new()
-	side_tbl_r.name = "RightSideTable"
-	side_tbl_r.position = Vector3(0.88, 0.0, -1.32)
-	right_area.add_child(side_tbl_r)
+	_add_cyl(right_area, 0.018, 0.018, 1.22, Vector3(ROOM_INNER_HALF_W - 0.06, 2.17, -1.15), mat_brass, Vector3(90.0, 0.0, 0.0), 10)
+	for rod_z: float in [-1.76, -0.54]:
+		_add_sphere(right_area, 0.035, 0.045, Vector3(ROOM_INNER_HALF_W - 0.06, 2.17, rod_z), mat_brass, Vector3.ZERO, 10)
+	_add_torus(right_area, 0.105, 0.135, Vector3(ROOM_INNER_HALF_W - 0.10, 0.055, -1.15), mat_brass, Vector3.ZERO, 14)
+	_add_cyl(right_area, 0.02, 0.02, 0.08, Vector3(ROOM_INNER_HALF_W - 0.04, 0.055, -1.15), mat_aged, Vector3(0.0, 0.0, 90.0), 8)
 
-	_add_cyl(side_tbl_r, 0.35, 0.35, 0.028, Vector3(0.0, 0.086, 0.0), mat_walnut_pol, Vector3.ZERO, 18)
-	_add_torus(side_tbl_r, 0.33, 0.358, Vector3(0.0, 0.088, 0.0), mat_walnut_mid, Vector3.ZERO, 18)
-	_add_cyl(side_tbl_r, 0.31, 0.31, 0.11, Vector3(0.0, 0.018, 0.0), mat_walnut_dark, Vector3.ZERO, 16)
-	_add_torus(side_tbl_r, 0.295, 0.322, Vector3(0.0, -0.035, 0.0), mat_walnut_mid, Vector3.ZERO, 16)
-	for p_ang_deg: float in [-55.0, -18.0, 18.0]:
-		var pang: float = deg_to_rad(p_ang_deg)
-		var px: float = sin(pang) * 0.312
-		var pz: float = cos(pang) * 0.312
-		_add_box(side_tbl_r, Vector3(0.12, 0.075, 0.016), Vector3(px, 0.018, pz), mat_walnut_mid, Vector3(0.0, p_ang_deg, 0.0))
-		_add_sphere(side_tbl_r, 0.018, 0.018, Vector3(px * 1.02, 0.018, pz * 1.02), mat_aged_brass, Vector3.ZERO, 8)
+	# Round brass side table with samovar & tea glass
+	var side_tbl: Node3D = Node3D.new()
+	side_tbl.name = "RightBrassSideTable"
+	side_tbl.position = Vector3(1.42, 0.0, -1.05)
+	right_area.add_child(side_tbl)
 
-	var teacup_grp: Node3D = Node3D.new()
-	teacup_grp.name = "RightSteamingTeacup"
-	teacup_grp.position = Vector3(-0.12, 0.10, 0.06)
-	side_tbl_r.add_child(teacup_grp)
+	var top_y: float = 0.14
+	_add_cyl(side_tbl, 0.29, 0.29, 0.03, Vector3(0.0, top_y, 0.0), mat_brass, Vector3.ZERO, 20)
+	_add_torus(side_tbl, 0.275, 0.30, Vector3(0.0, top_y - 0.012, 0.0), mat_aged, Vector3.ZERO, 20)
+	_add_cyl(side_tbl, 0.25, 0.25, 0.025, Vector3(0.0, top_y - 0.035, 0.0), mat_aged, Vector3.ZERO, 18)
+	for leg_i: int in range(3):
+		var ang: float = deg_to_rad(90.0 + float(leg_i) * 120.0)
+		var lx: float = cos(ang) * 0.21
+		var lz: float = sin(ang) * 0.21
+		_add_cyl(side_tbl, 0.022, 0.018, 0.86, Vector3(lx, -0.29, lz), mat_aged, Vector3.ZERO, 10)
+		_add_sphere(side_tbl, 0.036, 0.05, Vector3(lx, 0.06, lz), mat_brass, Vector3.ZERO, 10)
+		_add_sphere(side_tbl, 0.032, 0.045, Vector3(lx, -0.24, lz), mat_brass, Vector3.ZERO, 10)
+		_add_sphere(side_tbl, 0.028, 0.04, Vector3(lx, -0.66, lz), mat_brass, Vector3.ZERO, 10)
+	_add_torus(side_tbl, 0.195, 0.225, Vector3(0.0, -0.42, 0.0), mat_aged, Vector3.ZERO, 18)
 
-	_add_cyl(teacup_grp, 0.072, 0.044, 0.012, Vector3(0.0, 0.006, 0.0), mat_porcelain, Vector3.ZERO, 14)
-	_add_torus(teacup_grp, 0.066, 0.074, Vector3(0.0, 0.012, 0.0), mat_brass, Vector3.ZERO, 14)
-	_add_cyl(teacup_grp, 0.050, 0.032, 0.064, Vector3(0.0, 0.042, 0.0), mat_porcelain, Vector3.ZERO, 14)
-	_add_cyl(teacup_grp, 0.047, 0.042, 0.018, Vector3(0.0, 0.054, 0.0), mat_aged_brass, Vector3.ZERO, 14)
-	_add_torus(teacup_grp, 0.046, 0.052, Vector3(0.0, 0.074, 0.0), mat_brass, Vector3.ZERO, 14)
-	_add_torus(teacup_grp, 0.014, 0.022, Vector3(0.052, 0.046, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 10)
-	_add_cyl(teacup_grp, 0.045, 0.045, 0.004, Vector3(0.0, 0.068, 0.0), _shared_mats["coffee"], Vector3.ZERO, 12)
+	# Tea glass on a brass saucer
+	var glass_pos: Vector3 = Vector3(-0.14, top_y + 0.015, 0.09)
+	_add_cyl(side_tbl, 0.062, 0.062, 0.008, glass_pos, mat_brass, Vector3.ZERO, 14)
+	_add_torus(side_tbl, 0.058, 0.066, glass_pos + Vector3(0.0, 0.004, 0.0), mat_aged, Vector3.ZERO, 14)
+	_add_cyl(side_tbl, 0.036, 0.030, 0.095, glass_pos + Vector3(0.0, 0.052, 0.0), mat_tea, Vector3.ZERO, 12)
+	_add_torus(side_tbl, 0.034, 0.039, glass_pos + Vector3(0.0, 0.099, 0.0), mat_aged, Vector3.ZERO, 12)
 
-	var side_stack_mats: Array[Material] = _pick_random_book_cover_mats(2)
-	_build_horizontal_book(side_tbl_r, Vector3(0.09, 0.122, 0.08), Vector3(0.24, 0.044, 0.17), side_stack_mats[0], -16.0)
-	_build_horizontal_book(side_tbl_r, Vector3(0.09, 0.164, 0.08), Vector3(0.22, 0.040, 0.16), side_stack_mats[1], -10.0)
-	_build_potted_broadleaf_plant(side_tbl_r, Vector3(0.14, 0.10, -0.10), 1.0, true)
-	_build_mini_brass_candle_lantern(side_tbl_r, Vector3(-0.14, 0.10, -0.11))
+	# Samovar (interactive: tap to rattle the crown teapot & puff steam)
+	var sam: Node3D = Node3D.new()
+	sam.name = "PersianSamovar"
+	sam.position = Vector3(1.42, top_y + 0.015, -1.05)
+	sam.scale = Vector3(1.12, 1.12, 1.12)
+	right_area.add_child(sam)
+	_build_samovar_model(sam)
+	_bake_interactive_prop_branch(sam, "BakedPersianSamovarMesh")
+	_register_interactive_prop("estante_samovar", sam, Vector3(0.0, 0.26, 0.0), 0.24)
 
-	# Traditional Persian Tar Lute leaning gracefully in the right corner (baked into RightLoungeMesh!)
-	_build_persian_tar_instrument(right_area, Vector3(1.38, -0.76, -2.20))
+	var baked_right: MeshInstance3D = _bake_static_branch_to_merged_mesh(right_area, "BakedRightLoungeMesh")
+	if baked_right:
+		baked_right.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
 
-	# Bake all static meshes of RightLoungeArea3D into 1 MeshInstance3D BEFORE adding dynamic steam wisps!
-	_bake_static_branch_to_merged_mesh(right_area, "BakedRightLoungeMesh")
-
-	# Add 4 lightweight animated rising 3D steam wisps above the teacup (marked skip_bake)
+	# Animated rising steam wisps above the tea glass
 	var steam_root: Node3D = Node3D.new()
 	steam_root.name = "TeacupSteamRoot"
-	steam_root.position = Vector3(0.76, 0.10, -1.26)
-	right_area.add_child(steam_root)
-
+	steam_root.position = Vector3(1.42 - 0.14, top_y + 0.015 + 0.115, -1.05 + 0.09)
+	_lounge_root.add_child(steam_root)
 	var mat_steam: Material = _shared_mats["steam"]
 	for s_i: int in range(4):
 		var phase: float = float(s_i) / 4.0
-		var base_pos: Vector3 = Vector3((float(s_i % 2) - 0.5) * 0.012, 0.088 + float(s_i) * 0.016, 0.0)
-		var wisp: MeshInstance3D = _add_sphere(steam_root, 0.018, 0.042, base_pos, mat_steam, Vector3.ZERO, 8)
+		var base_pos: Vector3 = Vector3((float(s_i % 2) - 0.5) * 0.012, 0.008 + float(s_i) * 0.016, 0.0)
+		var wisp: MeshInstance3D = _add_sphere(steam_root, 0.016, 0.038, base_pos, mat_steam, Vector3.ZERO, 8)
 		wisp.set_meta("skip_bake", true)
 		_steam_wisps.append(wisp)
 		_steam_base_positions.append(base_pos)
 		_steam_phases.append(phase)
 
 
-func _build_potted_broadleaf_plant(parent: Node3D, pos: Vector3, scale_f: float, include_pot: bool) -> void:
-	var plant: Node3D = Node3D.new()
-	plant.position = pos
-	plant.scale = Vector3.ONE * scale_f
-	parent.add_child(plant)
-
-	var base_y: float = 0.0
-	if include_pot:
-		_add_cyl(plant, 0.092, 0.068, 0.15, Vector3(0.0, 0.075, 0.0), _shared_mats["aged_brass"], Vector3.ZERO, 12)
-		_add_torus(plant, 0.084, 0.096, Vector3(0.0, 0.15, 0.0), _shared_mats["brass"], Vector3.ZERO, 12)
-		_add_cyl(plant, 0.084, 0.084, 0.012, Vector3(0.0, 0.145, 0.0), _shared_mats["walnut_dark"], Vector3.ZERO, 10)
-		base_y = 0.15
-
-	var leaf_mats: Array[Material] = [
-		_shared_mats["leaf_dark"],
-		_shared_mats["leaf_mid"],
-		_shared_mats["leaf_bright"]
-	]
-
-	var leaf_specs: Array[Dictionary] = [
-		{"pos": Vector3(-0.08, 0.12, 0.04), "rot": Vector3(28.0, 35.0, 42.0), "r": 0.065},
-		{"pos": Vector3(0.08, 0.14, 0.05), "rot": Vector3(32.0, -30.0, -38.0), "r": 0.068},
-		{"pos": Vector3(0.0, 0.18, 0.08), "rot": Vector3(42.0, 0.0, 8.0), "r": 0.072},
-		{"pos": Vector3(-0.11, 0.22, -0.02), "rot": Vector3(18.0, 55.0, 48.0), "r": 0.074},
-		{"pos": Vector3(0.10, 0.24, -0.01), "rot": Vector3(20.0, -48.0, -42.0), "r": 0.070},
-		{"pos": Vector3(-0.04, 0.28, 0.04), "rot": Vector3(25.0, 18.0, 22.0), "r": 0.075},
-		{"pos": Vector3(0.05, 0.30, 0.03), "rot": Vector3(22.0, -15.0, -24.0), "r": 0.072},
-		{"pos": Vector3(0.0, 0.35, -0.02), "rot": Vector3(12.0, 5.0, 4.0), "r": 0.068}
-	]
-
-	for i: int in range(leaf_specs.size()):
-		var spec: Dictionary = leaf_specs[i]
-		var l_pos: Vector3 = (spec["pos"] as Vector3) + Vector3(0.0, base_y, 0.0)
-		var l_rot: Vector3 = spec["rot"] as Vector3
-		var l_r: float = float(spec["r"])
-		var l_mat: Material = leaf_mats[i % leaf_mats.size()]
-		_add_cyl(plant, 0.004, 0.006, l_pos.y - base_y, Vector3(l_pos.x * 0.45, base_y + (l_pos.y - base_y) * 0.5, l_pos.z * 0.45), _shared_mats["leaf_dark"], l_rot * 0.35, 6)
-		var leaf_mi: MeshInstance3D = _add_sphere(plant, l_r, 0.014, l_pos, l_mat, l_rot, 8)
-		leaf_mi.scale = Vector3(0.72, 1.0, 1.35)
-
-
-# ============================================================================
-# 6. MOBILE-OPTIMIZED BAKED PARLOR PROPS (RUG, PENDANTS, FAIRY LIGHTS, TEA)
-# ============================================================================
-
-func _build_table_persian_tea_tray(parent: Node3D, pos: Vector3) -> void:
-	# Authentic Persian estekan tea glass + brass saucer + sugar bowl on back-right walnut corner
-	var tray: Node3D = Node3D.new()
-	tray.name = "PersianTeaTray"
-	tray.position = pos
-	tray.rotation_degrees = Vector3(0.0, -24.0, 0.0)
-	parent.add_child(tray)
-
+func _build_samovar_model(sam: Node3D) -> void:
 	var mat_brass: Material = _shared_mats["brass"]
 	var mat_aged: Material = _shared_mats["aged_brass"]
-	var mat_porc: Material = _shared_mats["porcelain"]
-	var mat_tea: Material = _shared_mats["tea_amber"]
+	var mat_porcelain: Material = _shared_mats["porcelain"]
 
-	# Scalloped Brass Serving Tray
-	_add_cyl(tray, 0.095, 0.088, 0.008, Vector3(0.0, 0.004, 0.0), mat_aged, Vector3.ZERO, 12)
-	_add_torus(tray, 0.088, 0.098, Vector3(0.0, 0.010, 0.0), mat_brass, Vector3.ZERO, 12)
+	_add_cyl(sam, 0.105, 0.125, 0.035, Vector3(0.0, 0.018, 0.0), mat_aged, Vector3.ZERO, 14)
+	_add_cyl(sam, 0.055, 0.085, 0.055, Vector3(0.0, 0.062, 0.0), mat_brass, Vector3.ZERO, 14)
+	_add_sphere(sam, 0.145, 0.30, Vector3(0.0, 0.225, 0.0), mat_brass, Vector3.ZERO, 16)
+	_add_cyl(sam, 0.095, 0.125, 0.075, Vector3(0.0, 0.395, 0.0), mat_brass, Vector3.ZERO, 14)
+	_add_torus(sam, 0.095, 0.115, Vector3(0.0, 0.435, 0.0), mat_aged, Vector3.ZERO, 14)
+	_add_cyl(sam, 0.055, 0.09, 0.05, Vector3(0.0, 0.465, 0.0), mat_brass, Vector3.ZERO, 14)
+	_add_sphere(sam, 0.022, 0.03, Vector3(0.0, 0.505, 0.0), mat_aged, Vector3.ZERO, 10)
+	for hs: float in [-1.0, 1.0]:
+		_add_torus(sam, 0.026, 0.042, Vector3(hs * 0.155, 0.27, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 10)
+		_add_sphere(sam, 0.018, 0.022, Vector3(hs * 0.175, 0.27, 0.0), mat_aged, Vector3.ZERO, 8)
+	_add_cyl(sam, 0.012, 0.012, 0.085, Vector3(0.0, 0.20, 0.155), mat_aged, Vector3(90.0, 0.0, 0.0), 8)
+	_add_cyl(sam, 0.008, 0.008, 0.05, Vector3(0.0, 0.175, 0.20), mat_brass, Vector3.ZERO, 8)
+	_add_sphere(sam, 0.016, 0.02, Vector3(0.0, 0.225, 0.20), mat_brass, Vector3.ZERO, 8)
 
-	var b_cup: MeshInstance3D = Mobile3DAssets.create_cafe_teacup(0.062, mat_tea, mat_brass)
-	var b_pot: MeshInstance3D = Mobile3DAssets.create_cafe_teapot(0.078, mat_porc)
-	if b_cup != null and b_pot != null:
-		b_cup.position = Vector3(-0.030, 0.008, 0.014)
-		b_pot.position = Vector3(0.036, 0.008, -0.018)
-		b_pot.rotation_degrees.y = -28.0
-		tray.add_child(b_cup)
-		tray.add_child(b_pot)
-	else:
-		var gx: float = -0.026
-		var gz: float = 0.014
-		_add_cyl(tray, 0.036, 0.024, 0.007, Vector3(gx, 0.012, gz), mat_porc, Vector3.ZERO, 10)
-		_add_torus(tray, 0.032, 0.037, Vector3(gx, 0.016, gz), mat_brass, Vector3.ZERO, 10)
-		_add_cyl(tray, 0.019, 0.024, 0.026, Vector3(gx, 0.028, gz), mat_tea, Vector3.ZERO, 10)
-		_add_cyl(tray, 0.025, 0.019, 0.030, Vector3(gx, 0.056, gz), mat_tea, Vector3.ZERO, 10)
-		_add_torus(tray, 0.023, 0.026, Vector3(gx, 0.071, gz), mat_brass, Vector3.ZERO, 10)
-		_add_box(tray, Vector3(0.038, 0.003, 0.007), Vector3(gx + 0.024, 0.017, gz + 0.018), mat_brass, Vector3(0.0, 32.0, 0.0))
-		var sx: float = 0.038
-		var sz: float = -0.020
-		_add_cyl(tray, 0.018, 0.022, 0.010, Vector3(sx, 0.013, sz), mat_aged, Vector3.ZERO, 10)
-		_add_sphere(tray, 0.026, 0.032, Vector3(sx, 0.032, sz), mat_brass, Vector3.ZERO, 10)
-		_add_cyl(tray, 0.008, 0.020, 0.016, Vector3(sx, 0.050, sz), mat_aged, Vector3.ZERO, 10)
-		_add_sphere(tray, 0.007, 0.010, Vector3(sx, 0.062, sz), mat_brass, Vector3.ZERO, 8)
-		_bake_interactive_prop_branch(tray, "BakedPersianTeaTrayMesh")
-
-	_register_interactive_prop("desk_tea_tray", tray, Vector3(0.0, 0.04, 0.0), 0.13)
-
-
-func _build_table_brass_hourglass(parent: Node3D, pos: Vector3) -> void:
-	# Classic antique brass sand timer resting on the far back-left walnut rail (centered at mid-height for crisp 180 deg flip!)
-	var hg: Node3D = Node3D.new()
-	hg.name = "BrassHourglass"
-	hg.position = pos + Vector3(0.0, 0.058, 0.0)
-	parent.add_child(hg)
-
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-	var mat_sand: Material = _shared_mats["stained_amber"]
-
-	var b_hg: MeshInstance3D = Mobile3DAssets.create_cafe_hourglass(0.116, mat_brass, mat_sand)
-	if b_hg != null:
-		hg.add_child(b_hg)
-	else:
-		_add_cyl(hg, 0.034, 0.038, 0.008, Vector3(0.0, -0.054, 0.0), mat_aged, Vector3.ZERO, 10)
-		_add_cyl(hg, 0.038, 0.034, 0.008, Vector3(0.0, 0.054, 0.0), mat_aged, Vector3.ZERO, 10)
-		_add_cyl(hg, 0.005, 0.025, 0.048, Vector3(0.0, -0.026, 0.0), mat_sand, Vector3.ZERO, 10)
-		_add_cyl(hg, 0.025, 0.005, 0.048, Vector3(0.0, 0.026, 0.0), mat_sand, Vector3.ZERO, 10)
-		for i: int in range(3):
-			var ang: float = float(i) * (TAU / 3.0) + 0.4
-			_add_cyl(hg, 0.003, 0.003, 0.104, Vector3(cos(ang) * 0.028, 0.0, sin(ang) * 0.028), mat_brass, Vector3.ZERO, 6)
-		_bake_interactive_prop_branch(hg, "BakedBrassHourglassMesh")
-
-	_register_interactive_prop("desk_hourglass", hg, Vector3.ZERO, 0.10)
-
-
-func _build_floor_rug_and_corners(parent: Node3D) -> void:
-	# Baked single-mesh floor ensemble: ornate Persian parlor carpet + corner floor lantern + terracotta planter.
-	# Stays visible in 3D lounge, steep board angles, AND 2D top-down mode so the surrounding floor is never a dark void!
-	var floor_grp: Node3D = Node3D.new()
-	floor_grp.name = "FloorRugAndCorners3D"
-	parent.add_child(floor_grp)
-
-	var mat_crimson: Material = _shared_mats["rug_crimson"]
-	var mat_navy: Material = _shared_mats["rug_navy"]
-	var mat_gold: Material = _shared_mats["rug_gold"]
-	var mat_cream: Material = _shared_mats["rug_cream"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-	var mat_amber: Material = _shared_mats["stained_amber"]
-	var mat_terra: Material = _shared_mats["terracotta"]
-
-	var rug_y: float = -0.774
-
-	# 1. Authentic Textured Kashan/Isfahan Persian Wool Carpet (only 2 top triangles via PlaneMesh!)
-	_add_box(floor_grp, Vector3(3.52, 0.010, 3.06), Vector3(0.0, rug_y, -0.18), mat_navy)
-	_add_plane(floor_grp, Vector2(3.46, 3.00), Vector3(0.0, rug_y + 0.0065, -0.18), _shared_mats["persian_carpet"])
-	# Woven Cream Carpet Fringe Bands Along Left & Right Short Edges
-	_add_box(floor_grp, Vector3(0.09, 0.007, 2.98), Vector3(-1.80, rug_y - 0.001, -0.18), mat_cream)
-	_add_box(floor_grp, Vector3(0.09, 0.007, 2.98), Vector3(1.80, rug_y - 0.001, -0.18), mat_cream)
-
-	# 2. Warm Glowing Persian Brass Floor Lantern (Back-Left Floor Corner)
-	var fl_lan: Node3D = Node3D.new()
-	fl_lan.position = Vector3(-1.32, rug_y + 0.008, -1.48)
-	floor_grp.add_child(fl_lan)
-	_add_cyl(fl_lan, 0.11, 0.13, 0.04, Vector3(0.0, 0.02, 0.0), mat_aged, Vector3.ZERO, 8)
-	_add_cyl(fl_lan, 0.088, 0.095, 0.28, Vector3(0.0, 0.18, 0.0), mat_amber, Vector3.ZERO, 8)
-	for rib_i: int in range(4):
-		var rang: float = float(rib_i) * (PI * 0.5) + 0.4
-		_add_box(fl_lan, Vector3(0.012, 0.30, 0.012), Vector3(cos(rang) * 0.096, 0.18, sin(rang) * 0.096), mat_brass)
-	_add_cyl(fl_lan, 0.026, 0.115, 0.12, Vector3(0.0, 0.38, 0.0), mat_brass, Vector3.ZERO, 8)
-	_add_torus(fl_lan, 0.016, 0.024, Vector3(0.0, 0.46, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 10)
-
-	# 3. Warm Glazed Terracotta Corner Floor Planter with Lush Foliage (Back-Right Floor Corner)
-	var fl_pot: Node3D = Node3D.new()
-	fl_pot.position = Vector3(1.36, rug_y + 0.008, -1.56)
-	floor_grp.add_child(fl_pot)
-	_add_cyl(fl_pot, 0.17, 0.12, 0.34, Vector3(0.0, 0.17, 0.0), mat_terra, Vector3.ZERO, 10)
-	_add_torus(fl_pot, 0.155, 0.178, Vector3(0.0, 0.34, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_cyl(fl_pot, 0.155, 0.155, 0.016, Vector3(0.0, 0.33, 0.0), _shared_mats["walnut_dark"], Vector3.ZERO, 8)
-	_build_potted_broadleaf_plant(fl_pot, Vector3(0.0, 0.34, 0.0), 1.38, false)
-
-	# 4. Traditional Persian Brass & Turquoise Qalyan (Hookah) + Embroidered Termeh Poshti Bolsters
-	_build_persian_qalyan(floor_grp, Vector3(1.26, rug_y + 0.010, -0.96))
-	_build_persian_poshti(floor_grp, Vector3(-1.46, rug_y + 0.010, 0.28), 22.0)
-	_build_persian_poshti(floor_grp, Vector3(1.46, rug_y + 0.010, 0.28), -22.0)
-
-	_bake_static_branch_to_merged_mesh(floor_grp, "BakedFloorLoungeMesh")
-
-
-func _build_bookcase_cove_lights_and_decor(bc: Node3D) -> void:
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-	var mat_cove: Material = _shared_mats["cove_glow"]
-	var mat_fairy: Material = _shared_mats["fairy_glow"]
-	var mat_amber: Material = _shared_mats["stained_amber"]
-	var mat_emerald: Material = _shared_mats["stained_emerald"]
-	var mat_ruby: Material = _shared_mats["stained_ruby"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_cream: Material = _shared_mats["cream_plaster"]
-
-	# 1. Recessed Warm Golden Cove-Light Strips (0ms unshaded emissive gallery backlight!)
-	_add_box(bc, Vector3(1.22, 0.018, 0.025), Vector3(0.0, 1.505, -0.04), mat_cove)
-	_add_box(bc, Vector3(1.18, 0.016, 0.020), Vector3(0.0, 0.508, -0.05), mat_cove)
-	_add_box(bc, Vector3(0.44, 0.015, 0.020), Vector3(-0.96, 1.19, -0.04), mat_cove)
-	_add_box(bc, Vector3(0.44, 0.015, 0.020), Vector3(0.96, 1.19, -0.04), mat_cove)
-	# Soft Halo Rim Directly Behind the "کافه فکر / Cafe Fekr" Sign Plaque
-	_add_box(bc, Vector3(1.20, 0.60, 0.012), Vector3(0.0, 1.14, 0.016), mat_cove)
-	# Subtle Warm Wall Glow Discs Behind Both Brass Sconces (simulates soft wall wash at 0ms GPU cost!)
-	for glow_s: float in [-1.0, 1.0]:
-		_add_cyl(bc, 0.14, 0.14, 0.008, Vector3(glow_s * 0.98, 1.38, 0.10), mat_cove, Vector3(90.0, 0.0, 0.0), 12)
-
-	# 2. Classic Persian Brass Samovar Centered Flush on the Open Center-Lower Shelf (Interactive Steaming Teapot!)
-	var sam: Node3D = Node3D.new()
-	sam.name = "PersianSamovar"
-	sam.position = Vector3(0.0, 0.161, 0.04)
-	bc.add_child(sam)
-	_add_box(sam, Vector3(0.11, 0.018, 0.11), Vector3(0.0, 0.009, 0.0), mat_aged)
-	_add_cyl(sam, 0.032, 0.048, 0.036, Vector3(0.0, 0.036, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_sphere(sam, 0.068, 0.125, Vector3(0.0, 0.112, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_cyl(sam, 0.038, 0.054, 0.055, Vector3(0.0, 0.192, 0.0), mat_aged, Vector3.ZERO, 10)
-	_add_torus(sam, 0.034, 0.044, Vector3(0.0, 0.220, 0.0), mat_brass, Vector3.ZERO, 10)
-	# Side Handles & Front Brass Tap
-	_add_torus(sam, 0.014, 0.022, Vector3(-0.072, 0.124, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
-	_add_torus(sam, 0.014, 0.022, Vector3(0.072, 0.124, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
-	_add_cyl(sam, 0.006, 0.009, 0.038, Vector3(0.0, 0.094, 0.076), mat_brass, Vector3(90.0, 0.0, 0.0), 6)
-	# Small porcelain teapot perched on its own pivot atop the Samovar crown (rattles & steams when tapped!)
 	var teapot_piv: Node3D = Node3D.new()
 	teapot_piv.name = "SamovarTeapotPivot"
-	teapot_piv.position = Vector3(0.0, 0.235, 0.0)
+	teapot_piv.position = Vector3(0.0, 0.50, 0.0)
 	sam.add_child(teapot_piv)
 	_samovar_teapot_pivot = teapot_piv
-	_add_sphere(teapot_piv, 0.034, 0.044, Vector3(0.0, 0.017, 0.0), _shared_mats["porcelain"], Vector3.ZERO, 8)
-	_add_sphere(teapot_piv, 0.010, 0.012, Vector3(0.0, 0.043, 0.0), mat_brass, Vector3.ZERO, 6)
-	_add_cyl(teapot_piv, 0.005, 0.008, 0.032, Vector3(0.034, 0.022, 0.0), _shared_mats["porcelain"], Vector3(0.0, 0.0, -42.0), 6)
+	_add_sphere(teapot_piv, 0.048, 0.065, Vector3(0.0, 0.025, 0.0), mat_porcelain, Vector3.ZERO, 12)
+	_add_sphere(teapot_piv, 0.014, 0.018, Vector3(0.0, 0.062, 0.0), mat_brass, Vector3.ZERO, 8)
+	_add_cyl(teapot_piv, 0.007, 0.011, 0.045, Vector3(0.048, 0.032, 0.0), mat_porcelain, Vector3(0.0, 0.0, -42.0), 8)
+	_add_torus(teapot_piv, 0.016, 0.026, Vector3(-0.05, 0.03, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
 	_bake_interactive_prop_branch(teapot_piv, "BakedSamovarTeapotMesh")
-	_bake_interactive_prop_branch(sam, "BakedPersianSamovarMesh")
-	_register_interactive_prop("estante_samovar", sam, Vector3(0.0, 0.15, 0.0), 0.18)
-
-	# 2B. Isfahan Mina-Kari Turquoise Display Plate & Hammered Copper Persian Ewer Flanking the Samovar
-	_build_minakari_display_plate(bc, Vector3(-0.22, 0.162, 0.05))
-	_build_persian_copper_ewer(bc, Vector3(0.22, 0.162, 0.05))
-
-	# 2C. Persian Haft-Rang Glazed Mina-Kari Tile Medallions Inset on the Inner Pilasters
-	for tile_s: float in [-1.0, 1.0]:
-		var tx: float = tile_s * 0.68
-		_add_box(bc, Vector3(0.066, 0.066, 0.016), Vector3(tx, 1.04, 0.126), mat_aged, Vector3(0.0, 0.0, 45.0))
-		_add_box(bc, Vector3(0.054, 0.054, 0.008), Vector3(tx, 1.04, 0.134), _shared_mats["minakari_ceramic"], Vector3(0.0, 0.0, 45.0))
-
-	# 3. Two Overhead Hanging Brass & Stained-Glass Cafe Pendant Lanterns (Visible in Upper Lounge!)
-	for pend_s: float in [-1.0, 1.0]:
-		var pend: Node3D = Node3D.new()
-		pend.position = Vector3(pend_s * 0.66, 1.60, 0.56)
-		bc.add_child(pend)
-		# Slender Ceiling Drop Rod
-		_add_cyl(pend, 0.008, 0.008, 0.52, Vector3(0.0, 0.34, 0.0), mat_aged, Vector3.ZERO, 6)
-		# Ornate Brass Dome Crown
-		_add_cyl(pend, 0.026, 0.125, 0.078, Vector3(0.0, 0.098, 0.0), mat_brass, Vector3.ZERO, 10)
-		_add_torus(pend, 0.118, 0.132, Vector3(0.0, 0.058, 0.0), mat_aged, Vector3.ZERO, 12)
-		# Glowing Warm Amber Stained-Glass Lantern Body + Emerald Jewel Band
-		_add_cyl(pend, 0.112, 0.088, 0.155, Vector3(0.0, -0.022, 0.0), mat_amber, Vector3.ZERO, 10)
-		_add_cyl(pend, 0.106, 0.102, 0.032, Vector3(0.0, 0.020, 0.0), mat_emerald, Vector3.ZERO, 10)
-		# Brass Filigree Lower Rim & Acorn Finial
-		_add_torus(pend, 0.084, 0.096, Vector3(0.0, -0.100, 0.0), mat_brass, Vector3.ZERO, 10)
-		_add_cyl(pend, 0.045, 0.010, 0.045, Vector3(0.0, -0.124, 0.0), mat_aged, Vector3.ZERO, 8)
-		_add_sphere(pend, 0.014, 0.022, Vector3(0.0, -0.152, 0.0), mat_brass, Vector3.ZERO, 6)
-
-	# 4. Warm Golden Cafe String Fairy Lights Draped Across the Bookcase Crown (Dual Scallop Catenary)
-	var bulb_count: int = 11
-	for b_i: int in range(bulb_count):
-		var t: float = float(b_i) / float(bulb_count - 1)
-		var bx: float = lerpf(-1.22, 1.22, t)
-		# Graceful dual-arch sag across left & right spans
-		var arch_t: float = absf(sin(t * PI * 2.0))
-		var by: float = 1.76 - arch_t * 0.14
-		var bz: float = 0.21 + arch_t * 0.05
-		_add_cyl(bc, 0.005, 0.006, 0.016, Vector3(bx, by + 0.014, bz), mat_aged, Vector3.ZERO, 6)
-		_add_sphere(bc, 0.020, 0.030, Vector3(bx, by - 0.004, bz), mat_fairy, Vector3.ZERO, 6)
-
-	# 5. Two Gold-Framed Persian Tapestry & Haft-Rang Tile Artworks Flanking the Bookcase
-	for art_s: float in [-1.0, 1.0]:
-		var art: Node3D = Node3D.new()
-		art.position = Vector3(art_s * 1.48, 1.24, 0.02)
-		art.rotation_degrees = Vector3(0.0, art_s * -14.0, 0.0)
-		bc.add_child(art)
-		# Ornate Brass Frame + Cream Gallery Matte + Textured Persian Tapestry / Tile Artwork
-		_add_box(art, Vector3(0.36, 0.48, 0.024), Vector3.ZERO, mat_aged)
-		_add_box(art, Vector3(0.30, 0.42, 0.028), Vector3(0.0, 0.0, 0.004), mat_cream)
-		var art_mat: Material = _shared_mats["minakari_ceramic"] if art_s < 0.0 else _shared_mats["termeh_fabric"]
-		_add_plane(art, Vector2(0.24, 0.34), Vector3(0.0, 0.0, 0.020), art_mat, Vector3(90.0, 0.0, 0.0))
-		# Tiny Brass Picture Light Bar Above Frame
-		_add_cyl(art, 0.008, 0.008, 0.16, Vector3(0.0, 0.27, 0.045), mat_brass, Vector3(0.0, 0.0, 90.0), 6)
-		_add_box(art, Vector3(0.14, 0.008, 0.010), Vector3(0.0, 0.262, 0.042), mat_cove)
 
 
-func _build_window_casement_door(win_root: Node3D, is_left: bool) -> Node3D:
-	# Mobile-optimized hinged walnut & translucent glass casement window door (1 single baked MeshInstance3D per leaf!)
-	var dir: float = 1.0 if is_left else -1.0
-	var door_piv: Node3D = Node3D.new()
-	door_piv.name = "LeftWindowDoorPivot" if is_left else "RightWindowDoorPivot"
-	door_piv.position = Vector3(-0.354 if is_left else 0.354, -0.22, 0.056)
-	win_root.add_child(door_piv)
+func _build_curtain_drape_mesh(width_top: float, width_tie: float, width_bottom: float, height: float, folds: int, fold_depth: float) -> ArrayMesh:
+	var cols: int = 28
+	var rows: int = 18
+	var tie_v: float = 0.72
+	var verts: PackedVector3Array = PackedVector3Array()
+	var norms: PackedVector3Array = PackedVector3Array()
+	var uvs: PackedVector2Array = PackedVector2Array()
+	var indices: PackedInt32Array = PackedInt32Array()
 
-	var mat_walnut_pol: Material = _shared_mats["walnut_polished"]
-	var mat_walnut_dark: Material = _shared_mats["walnut_dark"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-	var mat_glass: Material = _shared_mats["window_glass"]
-	var mat_glint: Material = _shared_mats["window_glass_glint"]
+	var width_at := func(v: float) -> float:
+		if v < tie_v:
+			var t: float = v / tie_v
+			return lerpf(width_top, width_tie, pow(t, 1.7))
+		var t2: float = (v - tie_v) / (1.0 - tie_v)
+		return lerpf(width_tie, width_bottom, pow(t2, 0.75))
 
-	var w: float = 0.352
-	var h: float = 0.985
-	var cx: float = dir * (w * 0.5)
+	var pos_at := func(u: float, v: float) -> Vector3:
+		var w: float = width_at.call(v)
+		var amp: float = fold_depth * (0.30 + 0.70 * (1.0 - v * 0.45))
+		var fold: float = sin(u * PI * float(folds) * 2.0) * amp
+		var px: float = -0.05 - absf(fold) * 1.15
+		var pz: float = (u - 0.5) * w
+		return Vector3(px, -v * height, pz)
 
-	# Carved Walnut Sash Perimeter Frame (Outer Hinge Stile, Inner Meeting Stile, Top Rail, Deep Bottom Rail)
-	_add_box(door_piv, Vector3(0.034, h, 0.030), Vector3(dir * 0.017, 0.0, 0.0), mat_walnut_pol)
-	_add_box(door_piv, Vector3(0.030, h, 0.030), Vector3(dir * (w - 0.015), 0.0, 0.0), mat_walnut_pol)
-	_add_box(door_piv, Vector3(w, 0.036, 0.030), Vector3(cx, h * 0.5 - 0.018, 0.0), mat_walnut_pol)
-	_add_box(door_piv, Vector3(w, 0.054, 0.030), Vector3(cx, -h * 0.5 + 0.027, 0.0), mat_walnut_pol)
-	# Subtle Brass Astragal Accent Along the Center Meeting Edge
-	_add_box(door_piv, Vector3(0.008, h - 0.04, 0.034), Vector3(dir * (w - 0.004), 0.0, 0.002), mat_aged)
+	for r: int in range(rows + 1):
+		var v: float = float(r) / float(rows)
+		for c: int in range(cols + 1):
+			var u: float = float(c) / float(cols)
+			var p: Vector3 = pos_at.call(u, v)
+			var eps: float = 0.01
+			var u_hi: float = minf(u + eps, 1.0)
+			var u_lo: float = maxf(u - eps, 0.0)
+			var du: Vector3 = (pos_at.call(u_hi, v) - pos_at.call(u_lo, v)) / maxf(0.0001, u_hi - u_lo)
+			var n: Vector3 = Vector3(-du.z, 0.0, du.x).normalized()
+			if n.x > 0.0:
+				n = -n
+			verts.append(p)
+			norms.append(n)
+			uvs.append(Vector2(u * 1.7, v * 2.9))
 
-	# Fine Georgian / Persian Sash Muntins Creating 6 Crisp Glass Lites
-	_add_box(door_piv, Vector3(0.014, h - 0.08, 0.018), Vector3(cx, 0.006, 0.0), mat_walnut_dark)
-	_add_box(door_piv, Vector3(w - 0.06, 0.014, 0.018), Vector3(cx, 0.165, 0.0), mat_walnut_dark)
-	_add_box(door_piv, Vector3(w - 0.06, 0.014, 0.018), Vector3(cx, -0.155, 0.0), mat_walnut_dark)
+	for r: int in range(rows):
+		for c: int in range(cols):
+			var i0: int = r * (cols + 1) + c
+			var i1: int = i0 + 1
+			var i2: int = i0 + (cols + 1)
+			var i3: int = i2 + 1
+			indices.append(i0)
+			indices.append(i2)
+			indices.append(i1)
+			indices.append(i1)
+			indices.append(i2)
+			indices.append(i3)
 
-	# Translucent Window Glass Pane (Lightweight Alpha StandardMaterial3D — Zero Screen-Space Refraction Cost!)
-	_add_box(door_piv, Vector3(w - 0.058, h - 0.082, 0.007), Vector3(cx, 0.008, 0.0), mat_glass)
-	# Subtle Diagonal Specular Glass Reflection Sheen Strip for Crisp Mobile Readability
-	_add_plane(door_piv, Vector2(0.042, 0.62), Vector3(cx - dir * 0.025, 0.04, 0.006), mat_glint, Vector3(90.0, 0.0, 24.0 * dir))
-
-	# Twin Antique-Brass Barrel Hinges Along the Outer Pivot Edge
-	for hy: float in [-0.34, 0.34]:
-		_add_cyl(door_piv, 0.009, 0.009, 0.056, Vector3(0.0, hy, 0.016), mat_brass, Vector3.ZERO, 8)
-
-	# Sculpted Antique-Brass Door Latch Backplate & Curved Handle Near Meeting Stile
-	var hx: float = dir * (w - 0.022)
-	_add_box(door_piv, Vector3(0.018, 0.095, 0.008), Vector3(hx, -0.02, 0.018), mat_aged)
-	_add_cyl(door_piv, 0.007, 0.007, 0.024, Vector3(hx, -0.01, 0.028), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
-	_add_box(door_piv, Vector3(0.012, 0.052, 0.010), Vector3(hx - dir * 0.014, -0.032, 0.038), mat_brass, Vector3(0.0, 0.0, dir * 16.0))
-
-	_bake_interactive_prop_branch(door_piv, "BakedLeftWindowDoorMesh" if is_left else "BakedRightWindowDoorMesh")
-	return door_piv
-
-
-func _build_window_stained_glass_transom(win_root: Node3D) -> void:
-	# Persian Orosi stained-glass geometric diamond ornaments tucked inside the window arch (0ms unshaded emissive)
-	var jewels: Array[Dictionary] = [
-		{"pos": Vector3(0.0, 0.58, -0.02), "size": Vector3(0.11, 0.11, 0.016), "mat": _shared_mats["stained_amber"]},
-		{"pos": Vector3(-0.18, 0.48, -0.02), "size": Vector3(0.085, 0.085, 0.016), "mat": _shared_mats["stained_emerald"]},
-		{"pos": Vector3(0.18, 0.48, -0.02), "size": Vector3(0.085, 0.085, 0.016), "mat": _shared_mats["stained_ruby"]},
-		{"pos": Vector3(-0.10, 0.36, -0.02), "size": Vector3(0.068, 0.068, 0.016), "mat": _shared_mats["stained_cobalt"]},
-		{"pos": Vector3(0.10, 0.36, -0.02), "size": Vector3(0.068, 0.068, 0.016), "mat": _shared_mats["stained_turquoise"]}
-	]
-	for j: Dictionary in jewels:
-		var j_pos: Vector3 = j["pos"] as Vector3
-		var j_size: Vector3 = j["size"] as Vector3
-		var j_mat: Material = j["mat"] as Material
-		_add_box(win_root, j_size + Vector3(0.016, 0.016, -0.002), j_pos, _shared_mats["aged_brass"], Vector3(0.0, 0.0, 45.0))
-		_add_box(win_root, j_size, j_pos + Vector3(0.0, 0.0, 0.004), j_mat, Vector3(0.0, 0.0, 45.0))
+	var arrays: Array = []
+	arrays.resize(Mesh.ARRAY_MAX)
+	arrays[Mesh.ARRAY_VERTEX] = verts
+	arrays[Mesh.ARRAY_NORMAL] = norms
+	arrays[Mesh.ARRAY_TEX_UV] = uvs
+	arrays[Mesh.ARRAY_INDEX] = indices
+	var mesh: ArrayMesh = ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+	return mesh
 
 
-func _build_mini_brass_candle_lantern(parent: Node3D, pos: Vector3) -> void:
-	# Warm glowing antique brass tabletop lantern on the right side table (Interactive Toggle ON/OFF!)
-	var lan: Node3D = Node3D.new()
-	lan.name = "RightTableLantern"
-	lan.position = pos
-	parent.add_child(lan)
+func _build_hanging_lantern(parent: Node3D) -> void:
+	var lantern: Node3D = Node3D.new()
+	lantern.name = "HangingBrassLantern"
+	lantern.position = Vector3(0.0, 2.02, -0.55)
+	if _ceiling_root != null:
+		_ceiling_root.add_child(lantern)
+	else:
+		parent.add_child(lantern)
 
 	var mat_brass: Material = _shared_mats["brass"]
 	var mat_aged: Material = _shared_mats["aged_brass"]
 	var mat_glow: Material = _shared_mats["right_lantern_glow"]
 
-	var b_lan: MeshInstance3D = Mobile3DAssets.create_cafe_lantern(0.195, mat_brass, mat_glow)
-	if b_lan != null:
-		lan.add_child(b_lan)
-	else:
-		_add_cyl(lan, 0.052, 0.060, 0.016, Vector3(0.0, 0.008, 0.0), mat_aged, Vector3.ZERO, 8)
-		_add_cyl(lan, 0.042, 0.046, 0.115, Vector3(0.0, 0.074, 0.0), mat_glow, Vector3.ZERO, 8)
-		for i: int in range(4):
-			var ang: float = float(i) * (PI * 0.5) + 0.4
-			_add_box(lan, Vector3(0.007, 0.122, 0.007), Vector3(cos(ang) * 0.046, 0.074, sin(ang) * 0.046), mat_brass)
-		_add_cyl(lan, 0.014, 0.056, 0.048, Vector3(0.0, 0.156, 0.0), mat_brass, Vector3.ZERO, 8)
-		_add_torus(lan, 0.012, 0.018, Vector3(0.0, 0.190, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
-		_bake_interactive_prop_branch(lan, "BakedRightTableLanternMesh")
+	var chain_top: float = ROOM_WALL_TOP
+	var chain_len: float = chain_top - (lantern.position.y + 0.30)
+	_add_cyl(lantern, 0.008, 0.008, chain_len, Vector3(0.0, 0.30 + chain_len * 0.5, 0.0), mat_aged, Vector3.ZERO, 6)
+	_add_cyl(lantern, 0.055, 0.07, 0.03, Vector3(0.0, chain_top - lantern.position.y - 0.015, 0.0), mat_aged, Vector3.ZERO, 10)
+	_add_cyl(lantern, 0.035, 0.165, 0.13, Vector3(0.0, 0.235, 0.0), mat_brass, Vector3.ZERO, 12)
+	_add_torus(lantern, 0.155, 0.175, Vector3(0.0, 0.165, 0.0), mat_aged, Vector3.ZERO, 14)
+	_add_sphere(lantern, 0.028, 0.04, Vector3(0.0, 0.315, 0.0), mat_brass, Vector3.ZERO, 10)
+	_add_cyl(lantern, 0.135, 0.105, 0.30, Vector3(0.0, 0.0, 0.0), mat_glow, Vector3.ZERO, 8)
+	for rib_i: int in range(8):
+		var ang: float = float(rib_i) * PI * 0.25
+		var rx: float = cos(ang) * 0.13
+		var rz: float = sin(ang) * 0.13
+		_add_box(lantern, Vector3(0.016, 0.31, 0.016), Vector3(rx, 0.0, rz), mat_brass, Vector3(0.0, -rad_to_deg(ang), 0.0))
+	_add_torus(lantern, 0.128, 0.145, Vector3(0.0, 0.15, 0.0), mat_brass, Vector3.ZERO, 16)
+	_add_torus(lantern, 0.10, 0.118, Vector3(0.0, -0.15, 0.0), mat_brass, Vector3.ZERO, 16)
+	_add_cyl(lantern, 0.105, 0.045, 0.08, Vector3(0.0, -0.19, 0.0), mat_brass, Vector3.ZERO, 12)
+	_add_sphere(lantern, 0.026, 0.036, Vector3(0.0, -0.25, 0.0), mat_aged, Vector3.ZERO, 10)
 
-	_right_lantern_glow_pool = _create_warm_glow_pool(Vector2(0.46, 0.46), Vector3(0.0, 0.002, 0.0))
-	_right_lantern_glow_pool.visible = _right_lantern_on
-	lan.add_child(_right_lantern_glow_pool)
-	_register_interactive_prop("right_table_lantern", lan, Vector3(0.0, 0.09, 0.0), 0.13)
-
-
-# ============================================================================
-# 7. AUTHENTIC PERSIAN PARLOR CRAFTS (MOBILE-OPTIMIZED BAKED & INTERACTIVE)
-# ============================================================================
-
-func _build_table_khatam_box(parent: Node3D, pos: Vector3) -> void:
-	# Shiraz Khatam-Kari inlaid keepsake box on back-right walnut rail (Interactive Hinged Lid + Heirloom Jewel!)
-	var bx: Node3D = Node3D.new()
-	bx.name = "PersianKhatamBox"
-	bx.position = pos
-	bx.rotation_degrees = Vector3(0.0, -8.0, 0.0)
-	parent.add_child(bx)
-
-	var mat_khatam: Material = _shared_mats["khatam_inlay"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_aged: Material = _shared_mats["aged_brass"]
-	var mat_velvet: Material = _shared_mats["velvet_curtain"]
-	var mat_jewel: Material = _shared_mats["stained_emerald"]
-
-	# Lower Keepsake Box Body + Velvet Cushion + Hidden Glowing Emerald Ring/Heirloom Inside!
-	_add_box(bx, Vector3(0.126, 0.034, 0.088), Vector3(0.0, 0.017, 0.0), mat_khatam)
-	_add_box(bx, Vector3(0.112, 0.008, 0.074), Vector3(0.0, 0.034, 0.0), mat_velvet)
-	_add_torus(bx, 0.014, 0.020, Vector3(0.0, 0.040, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_sphere(bx, 0.012, 0.012, Vector3(0.0, 0.044, 0.0), mat_jewel, Vector3.ZERO, 8)
-	_add_box(bx, Vector3(0.020, 0.012, 0.008), Vector3(0.0, 0.024, 0.046), mat_brass)
-
-	# Rear-Hinged Khatam-Kari Lid Pivot (Swings Open Smoothly When Tapped!)
-	var lid_piv: Node3D = Node3D.new()
-	lid_piv.name = "KhatamLidPivot"
-	lid_piv.position = Vector3(0.0, 0.035, -0.044)
-	bx.add_child(lid_piv)
-	_khatam_lid_pivot = lid_piv
-	_add_box(lid_piv, Vector3(0.132, 0.012, 0.094), Vector3(0.0, 0.006, 0.044), mat_aged)
-	_add_plane(lid_piv, Vector2(0.118, 0.080), Vector3(0.0, 0.013, 0.044), mat_khatam)
-	_add_box(lid_piv, Vector3(0.016, 0.008, 0.008), Vector3(0.0, 0.005, 0.092), mat_brass)
-
-	_bake_interactive_prop_branch(lid_piv, "BakedKhatamLidMesh")
-	_bake_interactive_prop_branch(bx, "BakedKhatamBoxMesh")
-	_register_interactive_prop("desk_khatam_box", bx, Vector3(0.0, 0.03, 0.0), 0.11)
-
-
-func _build_table_ajil_dish(parent: Node3D, pos: Vector3) -> void:
-	# Hammered brass footed dish of Persian pistachios & saffron Nabat resting beside the tea tray
-	var dish: Node3D = Node3D.new()
-	dish.name = "PersianAjilDish"
-	dish.position = pos
-	parent.add_child(dish)
-
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_copper: Material = _shared_mats["persian_copper"]
-	var mat_saffron: Material = _shared_mats["persian_saffron"]
-	var mat_pistachio: Material = _shared_mats["leaf_mid"]
-	var mat_cream: Material = _shared_mats["rug_cream"]
-
-	_add_cyl(dish, 0.022, 0.030, 0.014, Vector3(0.0, 0.007, 0.0), mat_copper, Vector3.ZERO, 8)
-	_add_cyl(dish, 0.056, 0.028, 0.022, Vector3(0.0, 0.025, 0.0), mat_brass, Vector3.ZERO, 10)
-	_add_torus(dish, 0.052, 0.059, Vector3(0.0, 0.036, 0.0), mat_copper, Vector3.ZERO, 10)
-	# Small mound of pistachio nuts & golden saffron Nabat sticks
-	_add_sphere(dish, 0.020, 0.016, Vector3(-0.014, 0.034, 0.006), mat_pistachio, Vector3.ZERO, 6)
-	_add_sphere(dish, 0.018, 0.015, Vector3(0.015, 0.034, -0.008), mat_cream, Vector3.ZERO, 6)
-	_add_box(dish, Vector3(0.044, 0.010, 0.010), Vector3(0.004, 0.041, 0.008), mat_saffron, Vector3(8.0, 26.0, -10.0))
-
-	_bake_interactive_prop_branch(dish, "BakedPersianAjilDishMesh")
-	_register_interactive_prop("desk_ajil_dish", dish, Vector3(0.0, 0.03, 0.0), 0.10)
-
-
-func _build_persian_qalyan(parent: Node3D, pos: Vector3) -> void:
-	# Traditional Persian brass & Mina-Kari turquoise glass Qalyan (hookah) on the carpet
-	var q: Node3D = Node3D.new()
-	q.name = "PersianQalyan"
-	q.position = pos
-	parent.add_child(q)
-
-	var mat_mina: Material = _shared_mats["minakari_ceramic"]
-	var mat_cobalt: Material = _shared_mats["persian_cobalt"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_copper: Material = _shared_mats["persian_copper"]
-	var mat_terra: Material = _shared_mats["terracotta"]
-	var mat_velvet: Material = _shared_mats["velvet_curtain"]
-	var mat_ember: Material = _shared_mats["stained_ruby"]
-
-	# Mina-Kari hand-painted turquoise crystal base & gold collar
-	_add_cyl(q, 0.082, 0.098, 0.032, Vector3(0.0, 0.016, 0.0), mat_cobalt, Vector3.ZERO, 8)
-	_add_sphere(q, 0.094, 0.170, Vector3(0.0, 0.115, 0.0), mat_mina, Vector3.ZERO, 8)
-	_add_cyl(q, 0.036, 0.056, 0.068, Vector3(0.0, 0.215, 0.0), mat_mina, Vector3.ZERO, 8)
-	_add_torus(q, 0.032, 0.044, Vector3(0.0, 0.252, 0.0), mat_brass, Vector3.ZERO, 8)
-	# Turned brass stem, copper ash tray, terracotta Sari bowl & subtle glowing charcoal ember
-	_add_cyl(q, 0.016, 0.022, 0.240, Vector3(0.0, 0.372, 0.0), mat_brass, Vector3.ZERO, 8)
-	_add_sphere(q, 0.028, 0.034, Vector3(0.0, 0.365, 0.0), mat_copper, Vector3.ZERO, 8)
-	_add_cyl(q, 0.082, 0.034, 0.016, Vector3(0.0, 0.496, 0.0), mat_copper, Vector3.ZERO, 10)
-	_add_cyl(q, 0.032, 0.020, 0.052, Vector3(0.0, 0.530, 0.0), mat_terra, Vector3.ZERO, 8)
-	_add_sphere(q, 0.014, 0.012, Vector3(0.0, 0.560, 0.0), mat_ember, Vector3.ZERO, 6)
-	# Coiled crimson velvet hose & brass mouthpiece tucked cleanly beside base
-	_add_torus(q, 0.062, 0.074, Vector3(-0.068, 0.245, 0.035), mat_velvet, Vector3(14.0, 28.0, 72.0), 10)
-	_add_cyl(q, 0.008, 0.012, 0.110, Vector3(-0.095, 0.315, 0.058), mat_brass, Vector3(12.0, 0.0, 22.0), 6)
-
-
-func _build_persian_poshti(parent: Node3D, pos: Vector3, yaw_deg: float) -> void:
-	# Traditional Yazd Termeh brocade Poshti floor bolster cushion (4 low-poly primitives!)
-	var po: Node3D = Node3D.new()
-	po.name = "PersianPoshti"
-	po.position = pos
-	po.rotation_degrees = Vector3(0.0, yaw_deg, 0.0)
-	parent.add_child(po)
-
-	var mat_termeh: Material = _shared_mats["termeh_fabric"]
-	var mat_gold: Material = _shared_mats["rug_gold"]
-
-	_add_box(po, Vector3(0.18, 0.28, 0.44), Vector3(0.0, 0.14, 0.0), mat_termeh, Vector3(0.0, 0.0, 10.0))
-	_add_cyl(po, 0.088, 0.088, 0.44, Vector3(0.024, 0.275, 0.0), mat_termeh, Vector3(90.0, 0.0, 0.0), 8)
-	for end_z: float in [-0.22, 0.22]:
-		_add_box(po, Vector3(0.19, 0.29, 0.022), Vector3(0.0, 0.14, end_z), mat_gold, Vector3(0.0, 0.0, 10.0))
-
-
-func _build_minakari_vase(parent: Node3D, pos: Vector3) -> void:
-	# Isfahan turquoise & lapis Mina-Kari textured ceramic amphora vase (6 low-poly primitives)
-	var v: Node3D = Node3D.new()
-	v.name = "MinaKariVase"
-	v.position = pos
-	parent.add_child(v)
-
-	var mat_mina: Material = _shared_mats["minakari_ceramic"]
-	var mat_cobalt: Material = _shared_mats["persian_cobalt"]
-	var mat_brass: Material = _shared_mats["brass"]
-
-	_add_cyl(v, 0.028, 0.036, 0.020, Vector3(0.0, 0.010, 0.0), mat_brass, Vector3.ZERO, 8)
-	_add_sphere(v, 0.058, 0.108, Vector3(0.0, 0.072, 0.0), mat_mina, Vector3.ZERO, 8)
-	_add_torus(v, 0.048, 0.060, Vector3(0.0, 0.072, 0.0), mat_cobalt, Vector3.ZERO, 10)
-	_add_cyl(v, 0.020, 0.030, 0.062, Vector3(0.0, 0.142, 0.0), mat_mina, Vector3.ZERO, 8)
-	_add_cyl(v, 0.034, 0.020, 0.024, Vector3(0.0, 0.180, 0.0), mat_cobalt, Vector3.ZERO, 8)
-	_add_torus(v, 0.030, 0.036, Vector3(0.0, 0.192, 0.0), mat_brass, Vector3.ZERO, 8)
-
-
-func _build_minakari_display_plate(parent: Node3D, pos: Vector3) -> void:
-	# Hand-painted Isfahan Mina-Kari textured ceramic plate displayed on a tiny walnut easel
-	var pl: Node3D = Node3D.new()
-	pl.name = "MinaKariDisplayPlate"
-	pl.position = pos
-	pl.rotation_degrees = Vector3(-16.0, 14.0, 0.0)
-	parent.add_child(pl)
-
-	var mat_mina: Material = _shared_mats["minakari_ceramic"]
-	var mat_brass: Material = _shared_mats["brass"]
-	var mat_walnut: Material = _shared_mats["walnut_dark"]
-
-	_add_box(pl, Vector3(0.075, 0.014, 0.048), Vector3(0.0, 0.007, -0.012), mat_walnut)
-	_add_cyl(pl, 0.078, 0.078, 0.010, Vector3(0.0, 0.088, 0.0), mat_mina, Vector3(90.0, 0.0, 0.0), 12)
-	_add_torus(pl, 0.074, 0.082, Vector3(0.0, 0.088, 0.004), mat_brass, Vector3(90.0, 0.0, 0.0), 12)
-
-
-func _build_persian_copper_ewer(parent: Node3D, pos: Vector3) -> void:
-	# Hammered copper Persian Tong / Aftabeh ewer on the center bookcase shelf (6 low-poly primitives)
-	var ew: Node3D = Node3D.new()
-	ew.name = "PersianCopperEwer"
-	ew.position = pos
-	ew.rotation_degrees = Vector3(0.0, -22.0, 0.0)
-	parent.add_child(ew)
-
-	var mat_copper: Material = _shared_mats["persian_copper"]
-	var mat_brass: Material = _shared_mats["brass"]
-
-	_add_cyl(ew, 0.026, 0.036, 0.022, Vector3(0.0, 0.011, 0.0), mat_copper, Vector3.ZERO, 8)
-	_add_sphere(ew, 0.050, 0.092, Vector3(0.0, 0.065, 0.0), mat_copper, Vector3.ZERO, 8)
-	_add_cyl(ew, 0.016, 0.026, 0.082, Vector3(0.0, 0.140, 0.0), mat_copper, Vector3.ZERO, 8)
-	_add_cyl(ew, 0.008, 0.020, 0.026, Vector3(0.0, 0.192, 0.0), mat_brass, Vector3.ZERO, 8)
-	# Slender spout & curved brass handle
-	_add_cyl(ew, 0.005, 0.010, 0.088, Vector3(0.052, 0.104, 0.0), mat_copper, Vector3(0.0, 0.0, -34.0), 6)
-	_add_torus(ew, 0.024, 0.032, Vector3(-0.044, 0.110, 0.0), mat_brass, Vector3(90.0, 0.0, 0.0), 8)
-
-
-func _build_persian_tar_instrument(parent: Node3D, pos: Vector3) -> void:
-	# Traditional Persian Tar lute leaning in the right lounge corner (9 low-poly primitives)
-	var tar: Node3D = Node3D.new()
-	tar.name = "PersianTarLute"
-	tar.position = pos
-	tar.rotation_degrees = Vector3(-11.0, -28.0, 6.0)
-	parent.add_child(tar)
-
-	var mat_walnut: Material = _shared_mats["walnut_polished"]
-	var mat_dark: Material = _shared_mats["walnut_dark"]
-	var mat_skin: Material = _shared_mats["cream_plaster"]
-	var mat_brass: Material = _shared_mats["brass"]
-
-	# Iconic figure-8 mulberry wood double resonator bowl with light parchment face
-	_add_sphere(tar, 0.115, 0.210, Vector3(0.0, 0.115, 0.0), mat_walnut, Vector3(0.0, 0.0, 0.0), 8)
-	_add_sphere(tar, 0.084, 0.155, Vector3(0.0, 0.275, 0.0), mat_walnut, Vector3(0.0, 0.0, 0.0), 8)
-	_add_cyl(tar, 0.088, 0.088, 0.012, Vector3(0.0, 0.115, 0.095), mat_skin, Vector3(90.0, 0.0, 0.0), 8)
-	_add_cyl(tar, 0.064, 0.064, 0.012, Vector3(0.0, 0.275, 0.072), mat_skin, Vector3(90.0, 0.0, 0.0), 8)
-	# Long slim walnut fretboard & bone nut / bridge accents
-	_add_box(tar, Vector3(0.034, 0.56, 0.026), Vector3(0.0, 0.61, 0.02), mat_dark)
-	_add_box(tar, Vector3(0.010, 0.54, 0.008), Vector3(0.0, 0.61, 0.034), mat_skin)
-	_add_box(tar, Vector3(0.044, 0.13, 0.038), Vector3(0.0, 0.94, 0.015), mat_walnut)
-	# Side wooden tuning pegs
-	for peg_i: int in range(3):
-		var py: float = 0.89 + float(peg_i) * 0.042
-		_add_cyl(tar, 0.005, 0.005, 0.085, Vector3(0.0, py, 0.018), mat_brass, Vector3(0.0, 0.0, 90.0), 6)
+	_bake_interactive_prop_branch(lantern, "BakedHangingLanternMesh")
+	_register_interactive_prop("right_table_lantern", lantern, Vector3(0.0, 0.0, 0.0), 0.30)
