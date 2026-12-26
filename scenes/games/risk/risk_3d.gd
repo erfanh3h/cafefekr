@@ -67,6 +67,13 @@ var _toast_tween: Tween = null
 # --- 3D Scene References ---
 var _mats: Dictionary = {}
 var _board_root: Node3D
+var _world_map_board_3d: Node3D
+var _battle_board_3d: Node3D
+var _battle_board_refs: Dictionary = {}
+var _battle_board_tween: Tween
+var _battle_board_active: bool = false
+var _battle_last_canceled: bool = false
+var _battle_dice_nodes_3d: Array[Node3D] = []
 var _table_refs: Dictionary = {}
 var _continent_nodes: Dictionary = {}
 var _bridge_nodes: Dictionary = {}
@@ -259,16 +266,21 @@ func _build_3d_war_room() -> void:
 	_board_root.name = "RiskWarRoom3D"
 	add_child(_board_root)
 
+	# --- BOARD 1: WORLD MAP 3D BOARD ---
+	_world_map_board_3d = Node3D.new()
+	_world_map_board_3d.name = "WorldMapBoard3D"
+	_board_root.add_child(_world_map_board_3d)
+
 	# 1. Inlaid Map Frame, 3D Dice Arena & 3D Draw Decks on the Cafe Fekr Green Felt
-	_table_refs = Risk3DFactory.build_tabletop_and_board_frame(_board_root, _mats, FontHekayat)
+	_table_refs = Risk3DFactory.build_tabletop_and_board_frame(_world_map_board_3d, _mats, FontHekayat)
 
 	# 2. Sea-Lane Adjacency Connectors
-	_bridge_nodes = Risk3DFactory.build_sea_lane_bridges(_board_root, _mats)
+	_bridge_nodes = Risk3DFactory.build_sea_lane_bridges(_world_map_board_3d, _mats)
 
-	# 3. Six Sculpted 3D Continent Islands
+	# 3. Six Sculpted 3D Continent Medallions
 	var continents_group: Node3D = Node3D.new()
 	continents_group.name = "Continents3D"
-	_board_root.add_child(continents_group)
+	_world_map_board_3d.add_child(continents_group)
 	_continent_nodes.clear()
 	for c_id: String in Risk3DFactory.CONTINENT_META.keys():
 		_continent_nodes[c_id] = Risk3DFactory.build_continent_node(
@@ -284,11 +296,77 @@ func _build_3d_war_room() -> void:
 	# 4. 3D Tactical Attack Arc Container (Shows 3D arched arrow from source to target continent)
 	_attack_arc_root = Node3D.new()
 	_attack_arc_root.name = "TacticalAttackArc3D"
-	_board_root.add_child(_attack_arc_root)
+	_world_map_board_3d.add_child(_attack_arc_root)
 
 	# 5. 3D Commander Bastion Stations Around the Table
 	_rebuild_player_stations_3d()
+
+	# --- BOARD 2: DEDICATED 3D BATTLE DUEL BOARD (Battleship-style dual 3D board swap!) ---
+	_battle_board_refs = Risk3DFactory.build_battle_arena_board_3d(_board_root, _mats, FontHekayat)
+	_battle_board_3d = _battle_board_refs.get("root", null)
+	if is_instance_valid(_battle_board_3d):
+		_battle_board_3d.position = Vector3(3.1, -0.04, -0.055)
+		_battle_board_3d.scale = Vector3(0.56, 0.56, 0.56)
+		_battle_board_3d.visible = false
+	_battle_board_active = false
+
 	Risk3DFactory.disable_shadows_recursive(_board_root)
+
+func _animate_dual_board_transition(show_battle_board: bool) -> void:
+	if _battle_board_active == show_battle_board:
+		return
+	if not is_instance_valid(_world_map_board_3d) or not is_instance_valid(_battle_board_3d):
+		return
+	_battle_board_active = show_battle_board
+	if _battle_board_tween and _battle_board_tween.is_valid():
+		_battle_board_tween.kill()
+
+	var duel_target_pos := Vector3(0.0, 0.0, -0.055)
+	var table: Node = get_tree().get_first_node_in_group("cafe_table")
+	if not is_instance_valid(table):
+		table = get_tree().root.find_child("CafeTable", true, false)
+	if is_instance_valid(table):
+		if "target_distance" in table:
+			table.target_distance = 2.40 if show_battle_board else camera_distance
+		if "target_pitch" in table:
+			table.target_pitch = -1.20 if show_battle_board else camera_pitch
+
+	if show_battle_board:
+		_battle_board_3d.visible = true
+		_world_map_board_3d.visible = true
+		_battle_board_3d.position = Vector3(2.9, 0.08, -0.055)
+		_battle_board_3d.rotation_degrees = Vector3(0.0, 0.0, -4.5)
+		_battle_board_3d.scale = Vector3(0.62, 0.62, 0.62)
+		CardTabletopFX.sfx("card_snap")
+		_battle_board_tween = create_tween().set_parallel(true)
+		_battle_board_tween.tween_property(_world_map_board_3d, "position", Vector3(-2.9, -0.06, 0.0), 0.56).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_battle_board_tween.tween_property(_world_map_board_3d, "scale", Vector3(0.56, 0.56, 0.56), 0.56).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_battle_board_tween.tween_property(_world_map_board_3d, "rotation_degrees", Vector3(0.0, 0.0, 4.0), 0.56).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_battle_board_tween.tween_property(_battle_board_3d, "position", duel_target_pos, 0.62).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_battle_board_tween.tween_property(_battle_board_3d, "scale", Vector3.ONE, 0.62).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_battle_board_tween.tween_property(_battle_board_3d, "rotation_degrees", Vector3.ZERO, 0.58).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_battle_board_tween.chain().tween_callback(func() -> void:
+			if _battle_board_active and is_instance_valid(_world_map_board_3d):
+				_world_map_board_3d.visible = false
+				_world_map_board_3d.rotation_degrees = Vector3.ZERO
+		)
+	else:
+		_world_map_board_3d.visible = true
+		_battle_board_3d.visible = true
+		_world_map_board_3d.rotation_degrees = Vector3(0.0, 0.0, 4.0)
+		CardTabletopFX.sfx("card_snap")
+		_battle_board_tween = create_tween().set_parallel(true)
+		_battle_board_tween.tween_property(_world_map_board_3d, "position", Vector3.ZERO, 0.58).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_battle_board_tween.tween_property(_world_map_board_3d, "scale", Vector3.ONE, 0.58).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		_battle_board_tween.tween_property(_world_map_board_3d, "rotation_degrees", Vector3.ZERO, 0.54).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		_battle_board_tween.tween_property(_battle_board_3d, "position", Vector3(3.1, -0.04, -0.055), 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_battle_board_tween.tween_property(_battle_board_3d, "scale", Vector3(0.56, 0.56, 0.56), 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_battle_board_tween.tween_property(_battle_board_3d, "rotation_degrees", Vector3(0.0, 0.0, -4.5), 0.52).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+		_battle_board_tween.chain().tween_callback(func() -> void:
+			if not _battle_board_active and is_instance_valid(_battle_board_3d):
+				_battle_board_3d.visible = false
+				_battle_board_3d.rotation_degrees = Vector3.ZERO
+		)
 
 func _ensure_player_stations_orientation() -> void:
 	var local_id: int = clampi(my_player_index, 1, 4)
@@ -297,15 +375,15 @@ func _ensure_player_stations_orientation() -> void:
 			_rebuild_player_stations_3d()
 
 func _rebuild_player_stations_3d() -> void:
-	if not is_instance_valid(_board_root):
+	if not is_instance_valid(_world_map_board_3d):
 		return
-	var old_st: Node = _board_root.get_node_or_null("PlayerStations3D")
+	var old_st: Node = _world_map_board_3d.get_node_or_null("PlayerStations3D")
 	if is_instance_valid(old_st):
 		old_st.queue_free()
 
 	var st_group: Node3D = Node3D.new()
 	st_group.name = "PlayerStations3D"
-	_board_root.add_child(st_group)
+	_world_map_board_3d.add_child(st_group)
 	_station_nodes.clear()
 
 	var local_id: int = clampi(my_player_index, 1, 4)
@@ -994,13 +1072,14 @@ func _build_hand_card_widget(
 		var sm: Dictionary = Risk3DFactory.STRATEGY_META.get(cid, {})
 		accent_col = sm.get("color", Color(0.76, 0.24, 0.24))
 		title_txt = String(RISK_CARD_SHORT_FA.get(cid, str(sm.get("fa", cid))))
-		icon_txt = "دفاعی" if cid == "Cancel" else ("نبرد" if cid in ["Army", "Canon"] else "استراتژی")
-		if compact_combat:
-			sub_txt = "قابل بازی" if is_playable_now else "نوبت عادی"
-		elif cid == "Cancel":
-			sub_txt = "مخصوص دفاع"
+		var timing_badge: String = str(sm.get("timing_fa", "فاز عملیات"))
+		icon_txt = timing_badge
+		if not is_playable_now:
+			sub_txt = "🔒 " + timing_badge
+		elif compact_combat:
+			sub_txt = "✓ قابل بازی"
 		else:
-			sub_txt = str(sm.get("short", "استراتژی"))
+			sub_txt = str(sm.get("short", timing_badge))
 
 	var highlight_combat: bool = (compact_combat and is_playable_now)
 	var card_bg: Color = Color(0.18, 0.13, 0.08, 0.99) if (is_selected or highlight_combat) else Color(0.11, 0.085, 0.06, 0.98)
@@ -1011,10 +1090,8 @@ func _build_hand_card_widget(
 	card_sb.border_width_bottom = 5
 	card_panel.add_theme_stylebox_override("panel", card_sb)
 	card_panel.clip_contents = true
-	if compact_combat and not is_playable_now:
-		card_panel.modulate = Color(0.75, 0.75, 0.78, 0.42)
-	elif not compact_combat and kind == "strategy" and cid == "Cancel":
-		card_panel.modulate = Color(0.86, 0.92, 0.96, 0.78)
+	if kind == "strategy" and not is_playable_now:
+		card_panel.modulate = Color(0.78, 0.78, 0.82, 0.52 if compact_combat else 0.62)
 	wrapper.add_child(card_panel)
 
 	var card_layers: Control = Control.new()
@@ -1320,13 +1397,13 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			_restart_hud_turn_timer()
 			if _active_turn == my_player_index:
 				AudioManager.sfx_bell()
-				_show_combat_toast("🎴 نوبت شماست! ۲ کارت از دسته‌ها بکشید", 2.4)
+				_show_combat_toast("🎴 نوبت شماست! ۲ کارت از دسته‌ها بکشید", 3.0)
 			else:
-				_show_combat_toast("🔄 نوبت %s آغاز شد" % _get_player_name(_active_turn), 1.8)
+				_show_combat_toast("🔄 نوبت %s آغاز شد" % _get_player_name(_active_turn), 2.4)
 			_append_battle_log("🔄 آغاز نوبت %s (فاز کشیدن کارت)" % _get_player_name(_active_turn))
 			_update_hud_visibility()
 			_refresh_all_3d_and_hud()
-			return 0.55
+			return 1.20
 
 		Commands.Draw_Result:
 			var gid: int = _to_int(payload.get("gamer_id", _active_turn))
@@ -1367,11 +1444,11 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 						for _di: int in range(maxi(0, diff_c)):
 							pub_conts.append(str(ck))
 				_animate_opponent_draw_cards(gid, dtype, pub_conts)
-				_show_combat_toast("🃏 %s %s کشید" % [_get_player_name(gid), draw_desc], 2.2)
+				_show_combat_toast("🃏 %s %s کشید" % [_get_player_name(gid), draw_desc], 3.0)
 			_append_battle_log("🃏 %s (%s) از دسته کارت کشید." % [_get_player_name(gid), draw_desc])
 			_refresh_all_3d_and_hud()
 			_announce_token_events_and_victory(payload)
-			return 1.65 if gid != my_player_index else 0.40
+			return 2.45 if gid != my_player_index else 0.55
 
 		Commands.Draw_Result_Private:
 			var dtype_priv: int = _to_int(payload.get("draw_type", 3))
@@ -1387,7 +1464,7 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			_refresh_all_3d_and_hud()
 			if not drawn_priv.is_empty():
 				_animate_local_draw_reveal(drawn_priv, dtype_priv)
-				return 2.35
+				return 3.25
 			return 0.0
 
 		Commands.Declare_Attack:
@@ -1405,6 +1482,7 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			_battle_last_atk_dice.clear()
 			_battle_last_def_dice.clear()
 			_battle_last_snapshot.clear()
+			_battle_last_canceled = false
 			_prev_my_queue_count = -1
 			_prev_opp_queue_count = -1
 			game_state = str(payload.get("game_state", "AttackerArmy"))
@@ -1430,12 +1508,12 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 				_continent_fa(src_c),
 				_continent_fa(tgt_c),
 				_get_player_name(def_id)
-			], 3.0)
+			], 3.8)
 			_append_battle_log("⚔️ %s از %s به %s (%s) حمله کرد." % [
 				_get_player_name(atk_id), _continent_fa(src_c), _continent_fa(tgt_c), _get_player_name(def_id)
 			])
 			_refresh_all_3d_and_hud()
-			return 0.95
+			return 1.85
 
 		Commands.AttackerArmy:
 			var atk_id: int = _to_int(payload.get("gamer_id", active_attack.get("attacker_id", _active_turn)))
@@ -1459,11 +1537,33 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			if def_id == my_player_index:
 				AudioManager.sfx_bell()
 			var army_msg: String = ("🗡️ مهاجم +%s ارتش کمکی وارد کرد" % Risk3DFactory.fa_digits(committed)) if committed > 0 else "🗡️ مهاجم بدون ارتش کمکی حمله را آماده کرد"
-			_show_combat_toast("%s — نوبت دفاع %s!" % [army_msg, _get_player_name(def_id)], 3.2)
+			_show_combat_toast("%s — نوبت دفاع %s!" % [army_msg, _get_player_name(def_id)], 3.8)
 			if committed > 0:
 				_animate_tactic_card_play(atk_id, "Army", "مهاجم +%s ارتش کمکی!" % Risk3DFactory.fa_digits(committed))
 			_refresh_all_3d_and_hud()
-			return 1.35 if committed > 0 else 0.85
+			return 2.20 if committed > 0 else 1.45
+
+		Commands.QuestArmy:
+			var sup_id: int = _to_int(payload.get("supporter_id", payload.get("gamer_id", 0)))
+			var q_side: String = str(payload.get("type", "Attacker"))
+			var q_cnt: int = _to_int(payload.get("count", 1))
+			if payload.has("players_data") and typeof(payload["players_data"]) == TYPE_ARRAY:
+				_parse_players_data_array(payload["players_data"] as Array)
+			if payload.has("active_attack") and typeof(payload["active_attack"]) == TYPE_DICTIONARY:
+				active_attack = (payload["active_attack"] as Dictionary).duplicate(true)
+			else:
+				if payload.has("attacker_army"):
+					active_attack["attacker_army"] = _to_int(payload["attacker_army"])
+				if payload.has("defender_army"):
+					active_attack["defender_army"] = _to_int(payload["defender_army"])
+			var side_fa: String = "مدافع" if q_side.to_lower() == "defender" else "مهاجم"
+			var sup_msg: String = "🤝 %s +%s ارتش کمکی به جبهه %s اضافه کرد!" % [_get_player_name(sup_id), Risk3DFactory.fa_digits(q_cnt), side_fa]
+			AudioManager.sfx_add_piece()
+			_show_combat_toast(sup_msg, 3.6)
+			_append_battle_log(sup_msg)
+			_animate_tactic_card_play(sup_id, "Army", sup_msg)
+			_refresh_all_3d_and_hud()
+			return 2.15
 
 		Commands.Attack, Commands.Cancel_Attack:
 			return _handle_combat_resolution_payload(payload)
@@ -1488,10 +1588,10 @@ func _process_risk_event_now(cmd_id: String, payload: Dictionary) -> float:
 			if got_bonus and gid != my_player_index:
 				_animate_opponent_draw_cards(gid, 4, [])
 			var pass_txt: String = "⏭️ %s نوبت را پایان داد (+۱ استراتژی رایگان)" % _get_player_name(gid) if got_bonus else "⏭️ %s نوبت خود را پایان داد" % _get_player_name(gid)
-			_show_combat_toast(pass_txt, 2.0)
+			_show_combat_toast(pass_txt, 2.8)
 			_append_battle_log(pass_txt)
 			_refresh_all_3d_and_hud()
-			return 0.65
+			return 1.85 if got_bonus else 1.30
 
 	return 0.0
 
@@ -1646,6 +1746,13 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 	var stopped: bool = bool(data.get("stopped", false))
 	var atk_id: int = _to_int(data.get("attacker_id", active_attack.get("attacker_id", _active_turn)))
 	var def_id: int = _to_int(data.get("defender_id", active_attack.get("defender_id", 0)))
+	# Rulebook invariant: once an attack is declared (even if canceled by Cancel card), attacker CANNOT draw a bonus card at end of turn!
+	if data.has("attacked_this_turn"):
+		_attacked_this_turn = bool(data.get("attacked_this_turn", true))
+	elif atk_id == my_player_index:
+		_attacked_this_turn = true
+	if canceled:
+		_battle_last_canceled = true
 	var src_c: String = str(data.get("source_continent", active_attack.get("source_continent", "")))
 	var tgt_c: String = str(data.get("target_continent", active_attack.get("target_continent", "")))
 	var battle_continues: bool = bool(data.get("battle_continues", false)) and (game_state == "Attack")
@@ -1685,16 +1792,27 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 	_restart_hud_turn_timer()
 
 	if stopped:
-		_show_combat_toast("⏹️ %s ادامه نبرد در «%s» را متوقف کرد." % [_get_player_name(atk_id), _continent_fa(tgt_c)], 3.0)
+		_show_combat_toast("⏹️ %s ادامه نبرد در «%s» را متوقف کرد." % [_get_player_name(atk_id), _continent_fa(tgt_c)], 3.6)
 		_append_battle_log("⏹️ %s ادامه حمله به %s را متوقف کرد." % [_get_player_name(atk_id), _continent_fa(tgt_c)])
 		_refresh_all_3d_and_hud()
-		return 0.90
+		return 1.65
 
 	if canceled:
-		_show_combat_toast("🛡️ مدافع (%s) با کارت «لغو تهاجم» حمله را متوقف کرد!" % _get_player_name(def_id), 3.4)
+		_battle_last_snapshot = {
+			"attacker_id": atk_id,
+			"defender_id": def_id,
+			"source_continent": src_c,
+			"target_continent": tgt_c,
+			"attacker_army": 0,
+			"defender_army": 0,
+			"attacker_canon_bonus": 0,
+			"defender_canon_bonus": 0,
+		}
+		_battle_hold_timer = 3.8
+		_show_combat_toast("🛡️ مدافع (%s) با کارت «لغو تهاجم» حمله را متوقف کرد!" % _get_player_name(def_id), 4.0)
 		_append_battle_log("🛡️ %s حمله به %s را با کارت Cancel لغو کرد." % [_get_player_name(def_id), _continent_fa(tgt_c)])
 		_refresh_all_3d_and_hud()
-		return 1.00
+		return 2.35
 
 	var atk_dice: Array = (data.get("attacker_dice", []) as Array) if typeof(data.get("attacker_dice", [])) == TYPE_ARRAY else []
 	var def_dice: Array = (data.get("defender_dice", []) as Array) if typeof(data.get("defender_dice", [])) == TYPE_ARRAY else []
@@ -1717,7 +1835,7 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 			"attacker_canon_bonus": atk_canon_used,
 			"defender_canon_bonus": def_canon_used,
 		}
-		_battle_hold_timer = 3.2
+		_battle_hold_timer = 4.6
 		_battle_view_enabled = true
 		_spawn_and_roll_3d_dice(atk_dice, def_dice)
 	else:
@@ -1727,6 +1845,8 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 		_animate_returned_continent_cards_to_table(src_c, atk_c_loss)
 	if captured_cards > 0:
 		_animate_captured_continent_cards(tgt_c, atk_id, def_id, captured_cards)
+		if _battle_board_active and is_instance_valid(_battle_board_3d):
+			_animate_3d_battle_capture_card(tgt_c, atk_id == my_player_index, captured_cards)
 	var def_army_committed_round: int = _to_int(data.get("defender_army", 0)) + _to_int(data.get("defender_army_losses", 0))
 	if def_army_committed_round > 0 and def_id != my_player_index and not canceled and not stopped:
 		_animate_tactic_card_play(def_id, "Army", "مدافع +%s ارتش کمکی!" % Risk3DFactory.fa_digits(def_army_committed_round))
@@ -1748,7 +1868,7 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 		msg += "  (♻️ %s قاره برگشت)" % Risk3DFactory.fa_digits(returned_c_count)
 	if conquered:
 		msg += "  🏆 قاره پاکسازی شد!"
-	_show_combat_toast(msg, 4.4)
+	_show_combat_toast(msg, 5.2)
 	_append_battle_log("🎲 نبرد %s -> %s: مهاجم %s، مدافع %s (تلفات %s/%s%s)" % [
 		_continent_fa(src_c), _continent_fa(tgt_c), atk_str, def_str,
 		Risk3DFactory.fa_digits(atk_loss), Risk3DFactory.fa_digits(def_loss),
@@ -1756,7 +1876,7 @@ func _handle_combat_resolution_payload(data: Dictionary) -> float:
 	])
 	_refresh_all_3d_and_hud()
 	_announce_token_events_and_victory(data)
-	return 1.55
+	return 3.05
 
 func _handle_strategy_result_payload(data: Dictionary) -> float:
 	var gid: int = _to_int(data.get("gamer_id", _active_turn))
@@ -1776,6 +1896,8 @@ func _handle_strategy_result_payload(data: Dictionary) -> float:
 		strategy_deck_count = _to_int(data.get("strategies", strategy_deck_count))
 	if data.has("game_state"):
 		game_state = str(data["game_state"])
+	if data.has("attacked_this_turn"):
+		_attacked_this_turn = bool(data["attacked_this_turn"])
 	if data.has("pending_attacker_canon_bonus"):
 		_pending_attacker_canon_bonus = _to_int(data.get("pending_attacker_canon_bonus", _pending_attacker_canon_bonus))
 	if data.has("active_attack"):
@@ -1851,7 +1973,7 @@ func _handle_strategy_result_payload(data: Dictionary) -> float:
 
 	AudioManager.sfx_add_piece()
 	_restart_hud_turn_timer()
-	_show_combat_toast(toast_msg, 3.4)
+	_show_combat_toast(toast_msg, 4.0)
 	_append_battle_log(toast_msg)
 	if strat != "" and strat != "Spy":
 		_animate_tactic_card_play(gid, strat, toast_msg)
@@ -1862,7 +1984,7 @@ func _handle_strategy_result_payload(data: Dictionary) -> float:
 	selected_target_continent = ""
 	_refresh_all_3d_and_hud()
 	_announce_token_events_and_victory(data)
-	return 1.70
+	return 2.35
 
 func _announce_token_events_and_victory(data: Dictionary) -> void:
 	var tok_msgs: Array[String] = []
@@ -2307,17 +2429,38 @@ func _fit_command_dock_height() -> void:
 	_command_dock_panel.offset_bottom = -bottom_pad
 	_command_dock_panel.offset_top = -bottom_pad - target_h
 
+func _get_strategy_timing_hint(strat_name: String) -> String:
+	var sm: Dictionary = Risk3DFactory.STRATEGY_META.get(strat_name, {})
+	var s_fa: String = str(sm.get("fa", strat_name))
+	match strat_name:
+		"Army":
+			return "⏳ «%s» فقط در مرحله آماده‌سازی نبرد (قبل از پرتاب تاس) قابل بازی است!" % s_fa
+		"Canon":
+			return "⏳ «%s» فقط هنگام نبرد (مهاجم یا مدافع) قابل بازی است!" % s_fa
+		"Cancel":
+			return "🛡️ «%s» فقط هنگام دفاع در برابر حمله حریف قابل بازی است!" % s_fa
+		"Backup":
+			if continent_deck_count <= 0:
+				return "⚠️ دسته کارت قاره خالی است — نمی‌توانید «%s» را بازی کنید." % s_fa
+			return "⚡ «%s» فقط در فاز عملیات نوبت خودتان (پس از کشیدن کارت) قابل بازی است." % s_fa
+		_:
+			return "⚡ «%s» فقط در فاز عملیات نوبت خودتان (پس از کشیدن کارت) قابل بازی است." % s_fa
+
 func _is_strategy_playable_now(strat_name: String) -> bool:
 	var def_id: int = _to_int(active_attack.get("defender_id", 0))
 	var atk_id: int = _to_int(active_attack.get("attacker_id", _active_turn))
 	if game_state == "DefenderArmy":
-		if def_id != my_player_index:
-			return false
-		return strat_name in ["Cancel", "Canon", "Army"]
+		if def_id == my_player_index:
+			return strat_name in ["Cancel", "Canon", "Army"]
+		if total_players > 2 and atk_id != my_player_index:
+			return strat_name == "Army"
+		return false
 	if game_state == "AttackerArmy":
-		if atk_id != my_player_index:
-			return false
-		return strat_name in ["Canon", "Army"]
+		if atk_id == my_player_index:
+			return strat_name in ["Canon", "Army"]
+		if total_players > 2 and def_id != my_player_index:
+			return strat_name == "Army"
+		return false
 	if game_state == "Attack":
 		if def_id == my_player_index:
 			return strat_name in ["Cancel", "Canon"]
@@ -2325,11 +2468,12 @@ func _is_strategy_playable_now(strat_name: String) -> bool:
 			return strat_name == "Canon"
 		return false
 	if _is_my_turn() and game_state == "SelectAction":
-		if strat_name == "Cancel":
+		# Official rulebook timing: Cancel (defense), Canon (combat), Army (combat setup) are locked outside combat!
+		if strat_name in ["Cancel", "Canon", "Army"]:
 			return false
-		if strat_name in ["Army", "Backup"] and continent_deck_count <= 0:
+		if strat_name == "Backup" and continent_deck_count <= 0:
 			return false
-		return true
+		return strat_name in ["Backup", "Expand", "Spy", "Bomb", "Destroy"]
 	return false
 
 func _has_any_valid_attack() -> bool:
@@ -2415,7 +2559,8 @@ func _refresh_floating_hud() -> void:
 					vsep.modulate = Color(0.95, 0.78, 0.34, 0.65)
 					_hand_cards_hbox.add_child(vsep)
 				var is_sel: bool = (i == selected_hand_card_idx) or (c_kind == "continent" and c_id == selected_source_continent) or (c_kind == "strategy" and c_id == selected_strategy_name)
-				var card_widget: Control = _build_hand_card_widget(entry, i, is_sel, false, true)
+				var is_card_playable: bool = true if c_kind == "continent" else _is_strategy_playable_now(c_id)
+				var card_widget: Control = _build_hand_card_widget(entry, i, is_sel, false, is_card_playable)
 				_hand_cards_hbox.add_child(card_widget)
 
 			if _hand_entries.is_empty():
@@ -2642,7 +2787,26 @@ func _refresh_floating_hud() -> void:
 			_selection_info_lbl.text = "در انتظار دفاع %s در «%s» (مهاجم: %s تاس%s)" % [
 				_get_player_name(def_id), tgt_fa, Risk3DFactory.fa_digits(atk_total_dice), atk_c_tag
 			]
-			_set_tactical_detail("")
+			if total_players > 2 and my_player_index != atk_id and _count_my_strategy("Army") > 0:
+				_set_tactical_detail("قانون ۳-۴ نفره: می‌توانید با کارت «ارتش» به مهاجم یا مدافع کمک کنید!")
+				var btn_sup_atk := _make_styled_button("⚔️ +۱ ارتش به مهاجم", Color(0.50, 0.16, 0.14, 0.98), Color(0.98, 0.56, 0.36), 19, 14, true)
+				btn_sup_atk.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				btn_sup_atk.custom_minimum_size = Vector2(0, 52)
+				btn_sup_atk.pressed.connect(func() -> void:
+					AudioManager.sfx_button()
+					send_move(Commands.QuestArmy, {"type": "Attacker", "count": 1})
+				)
+				_action_buttons_row.add_child(btn_sup_atk)
+				var btn_sup_def := _make_styled_button("🛡️ +۱ ارتش به مدافع", Color(0.14, 0.40, 0.54, 0.98), Color(0.46, 0.86, 1.0), 19, 14, true)
+				btn_sup_def.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				btn_sup_def.custom_minimum_size = Vector2(0, 52)
+				btn_sup_def.pressed.connect(func() -> void:
+					AudioManager.sfx_button()
+					send_move(Commands.QuestArmy, {"type": "Defender", "count": 1})
+				)
+				_action_buttons_row.add_child(btn_sup_def)
+			else:
+				_set_tactical_detail("")
 		call_deferred("_fit_command_dock_height")
 		return
 
@@ -2710,7 +2874,26 @@ func _refresh_floating_hud() -> void:
 				_action_buttons_row.add_child(btn_canon)
 		else:
 			_selection_info_lbl.text = "%s در حال تقویت حمله: %s به %s" % [_get_player_name(atk_id), src_fa, tgt_fa]
-			_set_tactical_detail("")
+			if total_players > 2 and my_player_index != def_id and _count_my_strategy("Army") > 0:
+				_set_tactical_detail("قانون ۳-۴ نفره: می‌توانید با کارت «ارتش» به مهاجم یا مدافع کمک کنید!")
+				var btn_sup_atk2 := _make_styled_button("⚔️ +۱ ارتش به مهاجم", Color(0.50, 0.16, 0.14, 0.98), Color(0.98, 0.56, 0.36), 19, 14, true)
+				btn_sup_atk2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				btn_sup_atk2.custom_minimum_size = Vector2(0, 52)
+				btn_sup_atk2.pressed.connect(func() -> void:
+					AudioManager.sfx_button()
+					send_move(Commands.QuestArmy, {"type": "Attacker", "count": 1})
+				)
+				_action_buttons_row.add_child(btn_sup_atk2)
+				var btn_sup_def2 := _make_styled_button("🛡️ +۱ ارتش به مدافع", Color(0.14, 0.40, 0.54, 0.98), Color(0.46, 0.86, 1.0), 19, 14, true)
+				btn_sup_def2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+				btn_sup_def2.custom_minimum_size = Vector2(0, 52)
+				btn_sup_def2.pressed.connect(func() -> void:
+					AudioManager.sfx_button()
+					send_move(Commands.QuestArmy, {"type": "Defender", "count": 1})
+				)
+				_action_buttons_row.add_child(btn_sup_def2)
+			else:
+				_set_tactical_detail("")
 		call_deferred("_fit_command_dock_height")
 		return
 
@@ -2721,32 +2904,61 @@ func _refresh_floating_hud() -> void:
 		call_deferred("_fit_command_dock_height")
 		return
 
-	# 7. MY TURN - DRAW PHASE (`Draw`) — 3 Equal-Width Full-Row Buttons (ZERO Scroll!)
+	# 7. MY TURN - DRAW PHASE (`Draw`) — Senior Card-Choice UX with live deck counts & 2-pick tracker!
 	if game_state == "Draw":
 		if not _first_3d_deck_picked.is_empty():
-			var first_fa: String = "قاره" if _first_3d_deck_picked == "continent" else "استراتژی"
-			_selection_info_lbl.text = "انتخاب اول: %s — دسته دوم را انتخاب کنید" % first_fa
+			var first_fa: String = "🗺️ قاره" if _first_3d_deck_picked == "continent" else "⚡ استراتژی"
+			_selection_info_lbl.text = "فاز ۱ · انتخاب ۱: %s ✓  |  کارت دوم را انتخاب کنید" % first_fa
+			_set_tactical_detail("روی یکی از دسته‌های روی میز یا دکمه دلخواه زیر بزنید")
+			_show_sub_choice_row()
+			var btn_reset_pick: Button = _make_styled_button("↺ لغو انتخاب اول", Color(0.24, 0.16, 0.12, 0.96), Color(0.84, 0.66, 0.42), 18, 12)
+			btn_reset_pick.custom_minimum_size = Vector2(156, 38)
+			btn_reset_pick.pressed.connect(func() -> void:
+				AudioManager.sfx_tap()
+				_first_3d_deck_picked = ""
+				_refresh_all_3d_and_hud()
+			)
+			_sub_choice_row.add_child(btn_reset_pick)
 		else:
-			_selection_info_lbl.text = "نوبت شماست — ۲ کارت از دسته‌ها بکشید:"
-		_set_tactical_detail("")
+			_selection_info_lbl.text = "فاز ۱: ۲ کارت بکشید تا فاز عملیات باز شود"
+			_set_tactical_detail("قاره = قدرت حمله و سکه سلطه  •  استراتژی = ارتش کمکی و تاکتیک")
 
-		var btn_d1: Button = _make_styled_button("۲ کارت قاره", Color(0.13, 0.39, 0.24, 0.98), Color(0.45, 0.92, 0.60), 21, 14, true)
-		btn_d1.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn_d1.custom_minimum_size = Vector2(0, 50)
-		btn_d1.pressed.connect(func() -> void: _send_draw_card(1))
-		_action_buttons_row.add_child(btn_d1)
+		var can_d1: bool = continent_deck_count >= 2
+		var can_d3: bool = (continent_deck_count >= 1 and strategy_deck_count >= 1)
+		var can_d2: bool = strategy_deck_count >= 2
 
-		var btn_d3: Button = _make_styled_button("۱ قاره + ۱ استراتژی", Color(0.36, 0.26, 0.09, 0.98), Color(0.96, 0.80, 0.34), 20, 14, true)
-		btn_d3.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn_d3.custom_minimum_size = Vector2(0, 50)
-		btn_d3.pressed.connect(func() -> void: _send_draw_card(3))
-		_action_buttons_row.add_child(btn_d3)
+		var b_d1: Button = _make_phase1_draw_button(
+			"۲ کارت قاره",
+			"توسعه و سلطه • %s باقی" % Risk3DFactory.fa_digits(continent_deck_count),
+			"",
+			Color(0.11, 0.34, 0.21, 0.98),
+			Color(0.42, 0.90, 0.58),
+			can_d1
+		)
+		b_d1.pressed.connect(func() -> void: _send_draw_card(1))
+		_action_buttons_row.add_child(b_d1)
 
-		var btn_d2: Button = _make_styled_button("۲ کارت استراتژی", Color(0.46, 0.15, 0.17, 0.98), Color(0.94, 0.48, 0.46), 21, 14, true)
-		btn_d2.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		btn_d2.custom_minimum_size = Vector2(0, 50)
-		btn_d2.pressed.connect(func() -> void: _send_draw_card(2))
-		_action_buttons_row.add_child(btn_d2)
+		var b_d3: Button = _make_phase1_draw_button(
+			"۱ قاره + ۱ استراتژی",
+			"ترکیب متعادل نبرد",
+			"★ پیشنهادی",
+			Color(0.36, 0.25, 0.08, 0.99),
+			Color(0.98, 0.82, 0.34),
+			can_d3
+		)
+		b_d3.pressed.connect(func() -> void: _send_draw_card(3))
+		_action_buttons_row.add_child(b_d3)
+
+		var b_d2: Button = _make_phase1_draw_button(
+			"۲ کارت استراتژی",
+			"ارتش و تاکتیک • %s باقی" % Risk3DFactory.fa_digits(strategy_deck_count),
+			"",
+			Color(0.42, 0.13, 0.16, 0.98),
+			Color(0.94, 0.48, 0.46),
+			can_d2
+		)
+		b_d2.pressed.connect(func() -> void: _send_draw_card(2))
+		_action_buttons_row.add_child(b_d2)
 		call_deferred("_fit_command_dock_height")
 		return
 
@@ -2919,6 +3131,73 @@ func _populate_attack_action_controls() -> void:
 	btn_atk.pressed.connect(_send_declare_attack)
 	_action_buttons_row.add_child(btn_atk)
 
+func _make_phase1_draw_button(
+	title_txt: String,
+	sub_txt: String,
+	badge_txt: String,
+	bg_col: Color,
+	border_col: Color,
+	is_enabled: bool
+) -> Button:
+	var btn := Button.new()
+	btn.text = ""
+	btn.disabled = not is_enabled
+	btn.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	btn.custom_minimum_size = Vector2(0, 68)
+	var sb_n := _make_panel_style(bg_col, border_col, 14, 2, 8, 6)
+	sb_n.border_width_bottom = 4
+	var sb_h := _make_panel_style(bg_col.lightened(0.10), border_col.lightened(0.18), 14, 2, 8, 6)
+	sb_h.border_width_bottom = 4
+	var sb_p := _make_panel_style(bg_col.darkened(0.16), border_col.lightened(0.24), 14, 2, 8, 6)
+	var sb_d := _make_panel_style(Color(0.14, 0.13, 0.12, 0.72), Color(0.38, 0.34, 0.28, 0.55), 14, 1, 8, 6)
+	btn.add_theme_stylebox_override("normal", sb_n)
+	btn.add_theme_stylebox_override("hover", sb_h)
+	btn.add_theme_stylebox_override("pressed", sb_p)
+	btn.add_theme_stylebox_override("disabled", sb_d)
+
+	var vb := VBoxContainer.new()
+	vb.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+	vb.offset_left = 6
+	vb.offset_right = -6
+	vb.offset_top = 4
+	vb.offset_bottom = -6
+	vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	vb.add_theme_constant_override("separation", 0)
+	vb.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	btn.add_child(vb)
+
+	if not badge_txt.is_empty():
+		var b_lbl := Label.new()
+		b_lbl.text = badge_txt
+		b_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		b_lbl.add_theme_font_override("font", FontHekayat)
+		b_lbl.add_theme_font_size_override("font_size", 13)
+		b_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.44) if is_enabled else Color(0.60, 0.58, 0.54))
+		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		vb.add_child(b_lbl)
+
+	var t_lbl := Label.new()
+	t_lbl.text = title_txt
+	t_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	t_lbl.add_theme_font_override("font", FontHekayat)
+	t_lbl.add_theme_font_size_override("font_size", 19)
+	t_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92) if is_enabled else Color(0.62, 0.60, 0.56))
+	t_lbl.add_theme_constant_override("outline_size", 2)
+	t_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.85))
+	t_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(t_lbl)
+
+	var s_lbl := Label.new()
+	s_lbl.text = sub_txt if is_enabled else "کارت کافی نیست"
+	s_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	s_lbl.add_theme_font_override("font", FontHekayat)
+	s_lbl.add_theme_font_size_override("font_size", 13)
+	s_lbl.add_theme_color_override("font_color", Color(0.92, 0.88, 0.78, 0.86) if is_enabled else Color(0.75, 0.44, 0.42))
+	s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	vb.add_child(s_lbl)
+
+	return btn
+
 func _populate_strategy_action_controls() -> void:
 	var sm: Dictionary = Risk3DFactory.STRATEGY_META.get(selected_strategy_name, {})
 	var strat_fa: String = str(sm.get("fa", selected_strategy_name))
@@ -2926,8 +3205,8 @@ func _populate_strategy_action_controls() -> void:
 	_selection_info_lbl.text = "استراتژی «%s»" % strat_fa
 	_set_tactical_detail(desc)
 
-	if bool(sm.get("combat_only", false)):
-		_selection_info_lbl.text = "«%s» مخصوص زمان دفاع است" % strat_fa
+	if not _is_strategy_playable_now(selected_strategy_name):
+		_selection_info_lbl.text = _get_strategy_timing_hint(selected_strategy_name)
 		return
 
 	var needs_p: bool = bool(sm.get("needs_target_player", false))
@@ -3141,8 +3420,7 @@ func _on_hand_card_selected(card_idx: int) -> void:
 			if cid == "Army":
 				show_hint("⚠️ پس از شروع پرتاب تاس، افزودن کارت ارتش کمکی جدید مجاز نیست!")
 				return
-		var sm_c: Dictionary = Risk3DFactory.STRATEGY_META.get(cid, {})
-		show_hint("⚡ «%s» فقط در فاز عملیات نوبت خودتان قابل بازی است." % str(sm_c.get("fa", cid)))
+		show_hint(_get_strategy_timing_hint(cid))
 		return
 
 	if not _is_my_turn() or game_state != "SelectAction":
@@ -3150,8 +3428,11 @@ func _on_hand_card_selected(card_idx: int) -> void:
 			_inspect_continent_summary(cid)
 			_refresh_all_3d_and_hud()
 		else:
-			var sm: Dictionary = Risk3DFactory.STRATEGY_META.get(cid, {})
-			show_hint("⚡ %s: %s" % [str(sm.get("fa", cid)), str(sm.get("desc", ""))])
+			show_hint(_get_strategy_timing_hint(cid))
+		return
+
+	if kind == "strategy" and not _is_strategy_playable_now(cid):
+		show_hint(_get_strategy_timing_hint(cid))
 		return
 
 	if kind == "continent" and _attacked_this_turn:
@@ -3330,6 +3611,44 @@ func _count_my_strategy(strat_name: String) -> int:
 # ==============================================================================
 
 func _spawn_and_roll_3d_dice(atk_dice: Array, def_dice: Array) -> void:
+	AudioManager.sfx_dice()
+
+	# Roll directly inside the dedicated 3D Battle Board split-lane Dice Pit when Battle Board is active!
+	var pit: Node3D = _battle_board_refs.get("dice_pit", null) if _battle_board_refs.has("dice_pit") else null
+	if is_instance_valid(pit) and is_instance_valid(_battle_board_3d) and _battle_board_active:
+		for d: Node3D in _battle_dice_nodes_3d:
+			if is_instance_valid(d):
+				d.queue_free()
+		_battle_dice_nodes_3d.clear()
+
+		var win_pairs: int = mini(atk_dice.size(), def_dice.size())
+		var atk_sp: float = 0.092 if atk_dice.size() >= 3 else 0.104
+		var atk_x0: float = Risk3DFactory.BATTLE_PIT_ATK_CENTER_X - float(maxi(0, atk_dice.size() - 1)) * atk_sp * 0.5
+		for i: int in range(atk_dice.size()):
+			var val: int = _to_int(atk_dice[i], 1)
+			var is_win: bool = (i < win_pairs and val > _to_int(def_dice[i], 0))
+			var die: Node3D = Risk3DFactory.build_3d_die(true, _mats, FontHekayat, val)
+			pit.add_child(die)
+			_battle_dice_nodes_3d.append(die)
+			var end_p := Vector3(atk_x0 + float(i) * atk_sp, 0.036 + (0.005 if is_win else 0.0), 0.0)
+			_animate_single_3d_die(die, end_p, val, float(i) * 0.09)
+			if is_win:
+				_attach_battle_die_win_ring(pit, end_p, 0.72 + float(i) * 0.09)
+
+		var def_sp: float = 0.106
+		var def_x0: float = Risk3DFactory.BATTLE_PIT_DEF_CENTER_X - float(maxi(0, def_dice.size() - 1)) * def_sp * 0.5
+		for i: int in range(def_dice.size()):
+			var val: int = _to_int(def_dice[i], 1)
+			var is_win: bool = (i < win_pairs and val >= _to_int(atk_dice[i], 99))
+			var die: Node3D = Risk3DFactory.build_3d_die(false, _mats, FontHekayat, val)
+			pit.add_child(die)
+			_battle_dice_nodes_3d.append(die)
+			var end_p := Vector3(def_x0 + float(i) * def_sp, 0.036 + (0.005 if is_win else 0.0), 0.0)
+			_animate_single_3d_die(die, end_p, val, 0.12 + float(i) * 0.09)
+			if is_win:
+				_attach_battle_die_win_ring(pit, end_p, 0.84 + float(i) * 0.09)
+		return
+
 	if not _table_refs.has("dice_arena"):
 		return
 	var arena: Node3D = _table_refs["dice_arena"]
@@ -3338,7 +3657,6 @@ func _spawn_and_roll_3d_dice(atk_dice: Array, def_dice: Array) -> void:
 			d.queue_free()
 	_dice_nodes.clear()
 
-	AudioManager.sfx_dice()
 	arena.visible = true
 
 	if _dice_arena_tween and _dice_arena_tween.is_valid():
@@ -3390,8 +3708,35 @@ func _spawn_and_roll_3d_dice(atk_dice: Array, def_dice: Array) -> void:
 			arena.position = Vector3(0.0, 0.125, 0.02)
 	)
 
+func _attach_battle_die_win_ring(pit: Node3D, die_pos: Vector3, delay_sec: float) -> void:
+	if not is_instance_valid(pit):
+		return
+	var ring := MeshInstance3D.new()
+	var tm := TorusMesh.new()
+	tm.inner_radius = 0.041
+	tm.outer_radius = 0.050
+	tm.rings = 24
+	tm.ring_segments = 8
+	ring.mesh = tm
+	ring.material_override = Risk3DFactory._get_battle_mat("win_ring", _mats)
+	ring.position = Vector3(die_pos.x, 0.004, die_pos.z)
+	ring.scale = Vector3(0.2, 0.2, 0.2)
+	ring.visible = false
+	ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	pit.add_child(ring)
+	_battle_dice_nodes_3d.append(ring)
+	var tw := create_tween()
+	tw.tween_interval(delay_sec)
+	tw.tween_callback(func() -> void:
+		if is_instance_valid(ring):
+			ring.visible = true
+	)
+	tw.tween_property(ring, "scale", Vector3(1.12, 1.0, 1.12), 0.16).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.tween_property(ring, "scale", Vector3.ONE, 0.14)
+
 func _animate_single_3d_die(die: Node3D, final_pos: Vector3, final_val: int, delay: float) -> void:
-	die.position = final_pos + Vector3(randf_range(-0.04, 0.04), 0.22, randf_range(-0.03, 0.03))
+	var entry_x: float = -0.11 if final_pos.x < 0.0 else 0.11
+	die.position = final_pos + Vector3(entry_x + randf_range(-0.025, 0.025), 0.26, randf_range(-0.04, 0.04))
 	var cube_pivot: Node3D = die.get_node_or_null("CubePivot") as Node3D
 
 	var final_rot: Vector3 = Risk3DFactory.get_die_rotation_for_value(final_val)
@@ -3403,20 +3748,20 @@ func _animate_single_3d_die(die: Node3D, final_pos: Vector3, final_val: int, del
 	var tw: Tween = create_tween()
 	if delay > 0.0:
 		tw.tween_interval(delay)
-	tw.tween_property(die, "position", final_pos, 0.52).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+	tw.tween_property(die, "position", final_pos, 0.78).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 	if is_instance_valid(cube_pivot):
 		tw.parallel().tween_property(
 			cube_pivot,
 			"rotation_degrees",
 			final_rot + Vector3(720.0, 360.0, 0.0),
-			0.50
+			0.74
 		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 	else:
 		tw.parallel().tween_property(
 			die,
 			"rotation_degrees",
 			final_rot + Vector3(720.0, 360.0, 0.0),
-			0.50
+			0.74
 		).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
 
 func _animate_deck_draw_pulse(draw_type: int) -> void:
@@ -3646,9 +3991,9 @@ func _animate_local_draw_reveal(drawn_cards: Array, _draw_type: int, origin_over
 	spotlight.z_index = 140
 	_hud_root.add_child(spotlight)
 	var sp_tw := create_tween()
-	sp_tw.tween_property(spotlight, "color:a", 0.42, 0.25)
-	sp_tw.tween_interval(2.15 + float(n - 1) * 0.14)
-	sp_tw.tween_property(spotlight, "color:a", 0.0, 0.35)
+	sp_tw.tween_property(spotlight, "color:a", 0.42, 0.28)
+	sp_tw.tween_interval(2.70 + float(n - 1) * 0.20)
+	sp_tw.tween_property(spotlight, "color:a", 0.0, 0.40)
 	sp_tw.tween_callback(func() -> void:
 		if is_instance_valid(spotlight):
 			spotlight.queue_free()
@@ -3660,7 +4005,7 @@ func _animate_local_draw_reveal(drawn_cards: Array, _draw_type: int, origin_over
 		var is_cont: bool = (str(meta["kind"]) == "continent")
 		var from_pt: Vector2 = origin_override if origin_override.x >= 0.0 else _get_deck_screen_pos(is_cont)
 		var spot := Vector2(start_x + float(i) * (card_sz.x + gap), center_y)
-		var delay_s: float = float(i) * 0.14
+		var delay_s: float = float(i) * 0.20
 
 		var back_card: Control = _build_flying_card_node("", false, card_sz)
 		back_card.position = from_pt - card_sz * 0.5
@@ -3676,9 +4021,9 @@ func _animate_local_draw_reveal(drawn_cards: Array, _draw_type: int, origin_over
 		var tw := create_tween()
 		if delay_s > 0.0:
 			tw.tween_interval(delay_s)
-		tw.tween_property(back_card, "position", spot, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(back_card, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(back_card, "scale:x", 0.02, 0.14).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.tween_property(back_card, "position", spot, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(back_card, "scale", Vector2.ONE, 0.44).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(back_card, "scale:x", 0.02, 0.16).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(back_card):
 				back_card.queue_free()
@@ -3686,12 +4031,12 @@ func _animate_local_draw_reveal(drawn_cards: Array, _draw_type: int, origin_over
 				face_card.visible = true
 			CardTabletopFX.sfx("card_flip")
 		)
-		tw.tween_property(face_card, "scale:x", 1.06, 0.22).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_property(face_card, "scale", Vector2.ONE, 0.12)
-		tw.tween_interval(1.75)
-		tw.tween_property(face_card, "position", hand_target - card_sz * 0.5, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(face_card, "scale", Vector2(0.30, 0.30), 0.38)
-		tw.parallel().tween_property(face_card, "modulate:a", 0.0, 0.34).set_delay(0.08)
+		tw.tween_property(face_card, "scale:x", 1.06, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(face_card, "scale", Vector2.ONE, 0.14)
+		tw.tween_interval(2.15)
+		tw.tween_property(face_card, "position", hand_target - card_sz * 0.5, 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(face_card, "scale", Vector2(0.30, 0.30), 0.44)
+		tw.parallel().tween_property(face_card, "modulate:a", 0.0, 0.38).set_delay(0.10)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(face_card):
 				face_card.queue_free()
@@ -3729,13 +4074,13 @@ func _animate_opponent_draw_cards(gid: int, dtype: int, public_drawn_continents:
 		_hud_root.add_child(card)
 		var tw := create_tween()
 		if i > 0:
-			tw.tween_interval(float(i) * 0.16)
-		tw.tween_property(card, "position", mid_pt - card_sz * 0.5, 0.32).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-		tw.parallel().tween_property(card, "scale", Vector2.ONE, 0.32).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-		tw.tween_interval(1.05 if bool(info["face_up"]) else 0.58)
-		tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.34).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-		tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.34)
-		tw.parallel().tween_property(card, "modulate:a", 0.0, 0.28).set_delay(0.08)
+			tw.tween_interval(float(i) * 0.22)
+		tw.tween_property(card, "position", mid_pt - card_sz * 0.5, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(card, "scale", Vector2.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_interval(1.45 if bool(info["face_up"]) else 1.05)
+		tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+		tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.42)
+		tw.parallel().tween_property(card, "modulate:a", 0.0, 0.34).set_delay(0.10)
 		tw.tween_callback(func() -> void:
 			if is_instance_valid(card):
 				card.queue_free()
@@ -3785,15 +4130,15 @@ func _animate_tactic_card_play(actor_id: int, card_id: String, caption: String) 
 
 	CardTabletopFX.sfx("card_snap")
 	var tw := create_tween()
-	tw.tween_property(card, "position", center_pt - card_sz * 0.5, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(card, "scale", Vector2(1.06, 1.06), 0.30).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-	tw.parallel().tween_property(cap_pill, "modulate:a", 1.0, 0.24).set_delay(0.10)
-	tw.tween_property(card, "scale", Vector2.ONE, 0.10)
-	tw.tween_interval(1.10)
-	tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.30).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-	tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.30)
-	tw.parallel().tween_property(card, "modulate:a", 0.0, 0.26).set_delay(0.08)
-	tw.parallel().tween_property(cap_pill, "modulate:a", 0.0, 0.22)
+	tw.tween_property(card, "position", center_pt - card_sz * 0.5, 0.40).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(card, "scale", Vector2(1.06, 1.06), 0.40).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+	tw.parallel().tween_property(cap_pill, "modulate:a", 1.0, 0.28).set_delay(0.12)
+	tw.tween_property(card, "scale", Vector2.ONE, 0.14)
+	tw.tween_interval(1.65)
+	tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.38).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+	tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.38)
+	tw.parallel().tween_property(card, "modulate:a", 0.0, 0.32).set_delay(0.10)
+	tw.parallel().tween_property(cap_pill, "modulate:a", 0.0, 0.26)
 	tw.tween_callback(func() -> void:
 		if is_instance_valid(card):
 			card.queue_free()
@@ -4195,17 +4540,41 @@ func _refresh_live_combat_clash_panel(in_combat: bool) -> void:
 	var has_active_battle: bool = (in_combat and not active_attack.is_empty()) or (_battle_hold_timer > 0.0 and not _battle_last_snapshot.is_empty())
 	if is_instance_valid(_battle_view_toggle_btn):
 		_battle_view_toggle_btn.visible = has_active_battle
-		_battle_view_toggle_btn.text = "🗺️ نقشه" if _battle_view_enabled else "⚔️ میز نبرد"
+		_battle_view_toggle_btn.text = "🗺️ نقشه" if _battle_view_enabled else "⚔️ میدان نبرد"
+
+	if is_instance_valid(_battle_stage_root):
+		_battle_stage_root.visible = false
 
 	if not has_active_battle:
 		if is_instance_valid(_combat_clash_panel):
 			_combat_clash_panel.visible = false
-		if is_instance_valid(_battle_stage_root):
-			_battle_stage_root.visible = false
 		_last_clash_signature = ""
 		_prev_my_queue_count = -1
 		_prev_opp_queue_count = -1
+		_battle_last_canceled = false
+		_animate_dual_board_transition(false)
 		_set_battle_camera_mode(false)
+		for d: Node3D in _battle_dice_nodes_3d:
+			if is_instance_valid(d):
+				d.queue_free()
+		_battle_dice_nodes_3d.clear()
+		if _battle_board_refs.has("compare_lbl") and is_instance_valid(_battle_board_refs["compare_lbl"]):
+			(_battle_board_refs["compare_lbl"] as Label3D).text = ""
+		if _battle_board_refs.has("compare_bg") and is_instance_valid(_battle_board_refs["compare_bg"]):
+			(_battle_board_refs["compare_bg"] as Node3D).visible = false
+		for bay_k: String in ["opp_bay", "my_bay"]:
+			var br: Dictionary = _battle_board_refs.get(bay_k, {})
+			var tr: Node3D = br.get("tactic_root", null) as Node3D
+			if is_instance_valid(tr):
+				tr.set_meta("active_tactic", "")
+				for ch: Node in tr.get_children():
+					ch.queue_free()
+			var tl: Label3D = br.get("tactic_lbl", null) as Label3D
+			if is_instance_valid(tl):
+				tl.visible = true
+			var tb: Node3D = br.get("turn_bar", null) as Node3D
+			if is_instance_valid(tb):
+				tb.visible = false
 		if is_instance_valid(_combat_banner_panel) and is_instance_valid(_top_strip):
 			_combat_banner_panel.offset_top = _top_strip.offset_top + 46.0
 		return
@@ -4230,67 +4599,89 @@ func _refresh_live_combat_clash_panel(in_combat: bool) -> void:
 	var atk_dice: int = clampi(atk_c_cnt + atk_army, 1, 3)
 	var def_dice: int = clampi(def_c_cnt + def_army, 1, 2)
 
-	# Switch between FULL Dedicated Battle Table View and compact World Map peeking strip!
-	if _battle_view_enabled and is_instance_valid(_battle_stage_root):
+	# Switch between TRUE 3D BATTLE DUEL BOARD (Battleship-style!) and World Map peek!
+	if _battle_view_enabled and is_instance_valid(_battle_board_3d):
 		if is_instance_valid(_combat_clash_panel):
 			_combat_clash_panel.visible = false
-		_battle_stage_root.visible = true
-		_set_battle_camera_mode(true)
-
-		var vp_sz: Vector2 = get_viewport().get_visible_rect().size if get_viewport() != null else Vector2(720, 1280)
-		var top_y: float = (_top_strip.offset_top + 46.0) if is_instance_valid(_top_strip) else 212.0
-		var dock_top: float = _command_dock_panel.get_global_rect().position.y if (is_instance_valid(_command_dock_panel) and _command_dock_panel.visible) else (vp_sz.y - 260.0)
-		if dock_top < top_y + 420.0:
-			dock_top = vp_sz.y - 310.0
-		var bay_h: float = 172.0
-		_battle_opp_bay.offset_top = top_y + 4.0
-		_battle_opp_bay.offset_bottom = top_y + 4.0 + bay_h
-		_battle_my_bay.offset_top = dock_top - bay_h - 8.0
-		_battle_my_bay.offset_bottom = dock_top - 8.0
-		_battle_dice_frame.offset_top = _battle_opp_bay.offset_bottom + 8.0
-		_battle_dice_frame.offset_bottom = _battle_my_bay.offset_top - 8.0
-
-		if is_instance_valid(_combat_banner_panel):
-			_combat_banner_panel.offset_top = _battle_dice_frame.offset_top + 6.0
-			_combat_banner_panel.offset_bottom = _battle_dice_frame.offset_top + 86.0
+		_set_battle_camera_mode(false)
+		_animate_dual_board_transition(true)
+		if _table_refs.has("dice_arena") and is_instance_valid(_table_refs["dice_arena"]):
+			_table_refs["dice_arena"].visible = false
 
 		var i_am_atk: bool = (atk_id == my_player_index)
-		var my_pid: int = atk_id if i_am_atk else def_id
+		var i_am_def: bool = (def_id == my_player_index)
+		var opp_is_atk: bool = not i_am_atk
 		var opp_pid: int = def_id if i_am_atk else atk_id
-
-		var my_army_v: int = atk_army if i_am_atk else def_army
+		var my_pid: int = atk_id if i_am_atk else def_id
 		var opp_army_v: int = def_army if i_am_atk else atk_army
+		var my_army_v: int = atk_army if i_am_atk else def_army
+		var bottom_role_txt: String = "⚔️ مهاجم (شما)" if i_am_atk else ("🛡️ مدافع (شما)" if i_am_def else "🛡️ مدافع")
 
-		_populate_battle_bay_cards(
-			_battle_opp_bay, _battle_opp_header_lbl, _battle_opp_dice_pill, _battle_opp_cards_hbox,
+		var opp_acting: bool = in_combat and ((opp_is_atk and game_state in ["AttackerArmy", "Attack"]) or (not opp_is_atk and game_state == "DefenderArmy"))
+		var my_acting: bool = in_combat and ((i_am_atk and game_state in ["AttackerArmy", "Attack"]) or (not i_am_atk and game_state == "DefenderArmy"))
+
+		if _battle_board_refs.has("vs_left") and is_instance_valid(_battle_board_refs["vs_left"]):
+			(_battle_board_refs["vs_left"] as Label3D).text = "⚔️ مهاجم\n%s" % _get_player_name(atk_id)
+		if _battle_board_refs.has("vs_right") and is_instance_valid(_battle_board_refs["vs_right"]):
+			(_battle_board_refs["vs_right"] as Label3D).text = "🛡️ مدافع\n%s" % _get_player_name(def_id)
+
+		Risk3DFactory.populate_battle_bay_3d(
+			_battle_board_refs.get("opp_bay", {}),
 			opp_pid,
-			"🛡️ مدافع" if i_am_atk else "⚔️ مهاجم",
-			tgt_c if i_am_atk else src_c,
-			def_c_cnt if i_am_atk else atk_c_cnt,
+			"%s · %s · %s" % ["⚔️ مهاجم" if opp_is_atk else "🛡️ مدافع", _get_player_name(opp_pid), _continent_fa(src_c if opp_is_atk else tgt_c)],
+			"🎲 %s%s" % [Risk3DFactory.fa_digits(atk_dice if opp_is_atk else def_dice), ("  +" + Risk3DFactory.fa_digits(atk_canon if opp_is_atk else def_canon)) if (atk_canon if opp_is_atk else def_canon) > 0 else ""],
+			src_c if opp_is_atk else tgt_c,
+			atk_c_cnt if opp_is_atk else def_c_cnt,
 			opp_army_v,
-			def_canon if i_am_atk else atk_canon,
-			def_dice if i_am_atk else atk_dice,
-			_prev_opp_queue_count
+			atk_canon if opp_is_atk else def_canon,
+			_battle_last_canceled and not opp_is_atk,
+			_prev_opp_queue_count,
+			_mats,
+			self,
+			opp_is_atk,
+			opp_acting
 		)
-		_populate_battle_bay_cards(
-			_battle_my_bay, _battle_my_header_lbl, _battle_my_dice_pill, _battle_my_cards_hbox,
+		Risk3DFactory.populate_battle_bay_3d(
+			_battle_board_refs.get("my_bay", {}),
 			my_pid,
-			"⚔️ مهاجم (شما)" if i_am_atk else "🛡️ مدافع (شما)",
+			"%s · %s · %s" % [bottom_role_txt, _get_player_name(my_pid), _continent_fa(src_c if i_am_atk else tgt_c)],
+			"🎲 %s%s" % [Risk3DFactory.fa_digits(atk_dice if i_am_atk else def_dice), ("  +" + Risk3DFactory.fa_digits(atk_canon if i_am_atk else def_canon)) if (atk_canon if i_am_atk else def_canon) > 0 else ""],
 			src_c if i_am_atk else tgt_c,
 			atk_c_cnt if i_am_atk else def_c_cnt,
 			my_army_v,
 			atk_canon if i_am_atk else def_canon,
-			atk_dice if i_am_atk else def_dice,
-			_prev_my_queue_count
+			_battle_last_canceled and not i_am_atk,
+			_prev_my_queue_count,
+			_mats,
+			self,
+			i_am_atk,
+			my_acting
 		)
 		_prev_my_queue_count = my_army_v
 		_prev_opp_queue_count = opp_army_v
-		_refresh_battle_dice_compare_row()
+
+		# Live head-to-head comparison text perched cleanly on the front brass lip of the dice pit
+		if _battle_board_refs.has("compare_lbl") and is_instance_valid(_battle_board_refs["compare_lbl"]):
+			var c_parts: Array[String] = []
+			var pairs: int = mini(_battle_last_atk_dice.size(), _battle_last_def_dice.size())
+			for i: int in range(pairs):
+				var av: int = _to_int(_battle_last_atk_dice[i])
+				var dv: int = _to_int(_battle_last_def_dice[i])
+				if av > dv:
+					c_parts.append("%s > %s مهاجم ✓" % [Risk3DFactory.fa_digits(av), Risk3DFactory.fa_digits(dv)])
+				else:
+					c_parts.append("%s %s %s مدافع ✓" % [Risk3DFactory.fa_digits(av), "=" if av == dv else "<", Risk3DFactory.fa_digits(dv)])
+			var cmp_txt: String = "   |   ".join(c_parts)
+			(_battle_board_refs["compare_lbl"] as Label3D).text = cmp_txt
+			if _battle_board_refs.has("compare_bg") and is_instance_valid(_battle_board_refs["compare_bg"]):
+				(_battle_board_refs["compare_bg"] as Node3D).visible = not cmp_txt.is_empty()
+
+		if is_instance_valid(_combat_banner_panel) and is_instance_valid(_top_strip):
+			_combat_banner_panel.offset_top = _top_strip.offset_top + 46.0
 		return
 
-	# World Map Peek Mode (compact clash strip only)
-	if is_instance_valid(_battle_stage_root):
-		_battle_stage_root.visible = false
+	# World Map Peek Mode (slides back to 3D World Map with compact clash strip!)
+	_animate_dual_board_transition(false)
 	_set_battle_camera_mode(false)
 	if not is_instance_valid(_combat_clash_panel) or not is_instance_valid(_combat_clash_hbox):
 		return
@@ -4322,6 +4713,36 @@ func _refresh_live_combat_clash_panel(in_combat: bool) -> void:
 		_last_clash_signature = sig
 		CardTabletopFX.pop_bounce(_combat_clash_panel, 0.96, 0.16)
 
+func _animate_3d_battle_capture_card(continent_id: String, attacker_is_local: bool, count: int) -> void:
+	if count <= 0 or not is_instance_valid(_battle_board_3d):
+		return
+	var start_z: float = -Risk3DFactory.BATTLE_BAY_Z + 0.024 if attacker_is_local else Risk3DFactory.BATTLE_BAY_Z + 0.024
+	var end_z: float = Risk3DFactory.BATTLE_BAY_Z + 0.024 if attacker_is_local else -Risk3DFactory.BATTLE_BAY_Z + 0.024
+	for i: int in range(mini(count, 3)):
+		var fly_c: Node3D = Risk3DFactory.create_3d_card_node(continent_id, Risk3DFactory.BATTLE_CARD_CONT_SZ, _mats, _mats.get("glow_gold", _mats["gold"]))
+		fly_c.name = "CapturedCard3D_%d" % i
+		_battle_board_3d.add_child(fly_c)
+		var p0 := Vector3(Risk3DFactory.BATTLE_CONT_X + float(i) * 0.014, 0.105, start_z)
+		var pm := Vector3(-0.14 + float(i) * 0.045, 0.34, 0.0)
+		var p1 := Vector3(Risk3DFactory.BATTLE_CONT_X + float(i) * 0.010, 0.105, end_z)
+		fly_c.position = p0
+		fly_c.scale = Vector3(1.06, 1.06, 1.06)
+		var tw := create_tween()
+		if i > 0:
+			tw.tween_interval(float(i) * 0.20)
+		tw.tween_property(fly_c, "position", pm, 0.44).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(fly_c, "rotation_degrees", Vector3(18.0, 180.0, -10.0), 0.44)
+		tw.parallel().tween_property(fly_c, "scale", Vector3(1.26, 1.26, 1.26), 0.44)
+		tw.tween_interval(0.20)
+		tw.tween_property(fly_c, "position", p1, 0.42).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+		tw.parallel().tween_property(fly_c, "rotation_degrees", Vector3(0.0, 360.0, 0.0), 0.38)
+		tw.parallel().tween_property(fly_c, "scale", Vector3.ONE, 0.38)
+		tw.tween_interval(0.24)
+		tw.tween_callback(func() -> void:
+			if is_instance_valid(fly_c):
+				fly_c.queue_free()
+		)
+
 func _animate_captured_continent_cards(continent_id: String, atk_id: int, _def_id: int, count: int) -> void:
 	if count <= 0 or not is_instance_valid(_hud_root) or not is_inside_tree():
 		return
@@ -4334,22 +4755,22 @@ func _animate_captured_continent_cards(continent_id: String, atk_id: int, _def_i
 		_animate_local_draw_reveal(cards_arr, 1, from_pt, "غنیمت جنگی! 🎁")
 	else:
 		var target_pt: Vector2 = _get_station_screen_pos(atk_id)
-		var card_sz := Vector2(88, 122)
+		var card_sz := Vector2(116, 160)
 		for i: int in range(cards_arr.size()):
 			var card: Control = _build_flying_card_node(continent_id, true, card_sz, "غنیمت!")
 			card.position = from_pt - card_sz * 0.5
 			card.scale = Vector2(0.50, 0.50)
 			_hud_root.add_child(card)
-			var mid_pt := (from_pt + target_pt) * 0.5 + Vector2((float(i) - 0.5) * 48.0, -45.0)
+			var mid_pt := (from_pt + target_pt) * 0.5 + Vector2((float(i) - 0.5) * 62.0, -45.0)
 			var tw := create_tween()
 			if i > 0:
-				tw.tween_interval(float(i) * 0.12)
-			tw.tween_property(card, "position", mid_pt - card_sz * 0.5, 0.24).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-			tw.parallel().tween_property(card, "scale", Vector2.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
-			tw.tween_interval(0.38)
-			tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.26).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
-			tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.26)
-			tw.parallel().tween_property(card, "modulate:a", 0.0, 0.22).set_delay(0.08)
+				tw.tween_interval(float(i) * 0.20)
+			tw.tween_property(card, "position", mid_pt - card_sz * 0.5, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+			tw.parallel().tween_property(card, "scale", Vector2.ONE, 0.36).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			tw.tween_interval(1.15)
+			tw.tween_property(card, "position", target_pt - card_sz * 0.5, 0.36).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
+			tw.parallel().tween_property(card, "scale", Vector2(0.28, 0.28), 0.36)
+			tw.parallel().tween_property(card, "modulate:a", 0.0, 0.30).set_delay(0.10)
 			tw.tween_callback(func() -> void:
 				if is_instance_valid(card):
 					card.queue_free()
@@ -4377,6 +4798,26 @@ func _process(delta: float) -> void:
 		_battle_hold_timer = maxf(0.0, _battle_hold_timer - delta)
 		if _battle_hold_timer == 0.0 and not (game_state in ["AttackerArmy", "DefenderArmy", "Attack"]):
 			_refresh_live_combat_clash_panel(false)
+
+	# Subtle living breathing pulse on 3D Battle Arena turn accent bars & VS medallion
+	if _battle_board_active and is_instance_valid(_battle_board_3d):
+		var b_wave: float = 0.5 + 0.5 * sin(_anim_clock * 3.6)
+		for bay_key: String in ["opp_bay", "my_bay"]:
+			var b_ref: Dictionary = _battle_board_refs.get(bay_key, {})
+			var t_bar: MeshInstance3D = b_ref.get("turn_bar", null) as MeshInstance3D
+			if is_instance_valid(t_bar) and t_bar.visible and t_bar.mesh != null:
+				var bm := t_bar.mesh as BoxMesh
+				if bm != null and bm.material is StandardMaterial3D:
+					var sm := bm.material as StandardMaterial3D
+					var is_atk_b: bool = bool(t_bar.get_meta("is_attacker_role", false))
+					var c_glow: Color = Color(0.98, 0.36, 0.28) if is_atk_b else Color(0.32, 0.78, 1.0)
+					sm.albedo_color = c_glow
+					sm.emission = c_glow
+					sm.emission_energy_multiplier = lerpf(0.35, 1.55, b_wave)
+		var vm: Node3D = _battle_board_refs.get("vs_medallion", null) as Node3D
+		if is_instance_valid(vm):
+			var vm_s: float = lerpf(0.98, 1.045, 0.5 + 0.5 * sin(_anim_clock * 2.2))
+			vm.scale = Vector3(vm_s, 1.0, vm_s)
 
 	# Gentle fade in/out pulse on eligible attack source continent rings when deciding where to attack
 	var pulse_mat: StandardMaterial3D = _mats.get("glow_source_pulse", null) as StandardMaterial3D

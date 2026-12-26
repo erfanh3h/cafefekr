@@ -169,82 +169,98 @@ const STRATEGY_META: Dictionary = {
 	"Army": {
 		"fa": "ارتش کمکی",
 		"icon": "⚔️",
-		"short": "تاس + سپر / ۱ قاره",
-		"desc": "در نبرد به سقف تاس (۳ حمله / ۲ دفاع) کمک کرده و سپر تلفات می‌شود؛ خارج از نبرد ۱ کارت قاره می‌کشد.",
+		"short": "تقویت و سپر نبرد",
+		"desc": "فقط در مرحله آماده‌سازی نبرد (قبل از تاس): به سقف تاس (۳ حمله / ۲ دفاع) کمک کرده و سپر تلفات می‌شود.",
 		"color": Color(0.82, 0.24, 0.22),
 		"needs_target_player": false,
 		"needs_target_continent": false,
-		"combat_only": false,
+		"combat_only": true,
+		"timing": "combat_setup",
+		"timing_fa": "آغاز نبرد",
 	},
 	"Backup": {
 		"fa": "پشتیبانی لجستیک",
 		"icon": "📦",
 		"short": "دریافت ۲ کارت قاره",
-		"desc": "فوراً ۲ کارت قاره از دسته به دست شما اضافه می‌کند.",
+		"desc": "در فاز عملیات نوبت خودتان: فوراً ۲ کارت قاره از دسته به دست شما اضافه می‌کند.",
 		"color": Color(0.20, 0.56, 0.82),
 		"needs_target_player": false,
 		"needs_target_continent": false,
 		"combat_only": false,
+		"timing": "action",
+		"timing_fa": "فاز عملیات",
 	},
 	"Expand": {
 		"fa": "پیشروی سریع",
 		"icon": "🧭",
 		"short": "۱ قاره + حمله آزاد",
-		"desc": "۱ کارت قاره می‌کشد و تا پایان نوبت محدودیت هم‌مرزی قاره‌ها را برمی‌دارد.",
+		"desc": "در فاز عملیات نوبت خودتان: ۱ کارت قاره می‌کشد و تا پایان نوبت محدودیت هم‌مرزی قاره‌ها را برمی‌دارد.",
 		"color": Color(0.18, 0.66, 0.42),
 		"needs_target_player": false,
 		"needs_target_continent": false,
 		"combat_only": false,
+		"timing": "action",
+		"timing_fa": "فاز عملیات",
 	},
 	"Bomb": {
 		"fa": "بمباران تاکتیکی",
 		"icon": "💣",
 		"short": "حذف ۲ استراتژی حریف",
-		"desc": "تا ۲ کارت استراتژی (یا ۱ کارت قاره) از دست حریف انتخابی حذف می‌کند.",
+		"desc": "در فاز عملیات نوبت خودتان: تا ۲ کارت استراتژی (یا ۱ کارت قاره) از دست حریف انتخابی حذف می‌کند.",
 		"color": Color(0.86, 0.44, 0.16),
 		"needs_target_player": true,
 		"needs_target_continent": false,
 		"combat_only": false,
+		"timing": "action",
+		"timing_fa": "فاز عملیات",
 	},
 	"Destroy": {
 		"fa": "تخریب پایگاه",
 		"icon": "💥",
 		"short": "حذف ۱ کارت قاره حریف",
-		"desc": "۱ کارت قاره مشخص از قاره‌های حریف انتخابی را نابود می‌کند.",
+		"desc": "در فاز عملیات نوبت خودتان: ۱ کارت قاره مشخص از قاره‌های حریف انتخابی را نابود می‌کند.",
 		"color": Color(0.78, 0.20, 0.34),
 		"needs_target_player": true,
 		"needs_target_continent": true,
 		"combat_only": false,
+		"timing": "action",
+		"timing_fa": "فاز عملیات",
 	},
 	"Spy": {
 		"fa": "جاسوس نفوذی",
 		"icon": "🕵️",
 		"short": "سرقت ۱ کارت از حریف",
-		"desc": "۱ کارت تصادفی از دست حریف انتخابی سرقت کرده و به دست شما می‌دهد.",
+		"desc": "در فاز عملیات نوبت خودتان: ۱ کارت تصادفی از دست حریف انتخابی سرقت کرده و به دست شما می‌دهد.",
 		"color": Color(0.54, 0.28, 0.78),
 		"needs_target_player": true,
 		"needs_target_continent": false,
 		"combat_only": false,
+		"timing": "action",
+		"timing_fa": "فاز عملیات",
 	},
 	"Canon": {
 		"fa": "توپخانه سنگین",
 		"icon": "🎯",
 		"short": "+۱ به بالاترین تاس",
-		"desc": "در حمله یا دفاع به بالاترین تاس شما در نبرد +۱ امتیاز اضافه می‌کند.",
+		"desc": "فقط هنگام نبرد (مهاجم یا مدافع): به بالاترین تاس شما در این دور +۱ امتیاز اضافه می‌کند.",
 		"color": Color(0.84, 0.64, 0.18),
 		"needs_target_player": false,
 		"needs_target_continent": false,
-		"combat_only": false,
+		"combat_only": true,
+		"timing": "combat",
+		"timing_fa": "هنگام نبرد",
 	},
 	"Cancel": {
 		"fa": "لغو تهاجم",
 		"icon": "🛡️",
 		"short": "لغو فوری حمله حریف",
-		"desc": "در زمان دفاع، حمله فعلی دشمن را فوراً و بدون تلفات لغو می‌کند.",
+		"desc": "فقط هنگام دفاع در نبرد: حمله فعلی دشمن را فوراً و بدون تلفات لغو می‌کند.",
 		"color": Color(0.20, 0.68, 0.74),
 		"needs_target_player": false,
 		"needs_target_continent": false,
 		"combat_only": true,
+		"timing": "defense",
+		"timing_fa": "هنگام دفاع",
 	},
 }
 
@@ -1637,3 +1653,917 @@ static func get_die_rotation_for_value(val: int) -> Vector3:
 		6:
 			return Vector3(180.0, 0.0, 0.0)
 	return Vector3.ZERO
+
+# ==============================================================================
+# DEDICATED 3D BATTLE DUEL BOARD (Battleship-style second 3D board on the felt!)
+# - Upper bay (-Z): Opponent (Continent stack + Army card queue + Tactic slot)
+# - Center (Z=0): Recessed split-lane Brass Dice Pit (Crimson Atk / Sapphire Def) + VS Medallion
+# - Lower bay (+Z): You (Continent stack + Army card queue + Tactic slot)
+# ==============================================================================
+
+const BATTLE_BAY_Z: float = 0.305
+const BATTLE_CONT_X: float = -0.420
+const BATTLE_TACTIC_X: float = 0.430
+const BATTLE_ARMY_XS: Array[float] = [-0.185, -0.042, 0.101, 0.244]
+const BATTLE_CARD_CONT_SZ: Vector2 = Vector2(0.150, 0.200)
+const BATTLE_CARD_ARMY_SZ: Vector2 = Vector2(0.120, 0.160)
+const BATTLE_CARD_TACTIC_SZ: Vector2 = Vector2(0.126, 0.168)
+const BATTLE_PIT_ATK_CENTER_X: float = -0.197
+const BATTLE_PIT_DEF_CENTER_X: float = 0.197
+
+static var _card_face_mat_cache: Dictionary = {}
+static var _battle_mat_cache: Dictionary = {}
+
+static func _get_battle_mat(key: String, mats: Dictionary) -> StandardMaterial3D:
+	if _battle_mat_cache.has(key) and is_instance_valid(_battle_mat_cache[key]):
+		return _battle_mat_cache[key]
+	var m := StandardMaterial3D.new()
+	var felt_tex := BaseGameBoard.get_shared_felt_texture()
+	match key:
+		"lane_atk":
+			m.albedo_color = Color(0.46, 0.11, 0.12) if felt_tex != null else Color(0.28, 0.065, 0.075)
+			m.albedo_texture = felt_tex
+			m.uv1_scale = Vector3(2.4, 2.4, 2.4)
+			m.roughness = 0.90
+		"lane_def":
+			m.albedo_color = Color(0.13, 0.25, 0.44) if felt_tex != null else Color(0.065, 0.13, 0.25)
+			m.albedo_texture = felt_tex
+			m.uv1_scale = Vector3(2.4, 2.4, 2.4)
+			m.roughness = 0.90
+		"slot_well":
+			m.albedo_color = Color(0.055, 0.058, 0.066)
+			m.roughness = 0.78
+			m.metallic = 0.08
+		"bay_felt":
+			m.albedo_color = Color(0.20, 0.36, 0.26) if felt_tex != null else Color(0.04, 0.14, 0.095)
+			m.albedo_texture = felt_tex
+			m.uv1_scale = Vector3(3.2, 2.0, 3.2)
+			m.roughness = 0.92
+		"header_bg":
+			m.albedo_color = Color(0.07, 0.062, 0.058)
+			m.roughness = 0.48
+			m.metallic = 0.18
+		"badge_atk":
+			m.albedo_color = Color(0.48, 0.10, 0.11)
+			m.roughness = 0.34
+			m.metallic = 0.30
+			m.emission_enabled = true
+			m.emission = Color(0.65, 0.14, 0.12)
+			m.emission_energy_multiplier = 0.18
+		"badge_def":
+			m.albedo_color = Color(0.09, 0.24, 0.42)
+			m.roughness = 0.34
+			m.metallic = 0.30
+			m.emission_enabled = true
+			m.emission = Color(0.14, 0.44, 0.78)
+			m.emission_energy_multiplier = 0.18
+		"card_stock":
+			m.albedo_color = Color(0.92, 0.86, 0.72)
+			m.roughness = 0.42
+			m.metallic = 0.06
+		"card_shadow":
+			m.albedo_color = Color(0.01, 0.01, 0.01, 0.48)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 1.0
+		"compare_bg":
+			m.albedo_color = Color(0.05, 0.042, 0.036, 0.96)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.roughness = 0.42
+			m.metallic = 0.22
+		"win_ring":
+			m.albedo_color = Color(0.98, 0.86, 0.32, 0.92)
+			m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+			m.emission_enabled = true
+			m.emission = Color(0.96, 0.78, 0.22)
+			m.emission_energy_multiplier = 1.35
+		"rim_atk":
+			m.albedo_color = Color(0.86, 0.22, 0.20)
+			m.metallic = 0.45
+			m.roughness = 0.28
+			m.emission_enabled = true
+			m.emission = Color(0.88, 0.22, 0.18)
+			m.emission_energy_multiplier = 0.28
+		"rim_def":
+			m.albedo_color = Color(0.22, 0.58, 0.90)
+			m.metallic = 0.45
+			m.roughness = 0.28
+			m.emission_enabled = true
+			m.emission = Color(0.22, 0.58, 0.92)
+			m.emission_energy_multiplier = 0.28
+		"tactic_canon_rim":
+			m.albedo_color = Color(0.96, 0.78, 0.24)
+			m.metallic = 0.72
+			m.roughness = 0.20
+			m.emission_enabled = true
+			m.emission = Color(0.96, 0.74, 0.18)
+			m.emission_energy_multiplier = 0.45
+		"tactic_cancel_rim":
+			m.albedo_color = Color(0.26, 0.86, 0.92)
+			m.metallic = 0.65
+			m.roughness = 0.22
+			m.emission_enabled = true
+			m.emission = Color(0.24, 0.82, 0.90)
+			m.emission_energy_multiplier = 0.45
+		_:
+			return mats.get("bronze", m) as StandardMaterial3D
+	_battle_mat_cache[key] = m
+	return m
+
+static func _get_card_face_material(card_id: String, fallback: Material) -> Material:
+	if _card_face_mat_cache.has(card_id) and is_instance_valid(_card_face_mat_cache[card_id]):
+		return _card_face_mat_cache[card_id]
+	var art_path: String = ""
+	if card_id == "back":
+		art_path = "res://assets/images/cards/back_risk.png"
+	elif CONTINENT_META.has(card_id):
+		art_path = "res://assets/images/cards/risk_continent_%s.png" % card_id.to_lower()
+	elif STRATEGY_META.has(card_id):
+		art_path = "res://assets/images/cards/risk_%s.png" % card_id.to_lower()
+	if not art_path.is_empty() and ResourceLoader.exists(art_path):
+		var tex := load(art_path) as Texture2D
+		if tex != null:
+			var mat := StandardMaterial3D.new()
+			mat.albedo_texture = tex
+			mat.roughness = 0.30
+			mat.metallic = 0.03
+			mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+			_card_face_mat_cache[card_id] = mat
+			return mat
+	return fallback
+
+static func create_3d_card_node(card_id: String, size_xz: Vector2, mats: Dictionary, rim_mat: Material = null) -> Node3D:
+	var card := Node3D.new()
+	card.name = "Card3D_" + card_id
+
+	# Subtle grounded drop-shadow plate for physical tabletop lift
+	var shadow := MeshInstance3D.new()
+	var sm := QuadMesh.new()
+	sm.size = Vector2(size_xz.x * 1.04, size_xz.y * 1.04)
+	shadow.mesh = sm
+	shadow.material_override = _get_battle_mat("card_shadow", mats)
+	shadow.position = Vector3(0.004, -0.0018, 0.006)
+	shadow.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	shadow.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.add_child(shadow)
+
+	# Outer tinted rim bezel
+	var rim := MeshInstance3D.new()
+	var rm := BoxMesh.new()
+	rm.size = Vector3(size_xz.x, 0.0038, size_xz.y)
+	rm.material = rim_mat if rim_mat != null else _get_battle_mat("card_stock", mats)
+	rim.mesh = rm
+	rim.position = Vector3(0.0, 0.0019, 0.0)
+	rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.add_child(rim)
+
+	# Crisp inner ivory card stock border
+	var stock := MeshInstance3D.new()
+	var st_m := BoxMesh.new()
+	st_m.size = Vector3(size_xz.x * 0.955, 0.0016, size_xz.y * 0.955)
+	st_m.material = _get_battle_mat("card_stock", mats)
+	stock.mesh = st_m
+	stock.position = Vector3(0.0, 0.0038, 0.0)
+	stock.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.add_child(stock)
+
+	# Exact 3:4 artwork face (no stretching!)
+	var face := MeshInstance3D.new()
+	var qm := QuadMesh.new()
+	qm.size = Vector2(size_xz.x * 0.91, size_xz.y * 0.91)
+	face.mesh = qm
+	face.material_override = _get_card_face_material(card_id, mats.get("parchment", mats["gold"]))
+	face.position = Vector3(0.0, 0.0052, 0.0)
+	face.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	face.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	card.add_child(face)
+
+	return card
+
+static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool, mats: Dictionary, font: Font) -> Dictionary:
+	var bay := Node3D.new()
+	bay.name = "BattleBay_Local" if is_local else "BattleBay_Opponent"
+	bay.position = Vector3(0.0, 0.077, z_center)
+	parent.add_child(bay)
+
+	# Inner emerald felt mat (sits cleanly on leather bed at y = 0.0..0.004)
+	var mat_mi := MeshInstance3D.new()
+	var mat_bm := BoxMesh.new()
+	mat_bm.size = Vector3(1.10, 0.004, 0.276)
+	mat_bm.material = _get_battle_mat("bay_felt", mats)
+	mat_mi.mesh = mat_bm
+	mat_mi.position = Vector3(0.0, 0.002, 0.0)
+	mat_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(mat_mi)
+
+	# 4 true perimeter frame rails (ZERO z-fighting with inner felt mat!)
+	var rim_walls: Array[MeshInstance3D] = []
+	var rail_specs: Array[Dictionary] = [
+		{"pos": Vector3(0.0, 0.005, -0.143), "size": Vector3(1.124, 0.010, 0.012)},
+		{"pos": Vector3(0.0, 0.005, 0.143), "size": Vector3(1.124, 0.010, 0.012)},
+		{"pos": Vector3(-0.556, 0.005, 0.0), "size": Vector3(0.012, 0.010, 0.276)},
+		{"pos": Vector3(0.556, 0.005, 0.0), "size": Vector3(0.012, 0.010, 0.276)},
+	]
+	for rs: Dictionary in rail_specs:
+		var rmi := MeshInstance3D.new()
+		var rbm := BoxMesh.new()
+		rbm.size = rs["size"]
+		rbm.material = mats["bronze"]
+		rmi.mesh = rbm
+		rmi.position = rs["pos"]
+		rmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bay.add_child(rmi)
+		rim_walls.append(rmi)
+
+	# Turn-Active breathing accent bar along outer edge of the bay
+	var turn_bar := MeshInstance3D.new()
+	var tb_bm := BoxMesh.new()
+	tb_bm.size = Vector3(0.54, 0.0036, 0.007)
+	var tb_mat := StandardMaterial3D.new()
+	tb_mat.albedo_color = Color(0.96, 0.80, 0.30)
+	tb_mat.emission_enabled = true
+	tb_mat.emission = Color(0.96, 0.78, 0.24)
+	tb_mat.emission_energy_multiplier = 0.0
+	tb_mat.roughness = 0.24
+	tb_mat.metallic = 0.50
+	tb_bm.material = tb_mat
+	turn_bar.mesh = tb_bm
+	turn_bar.position = Vector3(0.0, 0.0112, 0.143 if is_local else -0.143)
+	turn_bar.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(turn_bar)
+
+	# Slot wells (clearly spaced, exact 3:4 proportions, zero overlap!)
+	var well_mat: Material = _get_battle_mat("slot_well", mats)
+	var cont_ring := MeshInstance3D.new()
+	var cr_bm := BoxMesh.new()
+	cr_bm.size = Vector3(0.168, 0.0012, 0.218)
+	cr_bm.material = mats["bronze"]
+	cont_ring.mesh = cr_bm
+	cont_ring.position = Vector3(BATTLE_CONT_X, 0.0044, 0.024)
+	cont_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(cont_ring)
+
+	var cont_slot := MeshInstance3D.new()
+	var cs_bm := BoxMesh.new()
+	cs_bm.size = Vector3(0.162, 0.0018, 0.212)
+	cs_bm.material = well_mat
+	cont_slot.mesh = cs_bm
+	cont_slot.position = Vector3(BATTLE_CONT_X, 0.0049, 0.024)
+	cont_slot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(cont_slot)
+
+	for ax: float in BATTLE_ARMY_XS:
+		var a_slot := MeshInstance3D.new()
+		var abm := BoxMesh.new()
+		abm.size = Vector3(0.130, 0.0018, 0.172)
+		abm.material = well_mat
+		a_slot.mesh = abm
+		a_slot.position = Vector3(ax, 0.0049, 0.032)
+		a_slot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		bay.add_child(a_slot)
+
+	var tactic_rim := MeshInstance3D.new()
+	var tr_bm := BoxMesh.new()
+	tr_bm.size = Vector3(0.144, 0.0012, 0.186)
+	tr_bm.material = mats["brass"]
+	tactic_rim.mesh = tr_bm
+	tactic_rim.position = Vector3(BATTLE_TACTIC_X, 0.0044, 0.030)
+	tactic_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(tactic_rim)
+
+	var tactic_slot := MeshInstance3D.new()
+	var ts_bm := BoxMesh.new()
+	ts_bm.size = Vector3(0.136, 0.0018, 0.178)
+	ts_bm.material = well_mat
+	tactic_slot.mesh = ts_bm
+	tactic_slot.position = Vector3(BATTLE_TACTIC_X, 0.0049, 0.030)
+	tactic_slot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(tactic_slot)
+
+	# Header Bar (Z = -0.106, CLEAN 0.025m horizontal gap between name plaque & dice badge!)
+	var header_bg_mat: Material = _get_battle_mat("header_bg", mats)
+	var name_bg := MeshInstance3D.new()
+	var nb_bm := BoxMesh.new()
+	nb_bm.size = Vector3(0.810, 0.0032, 0.044)
+	nb_bm.material = header_bg_mat
+	name_bg.mesh = nb_bm
+	name_bg.position = Vector3(-0.125, 0.0056, -0.106)
+	name_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(name_bg)
+
+	# Faction color indicator pill flush on left edge of header plaque
+	var faction_pill := MeshInstance3D.new()
+	var fp_bm := BoxMesh.new()
+	fp_bm.size = Vector3(0.018, 0.0036, 0.038)
+	fp_bm.material = mats["bronze"]
+	faction_pill.mesh = fp_bm
+	faction_pill.position = Vector3(-0.515, 0.0068, -0.106)
+	faction_pill.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(faction_pill)
+
+	var header_lbl := Label3D.new()
+	header_lbl.text = "—"
+	if font:
+		header_lbl.font = font
+	header_lbl.font_size = 33
+	header_lbl.pixel_size = 0.00084
+	header_lbl.modulate = Color(1.0, 0.96, 0.88)
+	header_lbl.outline_size = 9
+	header_lbl.outline_modulate = Color(0.02, 0.015, 0.01, 0.99)
+	header_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	header_lbl.position = Vector3(-0.112, 0.0092, -0.106)
+	bay.add_child(header_lbl)
+
+	# Dice Count Badge with deep enamel background (high contrast!)
+	var dice_trim := MeshInstance3D.new()
+	var dt_bm := BoxMesh.new()
+	dt_bm.size = Vector3(0.228, 0.0022, 0.048)
+	dt_bm.material = mats["brass"]
+	dice_trim.mesh = dt_bm
+	dice_trim.position = Vector3(0.415, 0.0051, -0.106)
+	dice_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(dice_trim)
+
+	var dice_bg := MeshInstance3D.new()
+	var db_bm := BoxMesh.new()
+	db_bm.size = Vector3(0.218, 0.0032, 0.040)
+	db_bm.material = _get_battle_mat("badge_atk" if not is_local else "badge_def", mats)
+	dice_bg.mesh = db_bm
+	dice_bg.position = Vector3(0.415, 0.0064, -0.106)
+	dice_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(dice_bg)
+
+	var dice_lbl := Label3D.new()
+	dice_lbl.text = "🎲 —"
+	if font:
+		dice_lbl.font = font
+	dice_lbl.font_size = 32
+	dice_lbl.pixel_size = 0.00084
+	dice_lbl.modulate = Color(1.0, 0.94, 0.56)
+	dice_lbl.outline_size = 8
+	dice_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
+	dice_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	dice_lbl.position = Vector3(0.415, 0.0102, -0.106)
+	bay.add_child(dice_lbl)
+
+	# Dynamic containers for live 3D cards
+	var cont_root := Node3D.new()
+	cont_root.name = "ContinentCards3D"
+	cont_root.position = Vector3(BATTLE_CONT_X, 0.0065, 0.024)
+	bay.add_child(cont_root)
+
+	var army_root := Node3D.new()
+	army_root.name = "ArmyCards3D"
+	army_root.position = Vector3(0.0, 0.0065, 0.032)
+	bay.add_child(army_root)
+
+	var tactic_root := Node3D.new()
+	tactic_root.name = "TacticCard3D"
+	tactic_root.position = Vector3(BATTLE_TACTIC_X, 0.0065, 0.030)
+	bay.add_child(tactic_root)
+
+	# Brass corner medallion coin badge for Continent count (never covers card artwork!)
+	var cont_badge := Node3D.new()
+	cont_badge.name = "ContCountBadge"
+	cont_badge.position = Vector3(BATTLE_CONT_X + 0.064, 0.016, 0.104)
+	bay.add_child(cont_badge)
+
+	var cb_rim := MeshInstance3D.new()
+	var cbr_m := CylinderMesh.new()
+	cbr_m.top_radius = 0.030
+	cbr_m.bottom_radius = 0.032
+	cbr_m.height = 0.006
+	cbr_m.radial_segments = 20
+	cbr_m.material = mats["gold"]
+	cb_rim.mesh = cbr_m
+	cb_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cont_badge.add_child(cb_rim)
+
+	var cb_core := MeshInstance3D.new()
+	var cbc_m := CylinderMesh.new()
+	cbc_m.top_radius = 0.024
+	cbc_m.bottom_radius = 0.024
+	cbc_m.height = 0.0072
+	cbc_m.radial_segments = 20
+	cbc_m.material = header_bg_mat
+	cb_core.mesh = cbc_m
+	cb_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	cont_badge.add_child(cb_core)
+
+	var cont_count_lbl := Label3D.new()
+	cont_count_lbl.text = "×۱"
+	if font:
+		cont_count_lbl.font = font
+	cont_count_lbl.font_size = 30
+	cont_count_lbl.pixel_size = 0.00078
+	cont_count_lbl.modulate = Color(1.0, 0.92, 0.42)
+	cont_count_lbl.outline_size = 7
+	cont_count_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
+	cont_count_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	cont_count_lbl.position = Vector3(0.0, 0.0052, 0.0)
+	cont_badge.add_child(cont_count_lbl)
+
+	# Army overflow pill (+N when army_count > 4 in 3-4P alliances!)
+	var army_overflow_lbl := Label3D.new()
+	army_overflow_lbl.text = ""
+	if font:
+		army_overflow_lbl.font = font
+	army_overflow_lbl.font_size = 30
+	army_overflow_lbl.pixel_size = 0.00080
+	army_overflow_lbl.modulate = Color(1.0, 0.88, 0.34)
+	army_overflow_lbl.outline_size = 8
+	army_overflow_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
+	army_overflow_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	army_overflow_lbl.position = Vector3(0.326, 0.016, 0.032)
+	army_overflow_lbl.visible = false
+	bay.add_child(army_overflow_lbl)
+
+	var army_lbl := Label3D.new()
+	army_lbl.text = "صف ارتش کمکی"
+	if font:
+		army_lbl.font = font
+	army_lbl.font_size = 26
+	army_lbl.pixel_size = 0.00074
+	army_lbl.modulate = Color(0.92, 0.86, 0.72, 0.68)
+	army_lbl.outline_size = 6
+	army_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.95)
+	army_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	army_lbl.position = Vector3(0.030, 0.0074, 0.032)
+	bay.add_child(army_lbl)
+
+	var tactic_lbl := Label3D.new()
+	tactic_lbl.text = "تاکتیک"
+	if font:
+		tactic_lbl.font = font
+	tactic_lbl.font_size = 24
+	tactic_lbl.pixel_size = 0.00072
+	tactic_lbl.modulate = Color(0.95, 0.86, 0.56, 0.72)
+	tactic_lbl.outline_size = 6
+	tactic_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.95)
+	tactic_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	tactic_lbl.position = Vector3(BATTLE_TACTIC_X, 0.0074, 0.030)
+	bay.add_child(tactic_lbl)
+
+	return {
+		"root": bay,
+		"rim": rim_walls[0],
+		"rim_walls": rim_walls,
+		"turn_bar": turn_bar,
+		"faction_pill": faction_pill,
+		"dice_bg": dice_bg,
+		"header_lbl": header_lbl,
+		"dice_lbl": dice_lbl,
+		"cont_root": cont_root,
+		"cont_badge": cont_badge,
+		"cont_count_lbl": cont_count_lbl,
+		"army_root": army_root,
+		"army_xs": BATTLE_ARMY_XS,
+		"army_lbl": army_lbl,
+		"army_overflow_lbl": army_overflow_lbl,
+		"tactic_root": tactic_root,
+		"tactic_lbl": tactic_lbl,
+	}
+
+static func build_battle_arena_board_3d(parent: Node3D, mats: Dictionary, font: Font) -> Dictionary:
+	var board := Node3D.new()
+	board.name = "BattleArenaBoard3D"
+	parent.add_child(board)
+
+	var y_felt: float = 0.058
+	var frame_root := Node3D.new()
+	frame_root.name = "BattleBoardFrame"
+	board.add_child(frame_root)
+
+	# Royal walnut duel board plinth (top = 0.072)
+	var plinth := MeshInstance3D.new()
+	var pl_bm := BoxMesh.new()
+	pl_bm.size = Vector3(1.26, 0.014, 1.00)
+	pl_bm.material = mats["walnut"]
+	plinth.mesh = pl_bm
+	plinth.position = Vector3(0.0, y_felt + 0.007, 0.0)
+	plinth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(plinth)
+
+	# Dark inner leather bed (top = 0.077 — cleanly 0.005m above plinth!)
+	var bed := MeshInstance3D.new()
+	var bd_bm := BoxMesh.new()
+	bd_bm.size = Vector3(1.18, 0.005, 0.92)
+	bd_bm.material = mats["leather"]
+	bed.mesh = bd_bm
+	bed.position = Vector3(0.0, y_felt + 0.0165, 0.0)
+	bed.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(bed)
+
+	# Raised brushed-brass perimeter bezel frame + sculpted corner bolsters
+	var bezels: Array[Dictionary] = [
+		{"pos": Vector3(0.0, y_felt + 0.021, -0.476), "size": Vector3(1.22, 0.014, 0.022)},
+		{"pos": Vector3(0.0, y_felt + 0.021, 0.476), "size": Vector3(1.22, 0.014, 0.022)},
+		{"pos": Vector3(-0.602, y_felt + 0.021, 0.0), "size": Vector3(0.022, 0.014, 0.974)},
+		{"pos": Vector3(0.602, y_felt + 0.021, 0.0), "size": Vector3(0.022, 0.014, 0.974)},
+	]
+	for bspec: Dictionary in bezels:
+		var bz := MeshInstance3D.new()
+		var bzm := BoxMesh.new()
+		bzm.size = bspec["size"]
+		bzm.material = mats["brass"]
+		bz.mesh = bzm
+		bz.position = bspec["pos"]
+		bz.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		frame_root.add_child(bz)
+
+	for cx: float in [-0.602, 0.602]:
+		for cz: float in [-0.476, 0.476]:
+			var bolster := MeshInstance3D.new()
+			var bl := CylinderMesh.new()
+			bl.top_radius = 0.024
+			bl.bottom_radius = 0.029
+			bl.height = 0.018
+			bl.radial_segments = 16
+			bl.material = mats["bronze"]
+			bolster.mesh = bl
+			bolster.position = Vector3(cx, y_felt + 0.022, cz)
+			bolster.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			frame_root.add_child(bolster)
+
+			var rivet := MeshInstance3D.new()
+			var rv := SphereMesh.new()
+			rv.radius = 0.009
+			rv.height = 0.012
+			rv.radial_segments = 10
+			rv.rings = 5
+			rv.material = mats["gold"]
+			rivet.mesh = rv
+			rivet.position = Vector3(cx, y_felt + 0.032, cz)
+			rivet.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+			frame_root.add_child(rivet)
+
+	# --- CENTER RECESSED SPLIT-LANE DICE PIT (zero z-fighting, true raised walls!) ---
+	var pit_y: float = y_felt + 0.019 # 0.077 (top of leather bed)
+	# Split felt lanes: Left = Imperial Crimson (Attacker), Right = Royal Sapphire (Defender)
+	var lane_atk := MeshInstance3D.new()
+	var la_bm := BoxMesh.new()
+	la_bm.size = Vector3(0.382, 0.004, 0.214)
+	la_bm.material = _get_battle_mat("lane_atk", mats)
+	lane_atk.mesh = la_bm
+	lane_atk.position = Vector3(-0.197, pit_y + 0.002, 0.0)
+	lane_atk.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(lane_atk)
+
+	var lane_def := MeshInstance3D.new()
+	var ld_bm := BoxMesh.new()
+	ld_bm.size = Vector3(0.382, 0.004, 0.214)
+	ld_bm.material = _get_battle_mat("lane_def", mats)
+	lane_def.mesh = ld_bm
+	lane_def.position = Vector3(0.197, pit_y + 0.002, 0.0)
+	lane_def.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(lane_def)
+
+	# Center brass lane divider bar
+	var divider := MeshInstance3D.new()
+	var dv_bm := BoxMesh.new()
+	dv_bm.size = Vector3(0.012, 0.008, 0.214)
+	dv_bm.material = mats["brass"]
+	divider.mesh = dv_bm
+	divider.position = Vector3(0.0, pit_y + 0.005, 0.0)
+	divider.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(divider)
+
+	# 4 true raised Dice Pit walls (walnut body + brass cap rail)
+	var pit_walls: Array[Dictionary] = [
+		{"pos": Vector3(0.0, pit_y + 0.011, -0.117), "size": Vector3(0.816, 0.022, 0.020)},
+		{"pos": Vector3(0.0, pit_y + 0.011, 0.117), "size": Vector3(0.816, 0.022, 0.020)},
+		{"pos": Vector3(-0.398, pit_y + 0.011, 0.0), "size": Vector3(0.020, 0.022, 0.254)},
+		{"pos": Vector3(0.398, pit_y + 0.011, 0.0), "size": Vector3(0.020, 0.022, 0.254)},
+	]
+	for pw: Dictionary in pit_walls:
+		var wmi := MeshInstance3D.new()
+		var wbm := BoxMesh.new()
+		wbm.size = pw["size"]
+		wbm.material = mats["dark_wood"]
+		wmi.mesh = wbm
+		wmi.position = pw["pos"]
+		wmi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		frame_root.add_child(wmi)
+
+		var cap := MeshInstance3D.new()
+		var cm := BoxMesh.new()
+		var csz: Vector3 = pw["size"]
+		cm.size = Vector3(csz.x + 0.004, 0.004, csz.z + 0.004)
+		cm.material = mats["brass"]
+		cap.mesh = cm
+		cap.position = (pw["pos"] as Vector3) + Vector3(0.0, csz.y * 0.5 + 0.002, 0.0)
+		cap.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		frame_root.add_child(cap)
+
+	# Left & Right wing enamel plaques flanking the dice pit
+	var wing_atk_trim := MeshInstance3D.new()
+	var wat_bm := BoxMesh.new()
+	wat_bm.size = Vector3(0.156, 0.006, 0.140)
+	wat_bm.material = mats["brass"]
+	wing_atk_trim.mesh = wat_bm
+	wing_atk_trim.position = Vector3(-0.490, pit_y + 0.003, 0.0)
+	wing_atk_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(wing_atk_trim)
+
+	var wing_atk_bg := MeshInstance3D.new()
+	var wa_bm := BoxMesh.new()
+	wa_bm.size = Vector3(0.146, 0.010, 0.130)
+	wa_bm.material = _get_battle_mat("badge_atk", mats)
+	wing_atk_bg.mesh = wa_bm
+	wing_atk_bg.position = Vector3(-0.490, pit_y + 0.006, 0.0)
+	wing_atk_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(wing_atk_bg)
+
+	var wing_def_trim := MeshInstance3D.new()
+	var wdt_bm := BoxMesh.new()
+	wdt_bm.size = Vector3(0.156, 0.006, 0.140)
+	wdt_bm.material = mats["brass"]
+	wing_def_trim.mesh = wdt_bm
+	wing_def_trim.position = Vector3(0.490, pit_y + 0.003, 0.0)
+	wing_def_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(wing_def_trim)
+
+	var wing_def_bg := MeshInstance3D.new()
+	var wd_bm := BoxMesh.new()
+	wd_bm.size = Vector3(0.146, 0.010, 0.130)
+	wd_bm.material = _get_battle_mat("badge_def", mats)
+	wing_def_bg.mesh = wd_bm
+	wing_def_bg.position = Vector3(0.490, pit_y + 0.006, 0.0)
+	wing_def_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	frame_root.add_child(wing_def_bg)
+
+	BaseGameBoard.bake_and_replace_static_meshes(frame_root, "BakedBattleBoardFrame", true)
+
+	# Sculpted Brass "VS" Medallion at center of dice pit divider
+	var vs_medallion := Node3D.new()
+	vs_medallion.name = "BattleVSMedallion"
+	vs_medallion.position = Vector3(0.0, pit_y + 0.012, 0.0)
+	board.add_child(vs_medallion)
+
+	var vm_rim := MeshInstance3D.new()
+	var vmr_m := CylinderMesh.new()
+	vmr_m.top_radius = 0.036
+	vmr_m.bottom_radius = 0.040
+	vmr_m.height = 0.008
+	vmr_m.radial_segments = 24
+	vmr_m.material = mats["gold"]
+	vm_rim.mesh = vmr_m
+	vm_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vs_medallion.add_child(vm_rim)
+
+	var vm_core := MeshInstance3D.new()
+	var vmc_m := CylinderMesh.new()
+	vmc_m.top_radius = 0.029
+	vmc_m.bottom_radius = 0.029
+	vmc_m.height = 0.0096
+	vmc_m.radial_segments = 24
+	vmc_m.material = _get_battle_mat("header_bg", mats)
+	vm_core.mesh = vmc_m
+	vm_core.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	vs_medallion.add_child(vm_core)
+
+	var vs_lbl := Label3D.new()
+	vs_lbl.text = "VS"
+	if font:
+		vs_lbl.font = font
+	vs_lbl.font_size = 30
+	vs_lbl.pixel_size = 0.00078
+	vs_lbl.modulate = Color(1.0, 0.90, 0.42)
+	vs_lbl.outline_size = 8
+	vs_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
+	vs_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	vs_lbl.position = Vector3(0.0, 0.0068, 0.0)
+	vs_medallion.add_child(vs_lbl)
+
+	# Dedicated 3D dice rolling container right on the velvet floor inside the raised pit!
+	var dice_slot := Node3D.new()
+	dice_slot.name = "BattleDicePit3D"
+	dice_slot.position = Vector3(0.0, pit_y + 0.0045, -0.006)
+	board.add_child(dice_slot)
+
+	var vs_left := Label3D.new()
+	vs_left.text = "⚔️\nمهاجم"
+	if font:
+		vs_left.font = font
+	vs_left.font_size = 28
+	vs_left.pixel_size = 0.00078
+	vs_left.line_spacing = 4.0
+	vs_left.modulate = Color(1.0, 0.80, 0.72)
+	vs_left.outline_size = 8
+	vs_left.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
+	vs_left.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	vs_left.position = Vector3(-0.490, pit_y + 0.0135, 0.0)
+	board.add_child(vs_left)
+
+	var vs_right := Label3D.new()
+	vs_right.text = "🛡️\nمدافع"
+	if font:
+		vs_right.font = font
+	vs_right.font_size = 28
+	vs_right.pixel_size = 0.00078
+	vs_right.line_spacing = 4.0
+	vs_right.modulate = Color(0.76, 0.90, 1.0)
+	vs_right.outline_size = 8
+	vs_right.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
+	vs_right.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	vs_right.position = Vector3(0.490, pit_y + 0.0135, 0.0)
+	board.add_child(vs_right)
+
+	# Dedicated dark-obsidian Comparison Ribbon perched cleanly on the front brass lip of the dice pit!
+	var compare_bg := MeshInstance3D.new()
+	var cbg_bm := BoxMesh.new()
+	cbg_bm.size = Vector3(0.68, 0.005, 0.044)
+	cbg_bm.material = _get_battle_mat("compare_bg", mats)
+	compare_bg.mesh = cbg_bm
+	compare_bg.position = Vector3(0.0, pit_y + 0.028, 0.122)
+	compare_bg.visible = false
+	compare_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	board.add_child(compare_bg)
+
+	var compare_lbl := Label3D.new()
+	compare_lbl.text = ""
+	if font:
+		compare_lbl.font = font
+	compare_lbl.font_size = 30
+	compare_lbl.pixel_size = 0.00080
+	compare_lbl.modulate = Color(1.0, 0.95, 0.56)
+	compare_lbl.outline_size = 9
+	compare_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
+	compare_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	compare_lbl.position = Vector3(0.0, pit_y + 0.0325, 0.122)
+	board.add_child(compare_lbl)
+
+	var opp_bay: Dictionary = _build_battle_bay_3d(board, -BATTLE_BAY_Z, false, mats, font)
+	var my_bay: Dictionary = _build_battle_bay_3d(board, BATTLE_BAY_Z, true, mats, font)
+
+	return {
+		"root": board,
+		"opp_bay": opp_bay,
+		"my_bay": my_bay,
+		"dice_pit": dice_slot,
+		"compare_lbl": compare_lbl,
+		"compare_bg": compare_bg,
+		"vs_medallion": vs_medallion,
+		"vs_left": vs_left,
+		"vs_right": vs_right,
+	}
+
+static func populate_battle_bay_3d(
+	bay_ref: Dictionary,
+	player_id: int,
+	header_text: String,
+	dice_text: String,
+	continent_id: String,
+	cont_count: int,
+	army_count: int,
+	canon_bonus: int,
+	is_canceled: bool,
+	prev_army_count: int,
+	mats: Dictionary,
+	tree_owner: Node,
+	is_attacker_role: bool = false,
+	is_acting_turn: bool = false
+) -> void:
+	if bay_ref.is_empty():
+		return
+	var rim_walls: Array = bay_ref.get("rim_walls", [])
+	var bezel_mat: Material = RiskMaterials.get_ownership_bezel_material(player_id, mats)
+	for rw: Variant in rim_walls:
+		if is_instance_valid(rw):
+			(rw as MeshInstance3D).material_override = bezel_mat
+	var faction_pill: MeshInstance3D = bay_ref.get("faction_pill", null)
+	if is_instance_valid(faction_pill):
+		faction_pill.material_override = RiskMaterials.get_faction_material(player_id, is_acting_turn)
+	var dice_bg: MeshInstance3D = bay_ref.get("dice_bg", null)
+	if is_instance_valid(dice_bg):
+		dice_bg.material_override = _get_battle_mat("badge_atk" if is_attacker_role else "badge_def", mats)
+	var turn_bar: MeshInstance3D = bay_ref.get("turn_bar", null)
+	if is_instance_valid(turn_bar):
+		turn_bar.visible = is_acting_turn
+		turn_bar.set_meta("is_attacker_role", is_attacker_role)
+	var h_lbl: Label3D = bay_ref.get("header_lbl", null)
+	if is_instance_valid(h_lbl):
+		h_lbl.text = header_text
+		h_lbl.modulate = Color(1.0, 0.88, 0.80) if is_attacker_role else Color(0.84, 0.94, 1.0)
+	var d_lbl: Label3D = bay_ref.get("dice_lbl", null)
+	if is_instance_valid(d_lbl):
+		d_lbl.text = dice_text
+
+	# 1. Stacked 3D Continent Cards (incremental check + recoil/gain pulse!)
+	var cont_root: Node3D = bay_ref.get("cont_root", null)
+	var cont_badge: Node3D = bay_ref.get("cont_badge", null)
+	if is_instance_valid(cont_root):
+		var prev_c_id: String = str(cont_root.get_meta("card_id", ""))
+		var prev_c_cnt: int = int(cont_root.get_meta("cont_count", -1))
+		var layers: int = clampi(cont_count, 1, 4)
+		if prev_c_id != continent_id or prev_c_cnt != cont_count or cont_root.get_child_count() != layers:
+			for ch: Node in cont_root.get_children():
+				ch.queue_free()
+			var cont_rim: Material = _get_battle_mat("rim_atk" if is_attacker_role else "rim_def", mats)
+			for i: int in range(layers):
+				var c_node := create_3d_card_node(continent_id, BATTLE_CARD_CONT_SZ, mats, cont_rim if i == layers - 1 else null)
+				c_node.position = Vector3(float(i) * 0.0038, float(i) * 0.0056, -float(i) * 0.0032)
+				c_node.rotation_degrees = Vector3(0.0, float(i - 1) * 1.1, 0.0)
+				cont_root.add_child(c_node)
+			cont_root.set_meta("card_id", continent_id)
+			cont_root.set_meta("cont_count", cont_count)
+			if prev_c_cnt >= 0 and prev_c_cnt != cont_count and prev_c_id == continent_id and is_instance_valid(tree_owner):
+				if cont_count < prev_c_cnt:
+					var base_x: float = BATTLE_CONT_X
+					var tw_l: Tween = tree_owner.create_tween()
+					tw_l.tween_property(cont_root, "position:x", base_x - 0.016, 0.05)
+					tw_l.tween_property(cont_root, "position:x", base_x + 0.014, 0.06)
+					tw_l.tween_property(cont_root, "position:x", base_x, 0.07)
+				else:
+					cont_root.scale = Vector3(1.16, 1.16, 1.16)
+					var tw_g: Tween = tree_owner.create_tween()
+					tw_g.tween_property(cont_root, "scale", Vector3.ONE, 0.24).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		if is_instance_valid(cont_badge):
+			cont_badge.position.y = 0.012 + float(layers) * 0.0056
+	var cc_lbl: Label3D = bay_ref.get("cont_count_lbl", null)
+	if is_instance_valid(cc_lbl):
+		cc_lbl.text = "×%s" % fa_digits(cont_count)
+
+	# 2. Incremental Live 3D Army Card Queue (zero flicker, smooth fly-in & shrink-out!)
+	var army_root: Node3D = bay_ref.get("army_root", null)
+	var army_xs: Array = bay_ref.get("army_xs", BATTLE_ARMY_XS)
+	var army_lbl: Label3D = bay_ref.get("army_lbl", null)
+	var overflow_lbl: Label3D = bay_ref.get("army_overflow_lbl", null)
+	if is_instance_valid(army_lbl):
+		army_lbl.visible = (army_count <= 0)
+	if is_instance_valid(overflow_lbl):
+		var extra_n: int = army_count - army_xs.size()
+		overflow_lbl.visible = (extra_n > 0)
+		overflow_lbl.text = "+%s" % fa_digits(extra_n) if extra_n > 0 else ""
+
+	if is_instance_valid(army_root):
+		var shown: int = mini(army_count, army_xs.size())
+		var existing_map: Dictionary = {}
+		for ch: Node in army_root.get_children():
+			if ch.has_meta("slot_idx") and not bool(ch.get_meta("removing", false)):
+				var s_idx: int = int(ch.get_meta("slot_idx"))
+				if s_idx < shown:
+					existing_map[s_idx] = ch
+				else:
+					ch.set_meta("removing", true)
+					if is_instance_valid(tree_owner):
+						var tw_rm: Tween = tree_owner.create_tween().set_parallel(true)
+						tw_rm.tween_property(ch, "scale", Vector3(0.1, 0.1, 0.1), 0.28).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_IN)
+						tw_rm.tween_property(ch, "position:y", 0.07, 0.28)
+						tw_rm.chain().tween_callback(func() -> void:
+							if is_instance_valid(ch):
+								ch.queue_free()
+						)
+					else:
+						ch.queue_free()
+			elif not bool(ch.get_meta("removing", false)):
+				ch.queue_free()
+
+		var fan_angles: Array[float] = [-2.2, -0.7, 0.8, 2.2]
+		var army_rim: Material = _get_battle_mat("rim_atk" if is_attacker_role else "rim_def", mats)
+		for ai: int in range(shown):
+			if existing_map.has(ai):
+				continue
+			var a_node := create_3d_card_node("Army", BATTLE_CARD_ARMY_SZ, mats, army_rim)
+			a_node.set_meta("slot_idx", ai)
+			var target_p := Vector3(float(army_xs[ai]), 0.001 + float(ai) * 0.0008, 0.0)
+			var target_rot := Vector3(0.0, fan_angles[mini(ai, fan_angles.size() - 1)], 0.0)
+			army_root.add_child(a_node)
+			var should_anim: bool = (prev_army_count >= 0 and ai >= prev_army_count and is_instance_valid(tree_owner))
+			if should_anim:
+				a_node.position = target_p + Vector3(0.04, 0.22, 0.10)
+				a_node.rotation_degrees = target_rot + Vector3(-28.0, 18.0, 10.0)
+				a_node.scale = Vector3(0.42, 0.42, 0.42)
+				var tw: Tween = tree_owner.create_tween().set_parallel(true)
+				tw.tween_property(a_node, "position", target_p, 0.46).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+				tw.tween_property(a_node, "rotation_degrees", target_rot, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+				tw.tween_property(a_node, "scale", Vector3.ONE, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+			else:
+				a_node.position = target_p
+				a_node.rotation_degrees = target_rot
+
+	# 3. Active 3D Tactic Slot (dramatic slam-down reveal when Canon / Cancel triggers!)
+	var tactic_root: Node3D = bay_ref.get("tactic_root", null)
+	var tactic_lbl: Label3D = bay_ref.get("tactic_lbl", null)
+	var active_tactic: String = "Cancel" if is_canceled else ("Canon" if canon_bonus > 0 else "")
+	if is_instance_valid(tactic_lbl):
+		tactic_lbl.visible = active_tactic.is_empty()
+	if is_instance_valid(tactic_root):
+		var prev_tactic: String = str(tactic_root.get_meta("active_tactic", ""))
+		if prev_tactic != active_tactic:
+			for ch: Node in tactic_root.get_children():
+				ch.queue_free()
+			tactic_root.set_meta("active_tactic", active_tactic)
+			if not active_tactic.is_empty():
+				var t_rim: Material = _get_battle_mat("tactic_canon_rim" if active_tactic == "Canon" else "tactic_cancel_rim", mats)
+				var t_node := create_3d_card_node(active_tactic, BATTLE_CARD_TACTIC_SZ, mats, t_rim)
+				tactic_root.add_child(t_node)
+				if is_instance_valid(tree_owner):
+					t_node.position = Vector3(0.0, 0.26, -0.04)
+					t_node.rotation_degrees = Vector3(24.0, 180.0, -8.0)
+					t_node.scale = Vector3(1.38, 1.38, 1.38)
+					var tw_t: Tween = tree_owner.create_tween().set_parallel(true)
+					tw_t.tween_property(t_node, "position", Vector3.ZERO, 0.48).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+					tw_t.tween_property(t_node, "rotation_degrees", Vector3(0.0, 360.0, 0.0), 0.44).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
+					tw_t.tween_property(t_node, "scale", Vector3.ONE, 0.42).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				else:
+					t_node.position = Vector3.ZERO
