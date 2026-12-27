@@ -118,8 +118,9 @@ func _add_torus(parent: Node3D, inner_r: float, outer_r: float, pos: Vector3, ma
 	var tm: TorusMesh = TorusMesh.new()
 	tm.inner_radius = inner_r
 	tm.outer_radius = outer_r
-	tm.rings = 28
-	tm.ring_segments = 10
+	var is_mob: bool = OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")
+	tm.rings = 16 if is_mob else 28
+	tm.ring_segments = 8 if is_mob else 10
 	mi.mesh = tm
 	mi.position = pos
 	mi.rotation_degrees = rot_deg

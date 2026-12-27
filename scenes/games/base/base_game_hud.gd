@@ -1582,19 +1582,19 @@ func _enhance_intro_overlay() -> void:
 	if not is_instance_valid(card_vbox):
 		return
 
-	# 1. Warm radial spotlight behind the content inside the ornate frame
+	# 1. Clean, restrained radial warmth behind the focal VS stage (zero clutter)
 	if not is_instance_valid(_intro_spotlight_tex):
 		var grad: Gradient = Gradient.new()
-		grad.set_color(0, Color(1.0, 0.84, 0.40, 0.17))
-		grad.set_color(1, Color(1.0, 0.84, 0.40, 0.0))
-		grad.add_point(0.55, Color(1.0, 0.80, 0.34, 0.05))
+		grad.set_color(0, Color(1.0, 0.84, 0.42, 0.11))
+		grad.set_color(1, Color(1.0, 0.84, 0.42, 0.0))
+		grad.add_point(0.60, Color(1.0, 0.80, 0.36, 0.03))
 		var gtex: GradientTexture2D = GradientTexture2D.new()
 		gtex.gradient = grad
 		gtex.fill = GradientTexture2D.FILL_RADIAL
-		gtex.fill_from = Vector2(0.5, 0.42)
+		gtex.fill_from = Vector2(0.5, 0.40)
 		gtex.fill_to = Vector2(1.0, 1.0)
-		gtex.width = 256
-		gtex.height = 256
+		gtex.width = 128
+		gtex.height = 128
 		_intro_spotlight_tex = TextureRect.new()
 		_intro_spotlight_tex.name = "IntroSpotlight"
 		_intro_spotlight_tex.texture = gtex
@@ -1604,120 +1604,74 @@ func _enhance_intro_overlay() -> void:
 		intro_card.add_child(_intro_spotlight_tex)
 		intro_card.move_child(_intro_spotlight_tex, 0)
 
-	# 2. Mode pill with a royal crest accent
-	if is_instance_valid(intro_cafe_title):
-		intro_cafe_title.add_theme_font_size_override("font_size", 17)
-		intro_cafe_title.add_theme_color_override("font_color", Color(1.0, 0.88, 0.52))
-		var pill_sb: StyleBoxFlat = StyleBoxFlat.new()
-		pill_sb.content_margin_left = 18.0
-		pill_sb.content_margin_right = 18.0
-		pill_sb.content_margin_top = 5.0
-		pill_sb.content_margin_bottom = 5.0
-		pill_sb.bg_color = Color(0.16, 0.10, 0.045, 0.96)
-		pill_sb.border_color = Color(0.94, 0.76, 0.32, 0.82)
-		pill_sb.set_border_width_all(1)
-		pill_sb.set_corner_radius_all(16)
-		pill_sb.shadow_color = Color(0.96, 0.76, 0.28, 0.22)
-		pill_sb.shadow_size = 6
-		intro_cafe_title.add_theme_stylebox_override("normal", pill_sb)
+	# Generous calm vertical rhythm inside the card
+	card_vbox.add_theme_constant_override("separation", 14)
 
-	# 3. Game title with gilded outline
+	# 2. Quiet eyebrow mode label (plain refined typography — no heavy bordered pill or shadow)
+	if is_instance_valid(intro_cafe_title):
+		intro_cafe_title.add_theme_font_size_override("font_size", 16)
+		intro_cafe_title.add_theme_color_override("font_color", Color(0.92, 0.78, 0.46, 0.88))
+		intro_cafe_title.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
+
+	# 3. Clear hero game title (high contrast, clean silhouette)
 	if is_instance_valid(intro_game_title):
 		intro_game_title.add_theme_font_size_override("font_size", 32)
-		intro_game_title.add_theme_color_override("font_color", Color(1.0, 0.95, 0.80))
-		intro_game_title.add_theme_color_override("font_outline_color", Color(0.14, 0.07, 0.02, 0.96))
-		intro_game_title.add_theme_constant_override("outline_size", 5)
+		intro_game_title.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
+		intro_game_title.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02, 0.85))
+		intro_game_title.add_theme_constant_override("outline_size", 3)
 
-	# 4. Short narrative tagline under the title
+	# 4. Keep tagline hidden so a 5-second intro never feels cluttered with prose
 	if not is_instance_valid(_intro_tagline_lbl):
 		_intro_tagline_lbl = Label.new()
 		_intro_tagline_lbl.name = "IntroTagline"
-		_intro_tagline_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_intro_tagline_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-		_intro_tagline_lbl.max_lines_visible = 2
-		_intro_tagline_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
-		_intro_tagline_lbl.add_theme_font_override("font", preload("res://assets/fonts/hekayat.ttf"))
-		_intro_tagline_lbl.add_theme_font_size_override("font_size", 15)
-		_intro_tagline_lbl.add_theme_color_override("font_color", Color(0.94, 0.85, 0.64, 0.94))
-		_intro_tagline_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.85))
-		_intro_tagline_lbl.add_theme_constant_override("outline_size", 2)
+		_intro_tagline_lbl.visible = false
 		card_vbox.add_child(_intro_tagline_lbl)
 		card_vbox.move_child(_intro_tagline_lbl, intro_game_title.get_index() + 1)
+	else:
+		_intro_tagline_lbl.visible = false
 
-	# 5. Match info chips row (players, turn time, win condition)
+	# 5. Subtle single-line match metadata row (plain text separators, no boxed chips)
 	if not is_instance_valid(_intro_info_row):
 		_intro_info_row = HBoxContainer.new()
 		_intro_info_row.name = "IntroInfoRow"
 		_intro_info_row.alignment = BoxContainer.ALIGNMENT_CENTER
-		_intro_info_row.add_theme_constant_override("separation", 6)
+		_intro_info_row.add_theme_constant_override("separation", 10)
 		card_vbox.add_child(_intro_info_row)
 		card_vbox.move_child(_intro_info_row, _intro_tagline_lbl.get_index() + 1)
 
-	# 6. Ornamental divider replacing the plain hairline
-	if not is_instance_valid(_intro_divider):
-		_intro_divider = HBoxContainer.new()
-		_intro_divider.name = "IntroOrnamentDivider"
-		_intro_divider.alignment = BoxContainer.ALIGNMENT_CENTER
-		_intro_divider.add_theme_constant_override("separation", 8)
-		_intro_divider.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		for side in [0, 1]:
-			var line: ColorRect = ColorRect.new()
-			line.color = Color(0.92, 0.74, 0.34, 0.42)
-			line.custom_minimum_size = Vector2(0, 1)
-			line.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-			line.size_flags_vertical = Control.SIZE_SHRINK_CENTER
-			_intro_divider.add_child(line)
-			if side == 0:
-				var gem: Label = Label.new()
-				gem.text = "◆"
-				gem.add_theme_font_override("font", preload("res://assets/fonts/hekayat.ttf"))
-				gem.add_theme_font_size_override("font_size", 12)
-				gem.add_theme_color_override("font_color", Color(0.98, 0.84, 0.40, 0.96))
-				_intro_divider.add_child(gem)
-		card_vbox.add_child(_intro_divider)
-		card_vbox.move_child(_intro_divider, _intro_info_row.get_index() + 1)
+	# 6. Hide extra ornamental dividers to keep breathing room clean
+	if is_instance_valid(_intro_divider):
+		_intro_divider.visible = false
 	var old_div: Node = card_vbox.get_node_or_null("HeaderDivider")
 	if is_instance_valid(old_div):
 		old_div.visible = false
 
-	# 7. "You" badges on the local player's avatar
+	# 7. Subtle local-player tag (hidden when already obvious or compact)
 	_intro_p1_you_badge = _make_intro_you_badge(intro_p1_avatar_slot)
 	_intro_p2_you_badge = _make_intro_you_badge(intro_p2_avatar_slot)
 
-	# 8. Ornate VS medallion
+	# 8. Minimalist VS emblem (calm, no pulsing distraction)
 	if is_instance_valid(intro_vs_medallion):
-		intro_vs_medallion.custom_minimum_size = Vector2(54, 54)
+		intro_vs_medallion.custom_minimum_size = Vector2(44, 44)
 		var vs_sb: StyleBoxFlat = StyleBoxFlat.new()
-		vs_sb.bg_color = Color(0.22, 0.13, 0.05, 0.98)
-		vs_sb.border_color = Color(0.98, 0.80, 0.34, 0.98)
-		vs_sb.set_border_width_all(2)
+		vs_sb.bg_color = Color(0.16, 0.10, 0.05, 0.92)
+		vs_sb.border_color = Color(0.92, 0.74, 0.34, 0.72)
+		vs_sb.set_border_width_all(1)
 		vs_sb.set_corner_radius_all(999)
-		vs_sb.shadow_color = Color(0.98, 0.78, 0.30, 0.55)
-		vs_sb.shadow_size = 12 if not _is_mobile() else 0
 		intro_vs_medallion.add_theme_stylebox_override("panel", vs_sb)
 		var vs_lbl: Label = intro_vs_medallion.get_node_or_null("VSLabel") as Label
 		if is_instance_valid(vs_lbl):
-			vs_lbl.add_theme_font_size_override("font_size", 21)
-			vs_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.52))
-			vs_lbl.add_theme_color_override("font_outline_color", Color(0.10, 0.04, 0.01, 0.90))
-			vs_lbl.add_theme_constant_override("outline_size", 3)
+			vs_lbl.add_theme_font_size_override("font_size", 18)
+			vs_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
+			vs_lbl.add_theme_constant_override("outline_size", 0)
 
-	# 9. Status pill + countdown medallion
+	# 9. Clean unboxed status line + focal countdown medallion
 	if is_instance_valid(intro_status_lbl):
 		intro_status_lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		intro_status_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
-		intro_status_lbl.add_theme_font_size_override("font_size", 16)
-		intro_status_lbl.add_theme_color_override("font_color", Color(0.97, 0.91, 0.78))
-		var st_sb: StyleBoxFlat = StyleBoxFlat.new()
-		st_sb.bg_color = Color(0.08, 0.05, 0.03, 0.74)
-		st_sb.border_color = Color(0.90, 0.72, 0.32, 0.38)
-		st_sb.set_border_width_all(1)
-		st_sb.set_corner_radius_all(12)
-		st_sb.content_margin_left = 14.0
-		st_sb.content_margin_right = 14.0
-		st_sb.content_margin_top = 4.0
-		st_sb.content_margin_bottom = 4.0
-		intro_status_lbl.add_theme_stylebox_override("normal", st_sb)
+		intro_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		intro_status_lbl.add_theme_font_size_override("font_size", 17)
+		intro_status_lbl.add_theme_color_override("font_color", Color(0.90, 0.83, 0.70, 0.92))
+		intro_status_lbl.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 	_set_intro_countdown_ring_style(false)
 
 
@@ -1730,7 +1684,7 @@ func _make_intro_you_badge(slot: Control) -> Label:
 	badge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	badge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	badge.add_theme_font_override("font", preload("res://assets/fonts/hekayat.ttf"))
-	badge.add_theme_font_size_override("font_size", 13)
+	badge.add_theme_font_size_override("font_size", 14)
 	badge.add_theme_color_override("font_color", Color(1.0, 0.96, 0.80))
 	var sb: StyleBoxFlat = StyleBoxFlat.new()
 	sb.bg_color = Color(0.42, 0.28, 0.06, 0.98)
@@ -1762,50 +1716,27 @@ func _populate_intro_info_chips() -> void:
 	var gtype: String = GameManager.current_game_type
 	var total_p: int = clampi(max(2, GameManager.match_players.size()), 2, 4)
 	var turn_t: int = int(round(GameRegistry.get_turn_time(gtype)))
-	var chips: Array[String] = []
-	chips.append("👥 %s نفره" % _fa_digits(total_p))
-	chips.append("⏱ %s ثانیه نوبت" % _fa_digits(turn_t))
+	var parts: Array[String] = []
+	parts.append("%s نفره" % _fa_digits(total_p))
+	parts.append("%s ثانیه" % _fa_digits(turn_t))
 	if gtype == GameTypes.RISK:
-		chips.append("👑 ۲ نشان فتح = برد")
-	elif gtype in [GameTypes.CHESS, GameTypes.BACKGAMMON, GameTypes.OTHELLO, GameTypes.CHECKERS]:
-		chips.append("🏆 برد در برابر حریف")
+		parts.append("۲ نشان فتح")
 	else:
 		var rounds: int = GameRegistry.get_max_rounds(gtype)
 		if rounds > 1:
-			chips.append("🔄 %s راند" % _fa_digits(rounds))
-		else:
-			chips.append("🏆 تک‌راند")
-	for txt: String in chips:
-		var pill: PanelContainer = PanelContainer.new()
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Color(0.10, 0.065, 0.035, 0.88)
-		sb.border_color = Color(0.88, 0.70, 0.30, 0.48)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(10)
-		sb.content_margin_left = 10.0
-		sb.content_margin_right = 10.0
-		sb.content_margin_top = 3.0
-		sb.content_margin_bottom = 3.0
-		pill.add_theme_stylebox_override("panel", sb)
-		var l: Label = Label.new()
-		l.text = txt
-		l.add_theme_font_override("font", preload("res://assets/fonts/hekayat.ttf"))
-		l.add_theme_font_size_override("font_size", 14)
-		l.add_theme_color_override("font_color", Color(0.98, 0.90, 0.68))
-		pill.add_child(l)
-		_intro_info_row.add_child(pill)
+			parts.append("%s راند" % _fa_digits(rounds))
+	var meta_lbl: Label = Label.new()
+	meta_lbl.text = "  •  ".join(parts)
+	meta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meta_lbl.add_theme_font_override("font", preload("res://assets/fonts/Vazir.ttf"))
+	meta_lbl.add_theme_font_size_override("font_size", 15)
+	meta_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62, 0.80))
+	_intro_info_row.add_child(meta_lbl)
 
 
 func _start_intro_vs_pulse() -> void:
-	if not is_instance_valid(intro_vs_medallion):
-		return
-	if _intro_vs_tween and _intro_vs_tween.is_valid():
-		_intro_vs_tween.kill()
-	intro_vs_medallion.pivot_offset = intro_vs_medallion.custom_minimum_size * 0.5
-	intro_vs_medallion.scale = Vector2.ONE
-	_intro_vs_tween = create_tween().set_loops().set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
-	_intro_vs_tween.tween_property(intro_vs_medallion, "scale", Vector2(1.08, 1.08), 0.85)
-	_intro_vs_tween.tween_property(intro_vs_medallion, "scale", Vector2.ONE, 0.85)
+	# Intentionally calm and static so the countdown number owns the focal point
+	_stop_intro_vs_pulse()
 
 
 func _stop_intro_vs_pulse() -> void:
@@ -1838,22 +1769,13 @@ func update_intro_rivalry(rivalry_data: Dictionary) -> void:
 		_intro_rivalry_pill = PanelContainer.new()
 		_intro_rivalry_pill.name = "IntroRivalryPill"
 		_intro_rivalry_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
-		var sb: StyleBoxFlat = StyleBoxFlat.new()
-		sb.bg_color = Color(0.22, 0.14, 0.05, 0.96)
-		sb.border_color = Color(0.96, 0.78, 0.30, 0.92)
-		sb.set_border_width_all(1)
-		sb.set_corner_radius_all(12)
-		sb.content_margin_left = 14.0
-		sb.content_margin_right = 14.0
-		sb.content_margin_top = 5.0
-		sb.content_margin_bottom = 5.0
-		_intro_rivalry_pill.add_theme_stylebox_override("panel", sb)
+		_intro_rivalry_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 		_intro_rivalry_lbl = Label.new()
 		_intro_rivalry_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		_intro_rivalry_lbl.add_theme_font_override("font", preload("res://assets/fonts/hekayat.ttf"))
-		_intro_rivalry_lbl.add_theme_font_size_override("font_size", 17)
-		_intro_rivalry_lbl.add_theme_color_override("font_color", Color(1.0, 0.90, 0.50))
+		_intro_rivalry_lbl.add_theme_font_override("font", preload("res://assets/fonts/Vazir.ttf"))
+		_intro_rivalry_lbl.add_theme_font_size_override("font_size", 15)
+		_intro_rivalry_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.48, 0.90))
 		_intro_rivalry_pill.add_child(_intro_rivalry_lbl)
 
 		card_vbox.add_child(_intro_rivalry_pill)
@@ -1876,21 +1798,18 @@ func _apply_intro_role_pill(role_lbl: Label, card_panel: PanelContainer, text_st
 	if is_instance_valid(role_lbl):
 		role_lbl.text = text_str
 		role_lbl.visible = true
-		role_lbl.add_theme_color_override("font_color", accent_col.lightened(0.42))
+		role_lbl.add_theme_color_override("font_color", accent_col.lightened(0.36))
 		role_lbl.add_theme_font_size_override("font_size", 15)
-		role_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.85))
-		role_lbl.add_theme_constant_override("outline_size", 2)
+		role_lbl.add_theme_constant_override("outline_size", 0)
 		var pill_sb: StyleBoxFlat = StyleBoxFlat.new()
-		pill_sb.content_margin_left = 12.0
-		pill_sb.content_margin_right = 12.0
-		pill_sb.content_margin_top = 3.0
-		pill_sb.content_margin_bottom = 3.0
-		pill_sb.bg_color = Color(accent_col.r * 0.22, accent_col.g * 0.22, accent_col.b * 0.22, 0.95)
-		pill_sb.border_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.86)
+		pill_sb.content_margin_left = 10.0
+		pill_sb.content_margin_right = 10.0
+		pill_sb.content_margin_top = 2.0
+		pill_sb.content_margin_bottom = 2.0
+		pill_sb.bg_color = Color(accent_col.r * 0.20, accent_col.g * 0.20, accent_col.b * 0.20, 0.72)
+		pill_sb.border_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.55)
 		pill_sb.set_border_width_all(1)
-		pill_sb.set_corner_radius_all(12)
-		pill_sb.shadow_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.28)
-		pill_sb.shadow_size = 4
+		pill_sb.set_corner_radius_all(10)
 		role_lbl.add_theme_stylebox_override("normal", pill_sb)
 	if is_instance_valid(card_panel):
 		var c_sb: StyleBoxFlat = StyleBoxFlat.new()
@@ -1898,69 +1817,33 @@ func _apply_intro_role_pill(role_lbl: Label, card_panel: PanelContainer, text_st
 		c_sb.content_margin_top = 12.0
 		c_sb.content_margin_right = 10.0
 		c_sb.content_margin_bottom = 12.0
-		var tint: Color = Color(accent_col.r * 0.34, accent_col.g * 0.34, accent_col.b * 0.34, 1.0)
-		c_sb.bg_color = Color(0.10, 0.062, 0.038, 0.97).lerp(tint, 0.42)
+		var tint: Color = Color(accent_col.r * 0.28, accent_col.g * 0.28, accent_col.b * 0.28, 1.0)
+		c_sb.bg_color = Color(0.09, 0.058, 0.036, 0.86).lerp(tint, 0.28)
 		c_sb.border_width_left = 1
-		c_sb.border_width_top = 3
+		c_sb.border_width_top = 2
 		c_sb.border_width_right = 1
-		c_sb.border_width_bottom = 2
-		c_sb.border_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.86)
+		c_sb.border_width_bottom = 1
+		c_sb.border_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.58)
 		c_sb.set_corner_radius_all(16)
-		if not _is_mobile():
-			c_sb.shadow_color = Color(accent_col.r * 0.5, accent_col.g * 0.5, accent_col.b * 0.5, 0.40)
-			c_sb.shadow_size = 10
-			c_sb.shadow_offset = Vector2(0, 3)
 		card_panel.add_theme_stylebox_override("panel", c_sb)
 
-		# Subtle inner gilded rim drawn behind the card content
+		# Hide legacy nested inner rim / halo ring to keep the player card clean and airy
 		var rim: Panel = card_panel.get_node_or_null("InnerRim") as Panel
-		if not is_instance_valid(rim):
-			rim = Panel.new()
-			rim.name = "InnerRim"
-			rim.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-			rim.offset_left = 3.0
-			rim.offset_top = 3.0
-			rim.offset_right = -3.0
-			rim.offset_bottom = -3.0
-			rim.mouse_filter = Control.MOUSE_FILTER_IGNORE
-			card_panel.add_child(rim)
-			card_panel.move_child(rim, 0)
-		var rim_sb: StyleBoxFlat = StyleBoxFlat.new()
-		rim_sb.bg_color = Color(0, 0, 0, 0)
-		rim_sb.border_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.28)
-		rim_sb.set_border_width_all(1)
-		rim_sb.set_corner_radius_all(13)
-		rim.add_theme_stylebox_override("panel", rim_sb)
+		if is_instance_valid(rim):
+			rim.visible = false
 
 		var name_lbl: Label = card_panel.find_child("Name", true, false) as Label
 		if is_instance_valid(name_lbl):
-			name_lbl.add_theme_font_size_override("font_size", 22)
-			name_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
-			name_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.90))
-			name_lbl.add_theme_constant_override("outline_size", 3)
+			name_lbl.add_theme_font_size_override("font_size", 21)
+			name_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.88))
+			name_lbl.add_theme_constant_override("outline_size", 2)
+			name_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.72))
 
 		var slot: Control = card_panel.find_child("AvatarSlot", true, false) as Control
 		if is_instance_valid(slot):
 			var glow: Panel = slot.get_node_or_null("FactionGlow") as Panel
-			if not is_instance_valid(glow):
-				glow = Panel.new()
-				glow.name = "FactionGlow"
-				glow.set_anchors_preset(Control.PRESET_FULL_RECT)
-				glow.offset_left = -5.0
-				glow.offset_top = -5.0
-				glow.offset_right = 5.0
-				glow.offset_bottom = 5.0
-				glow.mouse_filter = Control.MOUSE_FILTER_IGNORE
-				slot.add_child(glow)
-				slot.move_child(glow, 0)
-			var glow_sb: StyleBoxFlat = StyleBoxFlat.new()
-			glow_sb.bg_color = Color(0, 0, 0, 0)
-			glow_sb.border_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.85)
-			glow_sb.set_border_width_all(2)
-			glow_sb.set_corner_radius_all(999)
-			glow_sb.shadow_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.55)
-			glow_sb.shadow_size = 10 if not _is_mobile() else 0
-			glow.add_theme_stylebox_override("panel", glow_sb)
+			if is_instance_valid(glow):
+				glow.visible = false
 
 
 func _set_intro_countdown_ring_style(is_go: bool) -> void:
@@ -2200,18 +2083,11 @@ func setup_match(game_title: String = "تیک تاک تو", mode_title: String =
 	_ensure_top_header_for_current_game()
 
 	if intro_cafe_title:
-		intro_cafe_title.text = "✦ کافه فکر  •  %s" % mode_title if not mode_title.is_empty() else "✦ کافه فکر"
+		intro_cafe_title.text = mode_title if not mode_title.is_empty() else "کافه فکر"
 	if intro_game_title:
 		intro_game_title.text = game_title
 	if is_instance_valid(_intro_tagline_lbl):
-		var g_info: Dictionary = GameRegistry.get_game_info(GameManager.current_game_type)
-		var tag: String = ""
-		if GameManager.current_game_type == GameTypes.RISK:
-			tag = "شش قاره در انتظار فرماندهی شماست — کارت بکش، حمله کن، تاج بگیر!"
-		else:
-			tag = str(g_info.get("narrative", ""))
-		_intro_tagline_lbl.text = tag
-		_intro_tagline_lbl.visible = (not tag.is_empty()) and GameManager.match_players.size() <= 2
+		_intro_tagline_lbl.visible = false
 	_populate_intro_info_chips()
 	if is_instance_valid(_intro_p1_you_badge):
 		_intro_p1_you_badge.visible = (GameManager.my_player_index == 1 and not GameManager.is_spectating)
@@ -2409,7 +2285,7 @@ func show_match_loading(status_text: String = "در حال آماده‌سازی
 					sb.shadow_size = 0
 
 	_clamp_intro_card_size()
-	intro_status_lbl.text = status_text if status_text.begins_with("⏳") else ("⏳ " + status_text)
+	intro_status_lbl.text = status_text.trim_prefix("⏳ ").strip_edges()
 	intro_countdown_lbl.text = "..."
 	intro_countdown_lbl.add_theme_font_size_override("font_size", 46)
 	intro_countdown_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.30))
@@ -2465,7 +2341,7 @@ func play_start_countdown(on_finished: Callable = Callable(), total_seconds: int
 		start_overlay.mouse_filter = Control.MOUSE_FILTER_STOP
 		ActionVFXManager.animate_dialog_open(intro_card, start_overlay, true)
 	_start_intro_vs_pulse()
-	intro_status_lbl.text = "🎲 میز مسابقه آماده است — بازی آغاز می‌شود در:"
+	intro_status_lbl.text = "شروع بازی تا لحظاتی دیگر"
 
 	_apply_intro_roles_for_game()
 	if immediate:

@@ -779,8 +779,8 @@ static func _build_draw_deck(
 	count_lbl.text = "۴۲"
 	if font:
 		count_lbl.font = font
-	count_lbl.font_size = 28
-	count_lbl.pixel_size = 0.00072
+	count_lbl.font_size = 34
+	count_lbl.pixel_size = 0.00084
 	count_lbl.modulate = Color(1.0, 0.94, 0.56)
 	count_lbl.outline_size = 7
 	count_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.98)
@@ -811,8 +811,8 @@ static func _build_draw_deck(
 	title_lbl.text = "قاره" if deck_type == "continent" else "استراتژی"
 	if font:
 		title_lbl.font = font
-	title_lbl.font_size = 24
-	title_lbl.pixel_size = 0.00070
+	title_lbl.font_size = 30
+	title_lbl.pixel_size = 0.00082
 	title_lbl.modulate = Color(0.98, 0.92, 0.72)
 	title_lbl.outline_size = 6
 	title_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.98)
@@ -1113,9 +1113,9 @@ static func build_continent_node(
 	name_lbl.text = "%s\n۰/%s 👑" % [str(meta["fa"]), fa_digits(dom_req)]
 	if font:
 		name_lbl.font = font
-	name_lbl.font_size = 27
+	name_lbl.font_size = 32
 	name_lbl.line_spacing = -2.0
-	name_lbl.pixel_size = 0.00084
+	name_lbl.pixel_size = 0.00090
 	name_lbl.modulate = Color(1.0, 0.96, 0.86)
 	name_lbl.outline_size = 8
 	name_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
@@ -2102,8 +2102,8 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	header_lbl.text = "—"
 	if font:
 		header_lbl.font = font
-	header_lbl.font_size = 33
-	header_lbl.pixel_size = 0.00084
+	header_lbl.font_size = 38
+	header_lbl.pixel_size = 0.00092
 	header_lbl.modulate = Color(1.0, 0.96, 0.88)
 	header_lbl.outline_size = 9
 	header_lbl.outline_modulate = Color(0.02, 0.015, 0.01, 0.99)
@@ -2134,8 +2134,8 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	dice_lbl.text = "🎲 —"
 	if font:
 		dice_lbl.font = font
-	dice_lbl.font_size = 32
-	dice_lbl.pixel_size = 0.00084
+	dice_lbl.font_size = 36
+	dice_lbl.pixel_size = 0.00090
 	dice_lbl.modulate = Color(1.0, 0.94, 0.56)
 	dice_lbl.outline_size = 8
 	dice_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
@@ -2191,8 +2191,8 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	cont_count_lbl.text = "×۱"
 	if font:
 		cont_count_lbl.font = font
-	cont_count_lbl.font_size = 30
-	cont_count_lbl.pixel_size = 0.00078
+	cont_count_lbl.font_size = 34
+	cont_count_lbl.pixel_size = 0.00084
 	cont_count_lbl.modulate = Color(1.0, 0.92, 0.42)
 	cont_count_lbl.outline_size = 7
 	cont_count_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
@@ -2204,8 +2204,8 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	army_lbl.text = "صف ارتش کمکی"
 	if font:
 		army_lbl.font = font
-	army_lbl.font_size = 26
-	army_lbl.pixel_size = 0.00074
+	army_lbl.font_size = 31
+	army_lbl.pixel_size = 0.00082
 	army_lbl.modulate = Color(0.92, 0.86, 0.72, 0.68)
 	army_lbl.outline_size = 6
 	army_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.95)
@@ -2217,8 +2217,8 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	tactic_lbl.text = "تاکتیک"
 	if font:
 		tactic_lbl.font = font
-	tactic_lbl.font_size = 24
-	tactic_lbl.pixel_size = 0.00072
+	tactic_lbl.font_size = 28
+	tactic_lbl.pixel_size = 0.00080
 	tactic_lbl.modulate = Color(0.95, 0.86, 0.56, 0.72)
 	tactic_lbl.outline_size = 6
 	tactic_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.95)
@@ -2447,8 +2447,8 @@ static func build_battle_arena_board_3d(parent: Node3D, mats: Dictionary, font: 
 	vs_lbl.text = "VS"
 	if font:
 		vs_lbl.font = font
-	vs_lbl.font_size = 30
-	vs_lbl.pixel_size = 0.00078
+	vs_lbl.font_size = 34
+	vs_lbl.pixel_size = 0.00084
 	vs_lbl.modulate = Color(1.0, 0.90, 0.42)
 	vs_lbl.outline_size = 8
 	vs_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
@@ -2466,8 +2466,8 @@ static func build_battle_arena_board_3d(parent: Node3D, mats: Dictionary, font: 
 	vs_left.text = "⚔️\nمهاجم"
 	if font:
 		vs_left.font = font
-	vs_left.font_size = 28
-	vs_left.pixel_size = 0.00078
+	vs_left.font_size = 32
+	vs_left.pixel_size = 0.00084
 	vs_left.line_spacing = 4.0
 	vs_left.modulate = Color(1.0, 0.80, 0.72)
 	vs_left.outline_size = 8
@@ -2480,8 +2480,8 @@ static func build_battle_arena_board_3d(parent: Node3D, mats: Dictionary, font: 
 	vs_right.text = "🛡️\nمدافع"
 	if font:
 		vs_right.font = font
-	vs_right.font_size = 28
-	vs_right.pixel_size = 0.00078
+	vs_right.font_size = 32
+	vs_right.pixel_size = 0.00084
 	vs_right.line_spacing = 4.0
 	vs_right.modulate = Color(0.76, 0.90, 1.0)
 	vs_right.outline_size = 8
@@ -2505,8 +2505,8 @@ static func build_battle_arena_board_3d(parent: Node3D, mats: Dictionary, font: 
 	compare_lbl.text = ""
 	if font:
 		compare_lbl.font = font
-	compare_lbl.font_size = 30
-	compare_lbl.pixel_size = 0.00080
+	compare_lbl.font_size = 34
+	compare_lbl.pixel_size = 0.00086
 	compare_lbl.modulate = Color(1.0, 0.95, 0.56)
 	compare_lbl.outline_size = 9
 	compare_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)

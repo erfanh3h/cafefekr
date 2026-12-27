@@ -252,15 +252,25 @@ func _attach_button_juice(btn: Button) -> void:
 	btn.button_down.connect(func() -> void:
 		if not is_instance_valid(btn) or btn.disabled:
 			return
+		if btn.has_meta("coup_juice_tw"):
+			var prev: Variant = btn.get_meta("coup_juice_tw")
+			if prev is Tween and (prev as Tween).is_valid():
+				(prev as Tween).kill()
 		btn.pivot_offset = btn.size * 0.5
 		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(btn, "scale", Vector2(0.965, 0.965), 0.06)
+		btn.set_meta("coup_juice_tw", tw)
 	)
 	btn.button_up.connect(func() -> void:
 		if not is_instance_valid(btn):
 			return
+		if btn.has_meta("coup_juice_tw"):
+			var prev: Variant = btn.get_meta("coup_juice_tw")
+			if prev is Tween and (prev as Tween).is_valid():
+				(prev as Tween).kill()
 		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(btn, "scale", Vector2.ONE, 0.14)
+		btn.set_meta("coup_juice_tw", tw)
 	)
 
 func _make_gamer_action_btn(
@@ -430,7 +440,7 @@ func _build_hud() -> void:
 	rules_btn = Button.new()
 	rules_btn.text = "📜 نقش‌ها"
 	rules_btn.custom_minimum_size = Vector2(88, 32)
-	_style_action_button(rules_btn, Color(0.36, 0.16, 0.46, 0.95), Color(0.82, 0.60, 0.98, 0.85), Color(0.98, 0.94, 1.0), 16, 14)
+	_style_action_button(rules_btn, Color(0.36, 0.16, 0.46, 0.95), Color(0.82, 0.60, 0.98, 0.85), Color(0.98, 0.94, 1.0), 17, false, 14)
 	rules_btn.pressed.connect(_on_open_roles_modal)
 	pill_hbox.add_child(rules_btn)
 
@@ -534,7 +544,7 @@ func _build_hud() -> void:
 	_coins_sub_lbl.text = "سکه"
 	_coins_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_coins_sub_lbl.add_theme_font_override("font", FontHekayat)
-	_coins_sub_lbl.add_theme_font_size_override("font_size", 14)
+	_coins_sub_lbl.add_theme_font_size_override("font_size", 16)
 	_coins_sub_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.62))
 	_coins_sub_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	_coins_sub_lbl.add_theme_constant_override("outline_size", 2)
@@ -1631,7 +1641,7 @@ func _add_dock_section_caption(txt: String, accent: Color) -> void:
 	var lbl: Label = Label.new()
 	lbl.text = txt
 	lbl.add_theme_font_override("font", FontHekayat)
-	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_font_size_override("font_size", 17)
 	lbl.add_theme_color_override("font_color", accent)
 	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
 	lbl.add_theme_constant_override("outline_size", 2)
@@ -1763,11 +1773,11 @@ func _on_action_button_pressed(act_id: String) -> void:
 	if not is_my_turn or phase != "action" or not GameManager.is_game_active:
 		return
 	if act_id in ["income", "foreign_aid", "tax", "steal"]:
-		AudioManager.play_sfx("coin_clink")
+		AudioManager.play_sound("coin_clink")
 	elif act_id in ["coup", "assassinate"]:
-		AudioManager.play_sfx("wax_stamp")
+		AudioManager.play_sound("wax_stamp")
 	else:
-		AudioManager.play_sfx("card_snap")
+		AudioManager.play_sound("card_snap")
 	if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) and AudioManager.is_haptics_enabled:
 		Input.vibrate_handheld(22 if act_id in ["coup", "assassinate"] else 16)
 	if act_id in ["coup", "assassinate", "steal"]:
@@ -1819,7 +1829,7 @@ func _on_challenge_pressed() -> void:
 func _on_block_pressed(role_id: String) -> void:
 	if not _is_my_response_needed() or phase != "block_action":
 		return
-	AudioManager.play_sfx("card_snap")
+	AudioManager.play_sound("card_snap")
 	if (OS.has_feature("mobile") or OS.has_feature("android") or OS.has_feature("ios")) and AudioManager.is_haptics_enabled:
 		Input.vibrate_handheld(20)
 	send_move(Commands.Coup_Block, {"block_role": role_id})

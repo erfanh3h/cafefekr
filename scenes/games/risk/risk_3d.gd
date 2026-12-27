@@ -587,15 +587,25 @@ func _attach_button_juice(btn: Button) -> void:
 	btn.button_down.connect(func() -> void:
 		if btn.disabled:
 			return
+		if btn.has_meta("risk_juice_tw"):
+			var prev: Variant = btn.get_meta("risk_juice_tw")
+			if prev is Tween and (prev as Tween).is_valid():
+				(prev as Tween).kill()
 		btn.pivot_offset = btn.size * 0.5
 		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
 		tw.tween_property(btn, "scale", Vector2(0.965, 0.965), 0.06)
+		btn.set_meta("risk_juice_tw", tw)
 	)
 	btn.button_up.connect(func() -> void:
 		if not is_instance_valid(btn):
 			return
+		if btn.has_meta("risk_juice_tw"):
+			var prev: Variant = btn.get_meta("risk_juice_tw")
+			if prev is Tween and (prev as Tween).is_valid():
+				(prev as Tween).kill()
 		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 		tw.tween_property(btn, "scale", Vector2.ONE, 0.14)
+		btn.set_meta("risk_juice_tw", tw)
 	)
 
 func _make_button_icon_badge(icon_txt: String, accent_col: Color, is_highlighted: bool, size_px: int = 34) -> PanelContainer:
@@ -617,7 +627,7 @@ func _make_button_icon_badge(icon_txt: String, accent_col: Color, is_highlighted
 	l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	l.add_theme_font_override("font", FontHekayat)
-	l.add_theme_font_size_override("font_size", 15 if size_px <= 30 else 17)
+	l.add_theme_font_size_override("font_size", 17 if size_px <= 30 else 19)
 	l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.84))
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	badge.add_child(l)
@@ -735,7 +745,7 @@ func _make_game_button(
 		s_lbl.clip_text = true
 		s_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 		s_lbl.add_theme_font_override("font", FontHekayat)
-		s_lbl.add_theme_font_size_override("font_size", 12)
+		s_lbl.add_theme_font_size_override("font_size", 16)
 		s_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.76, 0.88))
 		s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		text_vb.add_child(s_lbl)
@@ -821,18 +831,18 @@ func _build_floating_ui() -> void:
 	top_hbox.add_theme_constant_override("separation", 7)
 	_top_strip.add_child(top_hbox)
 
-	var btn_log: Button = _make_styled_button("📜 گزارش", Color(0.20, 0.13, 0.07, 0.96), Color(0.80, 0.62, 0.28), 15, 12)
-	btn_log.custom_minimum_size = Vector2(88, 32)
+	var btn_log: Button = _make_styled_button("📜 گزارش", Color(0.20, 0.13, 0.07, 0.96), Color(0.80, 0.62, 0.28), 17, 12)
+	btn_log.custom_minimum_size = Vector2(96, 36)
 	btn_log.pressed.connect(_toggle_battle_log_panel)
 	top_hbox.add_child(btn_log)
 
-	var btn_inspect: Button = _make_styled_button("👥 بازیکنان", Color(0.20, 0.13, 0.07, 0.96), Color(0.80, 0.62, 0.28), 16, 12)
-	btn_inspect.custom_minimum_size = Vector2(108, 34)
+	var btn_inspect: Button = _make_styled_button("👥 بازیکنان", Color(0.20, 0.13, 0.07, 0.96), Color(0.80, 0.62, 0.28), 17, 12)
+	btn_inspect.custom_minimum_size = Vector2(114, 36)
 	btn_inspect.pressed.connect(func() -> void: _toggle_opponent_inspector(0))
 	top_hbox.add_child(btn_inspect)
 
-	_battle_view_toggle_btn = _make_styled_button("🗺️ نقشه", Color(0.34, 0.21, 0.08, 0.98), Color(0.98, 0.82, 0.34), 16, 12, true)
-	_battle_view_toggle_btn.custom_minimum_size = Vector2(96, 34)
+	_battle_view_toggle_btn = _make_styled_button("🗺️ نقشه", Color(0.34, 0.21, 0.08, 0.98), Color(0.98, 0.82, 0.34), 17, 12, true)
+	_battle_view_toggle_btn.custom_minimum_size = Vector2(104, 36)
 	_battle_view_toggle_btn.visible = false
 	_battle_view_toggle_btn.pressed.connect(func() -> void:
 		AudioManager.sfx_tap()
@@ -848,7 +858,7 @@ func _build_floating_ui() -> void:
 	_top_decks_lbl.clip_text = true
 	_top_decks_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_top_decks_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_scaled_font(_top_decks_lbl, 18, 16, 22)
+	ResponsiveUI.apply_scaled_font(_top_decks_lbl, 19, 17, 23)
 	_top_decks_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.68))
 	var decks_sb: StyleBoxFlat = StyleBoxFlat.new()
 	decks_sb.bg_color = Color(0.05, 0.035, 0.02, 0.72)
@@ -902,7 +912,7 @@ func _build_floating_ui() -> void:
 	_board_phase_icon_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_board_phase_icon_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_board_phase_icon_lbl.add_theme_font_override("font", FontHekayat)
-	_board_phase_icon_lbl.add_theme_font_size_override("font_size", 18)
+	_board_phase_icon_lbl.add_theme_font_size_override("font_size", 20)
 	_board_phase_icon_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ribbon_icon_badge.add_child(_board_phase_icon_lbl)
 
@@ -917,7 +927,7 @@ func _build_floating_ui() -> void:
 	_board_phase_title_lbl.text = "فاز ۱ — کشیدن کارت"
 	_board_phase_title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_board_phase_title_lbl.add_theme_font_override("font", FontHekayat)
-	_board_phase_title_lbl.add_theme_font_size_override("font_size", 19)
+	_board_phase_title_lbl.add_theme_font_size_override("font_size", 21)
 	_board_phase_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.76))
 	_board_phase_title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.90))
 	_board_phase_title_lbl.add_theme_constant_override("outline_size", 3)
@@ -930,7 +940,7 @@ func _build_floating_ui() -> void:
 	_board_phase_hint_lbl.clip_text = true
 	_board_phase_hint_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	_board_phase_hint_lbl.add_theme_font_override("font", FontHekayat)
-	_board_phase_hint_lbl.add_theme_font_size_override("font_size", 14)
+	_board_phase_hint_lbl.add_theme_font_size_override("font_size", 17)
 	_board_phase_hint_lbl.add_theme_color_override("font_color", Color(0.90, 0.86, 0.74, 0.92))
 	_board_phase_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	ribbon_text_vb.add_child(_board_phase_hint_lbl)
@@ -1055,7 +1065,7 @@ func _build_floating_ui() -> void:
 	_selection_info_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_selection_info_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_selection_info_lbl.add_theme_font_override("font", FontHekayat)
-	_selection_info_lbl.add_theme_font_size_override("font_size", 18)
+	_selection_info_lbl.add_theme_font_size_override("font_size", 21)
 	_selection_info_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72))
 	_selection_info_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.95))
 	_selection_info_lbl.add_theme_constant_override("outline_size", 3)
@@ -1068,7 +1078,7 @@ func _build_floating_ui() -> void:
 	_tactical_details_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_tactical_details_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_tactical_details_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_scaled_font(_tactical_details_lbl, 15, 13, 18)
+	ResponsiveUI.apply_scaled_font(_tactical_details_lbl, 18, 16, 21)
 	_tactical_details_lbl.add_theme_color_override("font_color", Color(0.92, 0.89, 0.80))
 	header_vbox.add_child(_tactical_details_lbl)
 
@@ -1082,7 +1092,7 @@ func _build_floating_ui() -> void:
 	_hand_title_lbl = Label.new()
 	_hand_title_lbl.text = "🃏 کارت‌های شما"
 	_hand_title_lbl.add_theme_font_override("font", FontHekayat)
-	_hand_title_lbl.add_theme_font_size_override("font_size", 13)
+	_hand_title_lbl.add_theme_font_size_override("font_size", 17)
 	_hand_title_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.52))
 	_hand_title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.90))
 	_hand_title_lbl.add_theme_constant_override("outline_size", 2)
@@ -1092,7 +1102,7 @@ func _build_floating_ui() -> void:
 	_hand_count_lbl = Label.new()
 	_hand_count_lbl.text = "۰"
 	_hand_count_lbl.add_theme_font_override("font", FontHekayat)
-	_hand_count_lbl.add_theme_font_size_override("font_size", 12)
+	_hand_count_lbl.add_theme_font_size_override("font_size", 16)
 	_hand_count_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.82))
 	var hc_sb: StyleBoxFlat = StyleBoxFlat.new()
 	hc_sb.bg_color = Color(0.34, 0.22, 0.07, 0.96)
@@ -1116,7 +1126,7 @@ func _build_floating_ui() -> void:
 	_hand_hint_lbl.text = "برای بازی روی کارت بزنید"
 	_hand_hint_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_hand_hint_lbl.add_theme_font_override("font", FontHekayat)
-	_hand_hint_lbl.add_theme_font_size_override("font_size", 12)
+	_hand_hint_lbl.add_theme_font_size_override("font_size", 16)
 	_hand_hint_lbl.add_theme_color_override("font_color", Color(0.86, 0.80, 0.66, 0.88))
 	_hand_hint_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hand_header_row.add_child(_hand_hint_lbl)
@@ -1205,7 +1215,7 @@ func _build_floating_ui() -> void:
 	_combat_banner_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_combat_banner_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_combat_banner_lbl.add_theme_font_override("font", FontHekayat)
-	_combat_banner_lbl.add_theme_font_size_override("font_size", 19)
+	_combat_banner_lbl.add_theme_font_size_override("font_size", 21)
 	_combat_banner_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
 	_combat_banner_panel.add_child(_combat_banner_lbl)
 
@@ -1546,7 +1556,7 @@ func _build_hand_card_widget(
 	var badge_lbl: Label = Label.new()
 	badge_lbl.text = "×" + Risk3DFactory.fa_digits(count)
 	badge_lbl.add_theme_font_override("font", FontHekayat)
-	badge_lbl.add_theme_font_size_override("font_size", 14 if compact_combat else 16)
+	badge_lbl.add_theme_font_size_override("font_size", 16 if compact_combat else 18)
 	badge_lbl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.48) if count > 1 else Color(1.0, 0.98, 0.92))
 	badge_lbl.add_theme_constant_override("outline_size", 2)
 	badge_lbl.add_theme_color_override("font_outline_color", Color(0.05, 0.025, 0.01, 0.90))
@@ -1571,7 +1581,7 @@ func _build_hand_card_widget(
 		var ic_lbl: Label = Label.new()
 		ic_lbl.text = "قاره" if kind == "continent" else icon_txt
 		ic_lbl.add_theme_font_override("font", FontHekayat)
-		ic_lbl.add_theme_font_size_override("font_size", 12)
+		ic_lbl.add_theme_font_size_override("font_size", 15)
 		ic_lbl.add_theme_color_override("font_color", Color(0.98, 0.92, 0.78))
 		ic_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cat_pill.add_child(ic_lbl)
@@ -1603,7 +1613,7 @@ func _build_hand_card_widget(
 	title_lbl.clip_text = true
 	title_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	title_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_scaled_font(title_lbl, 16 if compact_combat else 18, 13, 20)
+	ResponsiveUI.apply_scaled_font(title_lbl, 18 if compact_combat else 20, 16, 22)
 	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48) if (is_selected or highlight_combat) else Color(1.0, 0.96, 0.84))
 	title_lbl.add_theme_color_override("font_outline_color", Color(0.04, 0.02, 0.01, 0.96))
 	title_lbl.add_theme_constant_override("outline_size", 3)
@@ -1616,7 +1626,7 @@ func _build_hand_card_widget(
 	sub_lbl.clip_text = true
 	sub_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sub_lbl.add_theme_font_override("font", FontHekayat)
-	ResponsiveUI.apply_scaled_font(sub_lbl, 12 if compact_combat else 13, 11, 16)
+	ResponsiveUI.apply_scaled_font(sub_lbl, 15 if compact_combat else 16, 14, 18)
 	sub_lbl.add_theme_color_override("font_color", Color(0.55, 0.98, 0.68) if highlight_combat else (Color(1.0, 0.90, 0.42) if is_selected else Color(0.92, 0.82, 0.62)))
 	sub_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	np_vb.add_child(sub_lbl)
@@ -2856,7 +2866,7 @@ func _refresh_phase_stepper() -> void:
 		_phase_stepper_hbox.add_child(step_hbox)
 
 		var med: PanelContainer = PanelContainer.new()
-		med.custom_minimum_size = Vector2(20, 20)
+		med.custom_minimum_size = Vector2(24, 24)
 		med.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 		var med_sb: StyleBoxFlat = StyleBoxFlat.new()
 		med_sb.set_corner_radius_all(999)
@@ -2878,7 +2888,7 @@ func _refresh_phase_stepper() -> void:
 		med_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		med_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		med_lbl.add_theme_font_override("font", FontHekayat)
-		med_lbl.add_theme_font_size_override("font_size", 12)
+		med_lbl.add_theme_font_size_override("font_size", 15)
 		med_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.90) if (is_cur or is_done) else Color(0.70, 0.64, 0.54))
 		med.add_child(med_lbl)
 		step_hbox.add_child(med)
@@ -2886,7 +2896,7 @@ func _refresh_phase_stepper() -> void:
 		var l: Label = Label.new()
 		l.text = steps[i]
 		l.add_theme_font_override("font", FontHekayat)
-		l.add_theme_font_size_override("font_size", 13)
+		l.add_theme_font_size_override("font_size", 16)
 		if is_cur:
 			l.add_theme_color_override("font_color", accent.lightened(0.35))
 		elif is_done:
@@ -3646,7 +3656,7 @@ func _add_compact_army_stepper(max_allowed: int, label_prefix: String, target_ro
 	row.add_child(btn_plus)
 
 	if max_allowed >= 2:
-		var btn_max: Button = _make_game_button("همه (%s)" % Risk3DFactory.fa_digits(max_allowed), Color(0.36, 0.24, 0.08, 0.96), Color(0.96, 0.80, 0.32), 15, 12, false, "", "", Vector2(84, 40))
+		var btn_max: Button = _make_game_button("همه (%s)" % Risk3DFactory.fa_digits(max_allowed), Color(0.36, 0.24, 0.08, 0.96), Color(0.96, 0.80, 0.32), 18, 12, false, "", "", Vector2(92, 42))
 		btn_max.disabled = (selected_army_commit >= max_allowed)
 		btn_max.pressed.connect(func() -> void:
 			AudioManager.sfx_tap()
@@ -3863,7 +3873,7 @@ func _make_phase1_draw_button(
 		var b_lbl: Label = Label.new()
 		b_lbl.text = badge_txt
 		b_lbl.add_theme_font_override("font", FontHekayat)
-		b_lbl.add_theme_font_size_override("font_size", 12)
+		b_lbl.add_theme_font_size_override("font_size", 15)
 		b_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.52) if is_enabled else Color(0.60, 0.58, 0.54))
 		b_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		b_pill.add_child(b_lbl)
@@ -3875,7 +3885,7 @@ func _make_phase1_draw_button(
 	t_lbl.clip_text = true
 	t_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	t_lbl.add_theme_font_override("font", FontHekayat)
-	t_lbl.add_theme_font_size_override("font_size", 17)
+	t_lbl.add_theme_font_size_override("font_size", 20)
 	t_lbl.add_theme_color_override("font_color", Color(1.0, 0.98, 0.92) if is_enabled else Color(0.62, 0.60, 0.56))
 	t_lbl.add_theme_constant_override("outline_size", 2)
 	t_lbl.add_theme_color_override("font_outline_color", Color(0.03, 0.02, 0.01, 0.85))
@@ -3888,7 +3898,7 @@ func _make_phase1_draw_button(
 	s_lbl.clip_text = true
 	s_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	s_lbl.add_theme_font_override("font", FontHekayat)
-	s_lbl.add_theme_font_size_override("font_size", 12)
+	s_lbl.add_theme_font_size_override("font_size", 16)
 	s_lbl.add_theme_color_override("font_color", Color(0.94, 0.90, 0.80, 0.88) if is_enabled else Color(0.75, 0.44, 0.42))
 	s_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(s_lbl)
@@ -4682,9 +4692,10 @@ func _build_flying_card_node(card_id: String, face_up: bool, card_sz: Vector2, b
 	sb.border_color = Color(0.98, 0.84, 0.36) if face_up else Color(0.84, 0.64, 0.28)
 	sb.set_border_width_all(3)
 	sb.set_corner_radius_all(14)
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
-	sb.shadow_size = 10
-	sb.shadow_offset = Vector2(0, 4)
+	if not _is_mobile_gpu:
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.55)
+		sb.shadow_size = 10
+		sb.shadow_offset = Vector2(0, 4)
 	card.add_theme_stylebox_override("panel", sb)
 
 	var tex_path: String = str(meta["art_path"]) if face_up else "res://assets/images/cards/back_risk.png"
@@ -4719,7 +4730,7 @@ func _build_flying_card_node(card_id: String, face_up: bool, card_sz: Vector2, b
 		var tp_lbl := Label.new()
 		tp_lbl.text = badge_txt
 		tp_lbl.add_theme_font_override("font", FontHekayat)
-		tp_lbl.add_theme_font_size_override("font_size", 12 if card_sz.x < 100.0 else 15)
+		tp_lbl.add_theme_font_size_override("font_size", 15 if card_sz.x < 100.0 else 18)
 		tp_lbl.add_theme_color_override("font_color", Color(1.0, 0.94, 0.68))
 		tp_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		top_pill.add_child(tp_lbl)
@@ -4747,7 +4758,7 @@ func _build_flying_card_node(card_id: String, face_up: bool, card_sz: Vector2, b
 		fl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		fl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		fl.add_theme_font_override("font", FontHekayat)
-		fl.add_theme_font_size_override("font_size", 13 if card_sz.x < 100.0 else 17)
+		fl.add_theme_font_size_override("font_size", 16 if card_sz.x < 100.0 else 19)
 		fl.add_theme_color_override("font_color", Color(1.0, 0.97, 0.88))
 		fl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		foot.add_child(fl)
@@ -4905,7 +4916,7 @@ func _animate_tactic_card_play(actor_id: int, card_id: String, caption: String) 
 	cap_lbl.text = caption
 	cap_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	cap_lbl.add_theme_font_override("font", FontHekayat)
-	cap_lbl.add_theme_font_size_override("font_size", 20)
+	cap_lbl.add_theme_font_size_override("font_size", 22)
 	cap_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.80))
 	cap_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	cap_pill.add_child(cap_lbl)
@@ -4966,7 +4977,7 @@ func _build_clash_side_card(
 	name_l.text = "%s • %s" % [role_label, _get_player_name(player_id)]
 	name_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	name_l.add_theme_font_override("font", FontHekayat)
-	name_l.add_theme_font_size_override("font_size", 16)
+	name_l.add_theme_font_size_override("font_size", 19)
 	name_l.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
 	name_l.clip_text = true
 	name_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -4976,7 +4987,7 @@ func _build_clash_side_card(
 	loc_l.text = "%s  •  🎲 %s تاس" % [_continent_fa(continent_id), Risk3DFactory.fa_digits(dice_count)]
 	loc_l.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	loc_l.add_theme_font_override("font", FontHekayat)
-	loc_l.add_theme_font_size_override("font_size", 15)
+	loc_l.add_theme_font_size_override("font_size", 18)
 	loc_l.add_theme_color_override("font_color", Color(1.0, 0.90, 0.44))
 	loc_l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	vb.add_child(loc_l)
@@ -5011,7 +5022,7 @@ func _build_clash_side_card(
 		var cl := Label.new()
 		cl.text = str(cs["txt"])
 		cl.add_theme_font_override("font", FontHekayat)
-		cl.add_theme_font_size_override("font_size", 14)
+		cl.add_theme_font_size_override("font_size", 17)
 		cl.add_theme_color_override("font_color", Color(1.0, 0.97, 0.90))
 		cl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		cp.add_child(cl)
@@ -5034,9 +5045,10 @@ func _build_battle_bay_panel(is_mine: bool) -> Dictionary:
 	sb.content_margin_right = 10
 	sb.content_margin_top = 6
 	sb.content_margin_bottom = 8
-	sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
-	sb.shadow_size = 10
-	sb.shadow_offset = Vector2(0, 4)
+	if not _is_mobile_gpu:
+		sb.shadow_color = Color(0.0, 0.0, 0.0, 0.45)
+		sb.shadow_size = 10
+		sb.shadow_offset = Vector2(0, 4)
 	bay.add_theme_stylebox_override("panel", sb)
 
 	var vb := VBoxContainer.new()
@@ -5066,7 +5078,7 @@ func _build_battle_bay_panel(is_mine: bool) -> Dictionary:
 	var dice_lbl := Label.new()
 	dice_lbl.text = "🎲 ۳ تاس"
 	dice_lbl.add_theme_font_override("font", FontHekayat)
-	dice_lbl.add_theme_font_size_override("font_size", 16)
+	dice_lbl.add_theme_font_size_override("font_size", 19)
 	dice_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.48))
 	dice_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	dice_pill_panel.add_child(dice_lbl)
@@ -5076,7 +5088,7 @@ func _build_battle_bay_panel(is_mine: bool) -> Dictionary:
 	title_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	title_lbl.clip_text = true
 	title_lbl.add_theme_font_override("font", FontHekayat)
-	title_lbl.add_theme_font_size_override("font_size", 18)
+	title_lbl.add_theme_font_size_override("font_size", 21)
 	title_lbl.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
 	title_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	hdr.add_child(title_lbl)
@@ -5256,7 +5268,7 @@ func _populate_battle_bay_cards(
 		g_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		g_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 		g_lbl.add_theme_font_override("font", FontHekayat)
-		g_lbl.add_theme_font_size_override("font_size", 14)
+		g_lbl.add_theme_font_size_override("font_size", 17)
 		g_lbl.add_theme_color_override("font_color", Color(0.85, 0.78, 0.62, 0.55))
 		g_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		ghost.add_child(g_lbl)
@@ -5312,7 +5324,7 @@ func _refresh_battle_dice_compare_row() -> void:
 			"مهاجم ✓" if atk_won else "مدافع ✓",
 		]
 		lbl.add_theme_font_override("font", FontHekayat)
-		lbl.add_theme_font_size_override("font_size", 16)
+		lbl.add_theme_font_size_override("font_size", 19)
 		lbl.add_theme_color_override("font_color", Color(1.0, 0.97, 0.90))
 		lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		pill.add_child(lbl)
@@ -5866,7 +5878,7 @@ func _build_player_inspector_section(p_idx: int) -> Control:
 		Risk3DFactory.fa_digits(total_s)
 	]
 	stats_lbl.add_theme_font_override("font", FontHekayat)
-	stats_lbl.add_theme_font_size_override("font_size", 17)
+	stats_lbl.add_theme_font_size_override("font_size", 19)
 	stats_lbl.add_theme_color_override("font_color", Color(0.95, 0.89, 0.74))
 	header_hbox.add_child(stats_lbl)
 
@@ -5879,7 +5891,7 @@ func _build_player_inspector_section(p_idx: int) -> Control:
 	name_lbl.clip_text = true
 	name_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	name_lbl.add_theme_font_override("font", FontHekayat)
-	name_lbl.add_theme_font_size_override("font_size", 20)
+	name_lbl.add_theme_font_size_override("font_size", 22)
 	name_lbl.add_theme_color_override("font_color", f_col.lightened(0.38))
 	header_hbox.add_child(name_lbl)
 
@@ -5899,7 +5911,7 @@ func _build_player_inspector_section(p_idx: int) -> Control:
 			var tl: Label = Label.new()
 			tl.text = "👑 سلطه %s" % _continent_fa(c_str)
 			tl.add_theme_font_override("font", FontHekayat)
-			tl.add_theme_font_size_override("font_size", 16)
+			tl.add_theme_font_size_override("font_size", 18)
 			tl.add_theme_color_override("font_color", Color(1.0, 0.95, 0.72))
 			tok_chip.add_child(tl)
 			tok_row.add_child(tok_chip)
