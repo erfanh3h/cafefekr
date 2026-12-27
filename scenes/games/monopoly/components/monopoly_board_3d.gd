@@ -35,6 +35,7 @@ var _dice_pivots: Array[Node3D] = []
 var _dice_halo_ring: MeshInstance3D = null
 var _center_roll_label: Label3D = null
 var _active_tile_marker: MeshInstance3D = null
+var _active_pawn_ring: MeshInstance3D = null
 
 var _mat_wood_dark: StandardMaterial3D
 var _mat_wood_trim: StandardMaterial3D
@@ -79,6 +80,9 @@ func _process(delta: float) -> void:
 		_dice_halo_ring.scale = Vector3(s_pulse, 1.0, s_pulse)
 	if is_instance_valid(_active_tile_marker) and _active_tile_marker.visible:
 		_active_tile_marker.scale = Vector3(s_pulse, 1.0, s_pulse)
+	if is_instance_valid(_active_pawn_ring) and _active_pawn_ring.visible:
+		var pp: float = 1.0 + 0.10 * sin(_pulse_time * 1.3)
+		_active_pawn_ring.scale = Vector3(pp, 1.0, pp)
 
 
 func _init_materials() -> void:
@@ -196,6 +200,37 @@ func _init_materials() -> void:
 	_mat_pip_red.emission_energy_multiplier = 0.25
 
 
+func _add_cyl(parent: Node3D, top_r: float, bot_r: float, h: float, pos: Vector3, mat: Material, segs: int = 20) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	var cm = CylinderMesh.new()
+	cm.top_radius = top_r
+	cm.bottom_radius = bot_r
+	cm.height = h
+	cm.radial_segments = segs
+	mi.mesh = cm
+	mi.position = pos
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
+func _add_torus(parent: Node3D, inner_r: float, outer_r: float, pos: Vector3, mat: Material, rot_deg: Vector3 = Vector3.ZERO) -> MeshInstance3D:
+	var mi = MeshInstance3D.new()
+	var tm = TorusMesh.new()
+	tm.inner_radius = inner_r
+	tm.outer_radius = outer_r
+	tm.rings = 28
+	tm.ring_segments = 10
+	mi.mesh = tm
+	mi.position = pos
+	mi.rotation_degrees = rot_deg
+	mi.material_override = mat
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	parent.add_child(mi)
+	return mi
+
+
 func _compute_tile_layout() -> void:
 	_tile_centers.resize(32)
 	_tile_inward_dirs.resize(32)
@@ -282,9 +317,41 @@ func _build_cabinet_and_tiles() -> void:
 	inner_brass.material_override = _mat_brass_gold
 	_board_root.add_child(inner_brass)
 
+	# --- Center Baize Ornamentation: concentric gold rings, radial inlays, corner diamonds ---
+	var y_orn: float = SURFACE_Y + 0.0036
+	var mat_center_emerald = StandardMaterial3D.new()
+	mat_center_emerald.albedo_color = Color(0.055, 0.16, 0.115)
+	mat_center_emerald.roughness = 0.86
+	mat_center_emerald.metallic = 0.04
+	_add_cyl(_board_root, 0.222, 0.222, 0.002, Vector3(0.0, y_orn - 0.0004, 0.0), mat_center_emerald, 36)
+	_add_torus(_board_root, 0.224, 0.232, Vector3(0.0, y_orn, 0.0), _mat_brass_gold)
+	_add_torus(_board_root, 0.284, 0.292, Vector3(0.0, y_orn, 0.0), _mat_brass_gold)
+	for si in range(8):
+		var ang: float = float(si) * PI * 0.25 + PI * 0.125
+		var mid_r: float = 0.258
+		var spoke = MeshInstance3D.new()
+		var sp_m = BoxMesh.new()
+		sp_m.size = Vector3(0.008, 0.0022, 0.052)
+		spoke.mesh = sp_m
+		spoke.material_override = _mat_brass_gold
+		spoke.position = Vector3(cos(ang) * mid_r, y_orn, sin(ang) * mid_r)
+		spoke.rotation.y = 90.0 - rad_to_deg(ang)
+		spoke.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_board_root.add_child(spoke)
+	for cx in [-0.365, 0.365]:
+		for cz in [-0.365, 0.365]:
+			_add_cyl(_board_root, 0.030, 0.034, 0.003, Vector3(cx, y_orn, cz), _mat_brass_gold, 16)
+			_add_cyl(_board_root, 0.016, 0.018, 0.004, Vector3(cx, y_orn + 0.0006, cz), mat_center_emerald, 16)
+
+	# Cabinet corner brass medallions
+	for cx2 in [-0.632, 0.632]:
+		for cz2 in [-0.632, 0.632]:
+			_add_cyl(_board_root, 0.034, 0.038, 0.006, Vector3(cx2, SURFACE_Y - 0.002, cz2), _mat_brass_gold, 20)
+			_add_cyl(_board_root, 0.019, 0.021, 0.007, Vector3(cx2, SURFACE_Y - 0.0015, cz2), _mat_wood_dark, 20)
+
 	# Decorative Chance & Chest 3D Card Stacks on the Baize Felt
-	_build_center_card_stack(Vector3(-0.22, SURFACE_Y + 0.004, -0.22), Color(0.86, 0.44, 0.12), "شانس", "res://assets/images/cards/back_monopoly_chance.png")
-	_build_center_card_stack(Vector3(0.22, SURFACE_Y + 0.004, 0.22), Color(0.16, 0.56, 0.82), "صندوق", "res://assets/images/cards/back_monopoly_chest.png")
+	_build_center_card_stack(Vector3(-0.22, SURFACE_Y + 0.004, -0.22), Color(0.86, 0.44, 0.12), "🎲 شانس", "res://assets/images/cards/back_monopoly_chance.png")
+	_build_center_card_stack(Vector3(0.22, SURFACE_Y + 0.004, 0.22), Color(0.16, 0.56, 0.82), "🎁 صندوق", "res://assets/images/cards/back_monopoly_chest.png")
 
 	# Build all 32 Perimeter Tiles
 	_tile_owner_strips.resize(32)
@@ -302,6 +369,11 @@ func _build_cabinet_and_tiles() -> void:
 	_active_tile_marker = _create_ring_mesh(0.078, 0.010, _mat_highlight_gold)
 	_active_tile_marker.visible = false
 	_vfx_root.add_child(_active_tile_marker)
+
+	# Active pawn glow ring
+	_active_pawn_ring = _create_ring_mesh(0.036, 0.008, _mat_highlight_gold)
+	_active_pawn_ring.visible = false
+	_vfx_root.add_child(_active_pawn_ring)
 
 
 func _build_center_card_stack(pos: Vector3, col: Color, title_fa: String, tex_path: String = "") -> void:
@@ -323,6 +395,16 @@ func _build_center_card_stack(pos: Vector3, col: Color, title_fa: String, tex_pa
 	deck.material_override = mat
 	st.add_child(deck)
 
+	# Gold trim frame around the deck stack
+	var trim = MeshInstance3D.new()
+	var tm = BoxMesh.new()
+	tm.size = Vector3(0.157, 0.006, 0.107)
+	trim.mesh = tm
+	trim.position = Vector3(0.0, 0.003, 0.0)
+	trim.material_override = _mat_brass_gold
+	trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	st.add_child(trim)
+
 	if not tex_path.is_empty() and ResourceLoader.exists(tex_path):
 		var c_tex := load(tex_path) as Texture2D
 		if c_tex != null:
@@ -338,15 +420,33 @@ func _build_center_card_stack(pos: Vector3, col: Color, title_fa: String, tex_pa
 			top_mi.rotation_degrees = Vector3(-90.0, 90.0, 0.0)
 			st.add_child(top_mi)
 
+	# Dark plaque with gold border behind the card stack title
+	var plaque_bg = MeshInstance3D.new()
+	var pbg_m = BoxMesh.new()
+	pbg_m.size = Vector3(0.150, 0.003, 0.042)
+	plaque_bg.mesh = pbg_m
+	plaque_bg.position = Vector3(0.0, 0.0042, 0.072)
+	plaque_bg.material_override = _mat_wood_dark
+	plaque_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	st.add_child(plaque_bg)
+	var plaque_trim = MeshInstance3D.new()
+	var pt_m = BoxMesh.new()
+	pt_m.size = Vector3(0.158, 0.002, 0.050)
+	plaque_trim.mesh = pt_m
+	plaque_trim.position = Vector3(0.0, 0.0032, 0.072)
+	plaque_trim.material_override = _mat_brass_gold
+	plaque_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	st.add_child(plaque_trim)
+
 	var lbl = Label3D.new()
 	lbl.text = title_fa
 	lbl.font = FontHekayat
-	lbl.font_size = 52
-	lbl.outline_size = 14
-	lbl.pixel_size = 0.00105
+	lbl.font_size = 44
+	lbl.outline_size = 12
+	lbl.pixel_size = 0.00095
 	lbl.modulate = Color(1.0, 0.97, 0.86)
 	lbl.outline_modulate = Color(0.05, 0.03, 0.02, 0.96)
-	lbl.position = Vector3(0.0, 0.018, 0.068)
+	lbl.position = Vector3(0.0, 0.0072, 0.072)
 	lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
 	st.add_child(lbl)
 
@@ -378,22 +478,32 @@ func _build_single_tile(tid: int) -> void:
 	var w: float = CORNER_SIZE if is_corner else EDGE_W
 	var d: float = CORNER_SIZE if is_corner else EDGE_D
 
+	# Dark underlay for crisp tile separation
+	var underlay = MeshInstance3D.new()
+	var ul_m = BoxMesh.new()
+	ul_m.size = Vector3(w + 0.006, 0.004, d + 0.006)
+	underlay.mesh = ul_m
+	underlay.position = Vector3(0.0, 0.002, 0.0)
+	underlay.material_override = _mat_wood_dark
+	tile_root.add_child(underlay)
+
 	# Base Plaque
 	var base = MeshInstance3D.new()
 	var bm = BoxMesh.new()
 	bm.size = Vector3(w, 0.012, d)
 	base.mesh = bm
-	base.position = Vector3(0.0, 0.006, 0.0)
+	base.position = Vector3(0.0, 0.008, 0.0)
 	base.material_override = _mat_corner_tile if is_corner else _mat_ivory_tile
 	tile_root.add_child(base)
 
 	# Color Group Header Strip (along local -Z inward edge)
+	var band_y: float = 0.016
 	if t_type == "street" and _mat_group_mats.has(grp):
 		var band = MeshInstance3D.new()
 		var bnd_m = BoxMesh.new()
 		bnd_m.size = Vector3(w * 0.96, 0.005, 0.036)
 		band.mesh = bnd_m
-		band.position = Vector3(0.0, 0.013, -d * 0.5 + 0.020)
+		band.position = Vector3(0.0, band_y, -d * 0.5 + 0.020)
 		band.material_override = _mat_group_mats[grp]
 		tile_root.add_child(band)
 	elif t_type in ["railroad", "utility"]:
@@ -402,7 +512,7 @@ func _build_single_tile(tid: int) -> void:
 		var bnd_m2 = BoxMesh.new()
 		bnd_m2.size = Vector3(w * 0.94, 0.004, 0.028)
 		band2.mesh = bnd_m2
-		band2.position = Vector3(0.0, 0.013, -d * 0.5 + 0.017)
+		band2.position = Vector3(0.0, band_y, -d * 0.5 + 0.017)
 		band2.material_override = b_mat
 		tile_root.add_child(band2)
 	elif t_type in ["chance", "chest", "tax"]:
@@ -417,7 +527,7 @@ func _build_single_tile(tid: int) -> void:
 		var bnd_m3 = BoxMesh.new()
 		bnd_m3.size = Vector3(w * 0.92, 0.004, 0.024)
 		band3.mesh = bnd_m3
-		band3.position = Vector3(0.0, 0.013, -d * 0.5 + 0.015)
+		band3.position = Vector3(0.0, band_y, -d * 0.5 + 0.015)
 		band3.material_override = accent
 		tile_root.add_child(band3)
 
@@ -433,7 +543,7 @@ func _build_single_tile(tid: int) -> void:
 		var ctm = BoxMesh.new()
 		ctm.size = Vector3(w * 0.86, 0.004, d * 0.86)
 		c_trim.mesh = ctm
-		c_trim.position = Vector3(0.0, 0.011, 0.0)
+		c_trim.position = Vector3(0.0, 0.0145, 0.0)
 		c_trim.material_override = c_mat
 		tile_root.add_child(c_trim)
 
@@ -441,9 +551,9 @@ func _build_single_tile(tid: int) -> void:
 	var owner_strip = MeshInstance3D.new()
 	owner_strip.set_meta("skip_bake", true)
 	var osm = BoxMesh.new()
-	osm.size = Vector3(w * 0.92, 0.006, 0.018)
+	osm.size = Vector3(w * 0.92, 0.006, 0.020)
 	owner_strip.mesh = osm
-	owner_strip.position = Vector3(0.0, 0.014, d * 0.5 - 0.012)
+	owner_strip.position = Vector3(0.0, 0.0165, d * 0.5 - 0.012)
 	owner_strip.visible = false
 	tile_root.add_child(owner_strip)
 	_tile_owner_strips[tid] = owner_strip
@@ -454,7 +564,7 @@ func _build_single_tile(tid: int) -> void:
 	var vm = BoxMesh.new()
 	vm.size = Vector3(w * 0.96, 0.003, d * 0.96)
 	veil.mesh = vm
-	veil.position = Vector3(0.0, 0.015, 0.0)
+	veil.position = Vector3(0.0, 0.0175, 0.0)
 	veil.material_override = _mat_mortgaged
 	veil.visible = false
 	tile_root.add_child(veil)
@@ -464,33 +574,10 @@ func _build_single_tile(tid: int) -> void:
 	var h_root = Node3D.new()
 	h_root.name = "HousesRoot"
 	h_root.set_meta("skip_bake", true)
-	h_root.position = Vector3(0.0, 0.016, -d * 0.5 + 0.020)
+	h_root.position = Vector3(0.0, 0.018, -d * 0.5 + 0.020)
 	tile_root.add_child(h_root)
 	_tile_house_roots[tid] = h_root
 
-	# Tile Name + Price Label3D (Crisp, Horizontal & Right-Side-Up on All 4 Board Sides)
-	var lbl = Label3D.new()
-	lbl.font = FontHekayat
-	lbl.font_size = 62 if is_corner else 54
-	lbl.outline_size = 14 if is_corner else 12
-	lbl.pixel_size = 0.00080 if is_corner else 0.00068
-	lbl.line_spacing = -8.0
-	lbl.modulate = Color(1.0, 0.98, 0.92) if is_corner else Color(0.08, 0.05, 0.03)
-	lbl.outline_modulate = Color(0.04, 0.02, 0.01, 0.98) if is_corner else Color(1.0, 0.98, 0.90, 0.96)
-	lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	lbl.width = 210.0 if is_corner else 195.0
-	var price: int = int(meta.get("price", 0))
-	var tax_amt: int = int(meta.get("tax_amount", 0))
-	var name_txt: String = str(meta.get("name", ""))
-	if price > 0:
-		lbl.text = "%s\n$%s" % [name_txt, MonopolyData.fa_num(price)]
-	elif tax_amt > 0:
-		lbl.text = "%s\n-%s$" % [name_txt, MonopolyData.fa_num(tax_amt)]
-	elif is_corner and tid == 0:
-		lbl.text = "شروع\n+۲۰۰$"
-	else:
-		lbl.text = name_txt
-	lbl.position = Vector3(0.0, 0.0165, 0.014 if not is_corner else 0.0)
 	# Keep text horizontal and right-side up for the player on all 4 sides!
 	var text_yaw: float = 0.0
 	if tid >= 9 and tid <= 15:
@@ -499,8 +586,109 @@ func _build_single_tile(tid: int) -> void:
 		text_yaw = 180.0
 	elif tid >= 25 and tid <= 31:
 		text_yaw = -90.0
-	lbl.rotation_degrees = Vector3(-90.0, text_yaw, 0.0)
-	tile_root.add_child(lbl)
+
+	var price: int = int(meta.get("price", 0))
+	var tax_amt: int = int(meta.get("tax_amount", 0))
+	var name_txt: String = str(meta.get("name", ""))
+
+	# Special tile icon on the color band (railroad / utility / chance / chest / tax)
+	var special_icon: String = ""
+	if t_type == "railroad":
+		special_icon = "🚂"
+	elif t_type == "utility":
+		special_icon = "💡"
+	elif t_type == "chance":
+		special_icon = "🎲"
+	elif t_type == "chest":
+		special_icon = "🎁"
+	elif t_type == "tax":
+		special_icon = "💰"
+	if not special_icon.is_empty():
+		var icon_lbl = Label3D.new()
+		icon_lbl.text = special_icon
+		icon_lbl.font = FontHekayat
+		icon_lbl.font_size = 34
+		icon_lbl.outline_size = 8
+		icon_lbl.pixel_size = 0.00062
+		icon_lbl.modulate = Color(1.0, 0.98, 0.92)
+		icon_lbl.outline_modulate = Color(0.04, 0.02, 0.01, 0.95)
+		icon_lbl.position = Vector3(0.0, 0.019, -d * 0.5 + 0.020)
+		icon_lbl.rotation_degrees = Vector3(-90.0, text_yaw, 0.0)
+		tile_root.add_child(icon_lbl)
+
+	if is_corner:
+		# Corner emblem icon
+		var corner_icon: String = "🏁"
+		match str(meta.get("subtype", "")):
+			"go": corner_icon = "🏁"
+			"jail": corner_icon = "🔒"
+			"free_parking": corner_icon = "🅿️"
+			_: corner_icon = "👮"
+		var ci_lbl = Label3D.new()
+		ci_lbl.text = corner_icon
+		ci_lbl.font = FontHekayat
+		ci_lbl.font_size = 64
+		ci_lbl.outline_size = 14
+		ci_lbl.pixel_size = 0.00086
+		ci_lbl.modulate = Color(1.0, 0.98, 0.92)
+		ci_lbl.outline_modulate = Color(0.04, 0.02, 0.01, 0.98)
+		ci_lbl.position = Vector3(0.0, 0.019, -0.022)
+		ci_lbl.rotation_degrees = Vector3(-90.0, text_yaw, 0.0)
+		tile_root.add_child(ci_lbl)
+
+		# Corner name + price label
+		var c_lbl = Label3D.new()
+		c_lbl.font = FontHekayat
+		c_lbl.font_size = 46
+		c_lbl.outline_size = 11
+		c_lbl.pixel_size = 0.00064
+		c_lbl.line_spacing = -7.0
+		c_lbl.modulate = Color(1.0, 0.98, 0.92)
+		c_lbl.outline_modulate = Color(0.04, 0.02, 0.01, 0.98)
+		c_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		c_lbl.width = 190.0
+		if tid == 0:
+			c_lbl.text = "شروع\n+۲۰۰$"
+		else:
+			c_lbl.text = name_txt
+		c_lbl.position = Vector3(0.0, 0.019, 0.042)
+		c_lbl.rotation_degrees = Vector3(-90.0, text_yaw, 0.0)
+		tile_root.add_child(c_lbl)
+	else:
+		# Street / special tile name label
+		var name_lbl = Label3D.new()
+		name_lbl.font = FontHekayat
+		name_lbl.font_size = 46
+		name_lbl.outline_size = 10
+		name_lbl.pixel_size = 0.00062
+		name_lbl.line_spacing = -6.0
+		name_lbl.modulate = Color(0.08, 0.05, 0.03)
+		name_lbl.outline_modulate = Color(1.0, 0.98, 0.90, 0.96)
+		name_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		name_lbl.width = 165.0
+		name_lbl.text = name_txt
+		name_lbl.position = Vector3(0.0, 0.0188, 0.002)
+		name_lbl.rotation_degrees = Vector3(-90.0, text_yaw, 0.0)
+		tile_root.add_child(name_lbl)
+
+		# Price / tax label on its own line for crisp readability
+		var price_txt: String = ""
+		if price > 0:
+			price_txt = "$%s" % MonopolyData.fa_num(price)
+		elif tax_amt > 0:
+			price_txt = "-%s$" % MonopolyData.fa_num(tax_amt)
+		if not price_txt.is_empty():
+			var price_lbl = Label3D.new()
+			price_lbl.font = FontHekayat
+			price_lbl.font_size = 42
+			price_lbl.outline_size = 9
+			price_lbl.pixel_size = 0.00060
+			price_lbl.modulate = Color(0.42, 0.22, 0.04) if tax_amt <= 0 else Color(0.62, 0.12, 0.12)
+			price_lbl.outline_modulate = Color(1.0, 0.98, 0.90, 0.94)
+			price_lbl.text = price_txt
+			price_lbl.position = Vector3(0.0, 0.0188, 0.048)
+			price_lbl.rotation_degrees = Vector3(-90.0, text_yaw, 0.0)
+			tile_root.add_child(price_lbl)
 
 	# Keep unused var warning silent
 	if is_horiz or inward.length() > 0.0:
@@ -517,6 +705,12 @@ func _build_center_dice_sanctuary() -> void:
 	var ped_root = Node3D.new()
 	ped_root.name = "PedestalStatic"
 	_dice_sanctuary.add_child(ped_root)
+
+	var mat_ped_shadow = StandardMaterial3D.new()
+	mat_ped_shadow.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+	mat_ped_shadow.albedo_color = Color(0.0, 0.0, 0.0, 0.38)
+	mat_ped_shadow.roughness = 1.0
+	_add_cyl(ped_root, 0.172, 0.176, 0.002, Vector3(0.0, 0.001, 0.0), mat_ped_shadow, 24)
 
 	var base = MeshInstance3D.new()
 	var bm = CylinderMesh.new()
@@ -540,6 +734,12 @@ func _build_center_dice_sanctuary() -> void:
 	pad.material_override = _mat_felt_emerald
 	ped_root.add_child(pad)
 
+	# Outer gold halo ring + 8 gold studs around the dice pedestal
+	_add_torus(ped_root, 0.160, 0.170, Vector3(0.0, 0.004, 0.0), _mat_brass_gold)
+	for bi in range(8):
+		var bang: float = float(bi) * PI * 0.25
+		_add_cyl(ped_root, 0.006, 0.007, 0.004, Vector3(cos(bang) * 0.150, 0.004, sin(bang) * 0.150), _mat_brass_gold, 10)
+
 	BaseGameBoard.bake_and_replace_static_meshes(ped_root, "BakedDicePedestal", true)
 
 	_dice_halo_ring = _create_ring_mesh(0.136, 0.010, _mat_highlight_gold)
@@ -549,13 +749,26 @@ func _build_center_dice_sanctuary() -> void:
 
 	# Dual Yatzy-Style 3D Ivory Dice
 	_dice_pivots.clear()
-	for offset_x in [-0.054, 0.054]:
+	for offset_x in [-0.058, 0.058]:
 		var piv = Node3D.new()
-		piv.position = Vector3(offset_x, 0.048, -0.006)
+		piv.position = Vector3(offset_x, 0.052, -0.006)
 		_dice_sanctuary.add_child(piv)
-		var die_mesh = _create_yatzy_die_model(0.070)
+		var die_mesh = _create_yatzy_die_model(0.078)
 		piv.add_child(die_mesh)
 		_dice_pivots.append(piv)
+
+	# Small dice emblem above the sanctuary
+	var dice_icon = Label3D.new()
+	dice_icon.text = "🎲"
+	dice_icon.font = FontHekayat
+	dice_icon.font_size = 42
+	dice_icon.outline_size = 10
+	dice_icon.pixel_size = 0.00088
+	dice_icon.modulate = Color(1.0, 0.88, 0.42)
+	dice_icon.outline_modulate = Color(0.05, 0.03, 0.01, 0.96)
+	dice_icon.position = Vector3(0.0, 0.016, -0.150)
+	dice_icon.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	_dice_sanctuary.add_child(dice_icon)
 
 	# Title Crest Above Dice
 	var crest = Label3D.new()
@@ -694,9 +907,30 @@ func _create_royal_pawn(gamer_id: int) -> Node3D:
 	root.name = "Pawn_P%d" % gamer_id
 	var p_mat: StandardMaterial3D = _mat_faction_pawn.get(gamer_id, _mat_brass_gold)
 
-	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_monopoly_token(gamer_id, 0.074, p_mat, _mat_brass_gold)
+	# Gold base disc + faction glow ring so pawns read clearly on the board
+	var base_rim = MeshInstance3D.new()
+	var brm = CylinderMesh.new()
+	brm.top_radius = 0.026
+	brm.bottom_radius = 0.030
+	brm.height = 0.005
+	brm.radial_segments = 20
+	base_rim.mesh = brm
+	base_rim.position = Vector3(0.0, 0.0025, 0.0)
+	base_rim.material_override = _mat_brass_gold
+	base_rim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	root.add_child(base_rim)
+
+	var glow_mat = StandardMaterial3D.new()
+	glow_mat.albedo_color = p_mat.albedo_color.lightened(0.25)
+	glow_mat.emission_enabled = true
+	glow_mat.emission = p_mat.albedo_color
+	glow_mat.emission_energy_multiplier = 1.15
+	glow_mat.roughness = 0.25
+	_add_torus(root, 0.027, 0.033, Vector3(0.0, 0.0052, 0.0), glow_mat)
+
+	var blender_pawn: MeshInstance3D = Mobile3DAssets.create_monopoly_token(gamer_id, 0.088, p_mat, _mat_brass_gold)
 	if blender_pawn != null:
-		BaseGameBoard.add_baked_contact_shadow(root, 0.046, 0.0004)
+		BaseGameBoard.add_baked_contact_shadow(root, 0.050, 0.0004)
 		root.add_child(blender_pawn)
 		return root
 
@@ -715,10 +949,10 @@ func _create_royal_pawn(gamer_id: int) -> Node3D:
 	var bm = CylinderMesh.new()
 	bm.top_radius = 0.010
 	bm.bottom_radius = 0.019
-	bm.height = 0.042
+	bm.height = 0.048
 	bm.radial_segments = 20
 	body.mesh = bm
-	body.position = Vector3(0.0, 0.027, 0.0)
+	body.position = Vector3(0.0, 0.030, 0.0)
 	body.material_override = p_mat
 	root.add_child(body)
 
@@ -729,18 +963,18 @@ func _create_royal_pawn(gamer_id: int) -> Node3D:
 	cm.height = 0.005
 	cm.radial_segments = 16
 	collar.mesh = cm
-	collar.position = Vector3(0.0, 0.046, 0.0)
+	collar.position = Vector3(0.0, 0.052, 0.0)
 	collar.material_override = _mat_brass_gold
 	root.add_child(collar)
 
 	var head = MeshInstance3D.new()
 	var hm = SphereMesh.new()
-	hm.radius = 0.015
-	hm.height = 0.030
+	hm.radius = 0.017
+	hm.height = 0.034
 	hm.radial_segments = 18
 	hm.rings = 10
 	head.mesh = hm
-	head.position = Vector3(0.0, 0.059, 0.0)
+	head.position = Vector3(0.0, 0.067, 0.0)
 	head.material_override = p_mat
 	root.add_child(head)
 
@@ -832,6 +1066,16 @@ func sync_board_visuals(players_arr: Array, tiles_arr: Array, active_turn: int, 
 
 	if not _is_animating:
 		_refresh_pawn_positions(true)
+
+	# Active pawn glow ring
+	if is_instance_valid(_active_pawn_ring):
+		var act_pawn_pos: int = int(_pawn_positions.get(active_turn, -1))
+		var act_pawn: Node3D = _pawn_nodes.get(active_turn, null)
+		if act_pawn_pos >= 0 and act_pawn_pos < _tile_centers.size() and is_instance_valid(act_pawn) and act_pawn.visible:
+			_active_pawn_ring.position = _get_slot_world_pos(act_pawn_pos, active_turn, bool(_pawn_in_jail.get(active_turn, false))) + Vector3(0.0, 0.004, 0.0)
+			_active_pawn_ring.visible = true
+		else:
+			_active_pawn_ring.visible = false
 
 	# Highlight active player's current tile
 	if is_instance_valid(_active_tile_marker):
@@ -936,7 +1180,7 @@ func animate_dice_and_hop(gamer_id: int, d1: int, d2: int, path: Array, in_jail:
 			piv.rotation = target_rot + Vector3(PI * 4.0, PI * 3.0, PI * 2.0)
 			_dice_tween.tween_property(piv, "rotation", target_rot, 0.44).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			_dice_tween.tween_property(piv, "position:y", 0.115, 0.20).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
-			_dice_tween.chain().tween_property(piv, "position:y", 0.044, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
+			_dice_tween.chain().tween_property(piv, "position:y", 0.052, 0.22).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 
 	if is_instance_valid(_center_roll_label):
 		_center_roll_label.text = "تاس %s + %s = %s" % [MonopolyData.fa_num(d1), MonopolyData.fa_num(d2), MonopolyData.fa_num(d1 + d2)]

@@ -702,6 +702,53 @@ static func _build_draw_deck(
 	glow_mi.visible = false
 	deck_root.add_child(glow_mi)
 
+	# Pulsing golden halo ring around the deck tray during the Draw phase
+	var halo_mi: MeshInstance3D = MeshInstance3D.new()
+	halo_mi.name = "DrawHalo"
+	var halo_tor: TorusMesh = TorusMesh.new()
+	halo_tor.inner_radius = 0.090
+	halo_tor.outer_radius = 0.100
+	halo_tor.rings = 24
+	halo_tor.ring_segments = 8
+	halo_tor.material = mats["glow_gold"]
+	halo_mi.mesh = halo_tor
+	halo_mi.position = Vector3(0.0, 0.006, 0.0)
+	halo_mi.scale = Vector3(1.0, 0.55, 1.0)
+	halo_mi.visible = false
+	halo_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	deck_root.add_child(halo_mi)
+
+	# Floating draw beacon above the deck (bobs & spins during Draw phase)
+	var beacon_root: Node3D = Node3D.new()
+	beacon_root.name = "DrawBeacon"
+	beacon_root.position = Vector3(0.0, 0.115, 0.0)
+	beacon_root.visible = false
+	deck_root.add_child(beacon_root)
+
+	var beacon_cone: MeshInstance3D = MeshInstance3D.new()
+	var bc_cyl: CylinderMesh = CylinderMesh.new()
+	bc_cyl.top_radius = 0.017
+	bc_cyl.bottom_radius = 0.0
+	bc_cyl.height = 0.034
+	bc_cyl.radial_segments = 12
+	bc_cyl.material = mats["glow_gold"]
+	beacon_cone.mesh = bc_cyl
+	beacon_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon_root.add_child(beacon_cone)
+
+	var beacon_ring: MeshInstance3D = MeshInstance3D.new()
+	var br_tor2: TorusMesh = TorusMesh.new()
+	br_tor2.inner_radius = 0.020
+	br_tor2.outer_radius = 0.025
+	br_tor2.rings = 16
+	br_tor2.ring_segments = 8
+	br_tor2.material = mats["gold"]
+	beacon_ring.mesh = br_tor2
+	beacon_ring.position = Vector3(0.0, 0.012, 0.0)
+	beacon_ring.scale = Vector3(1.0, 0.5, 1.0)
+	beacon_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon_root.add_child(beacon_ring)
+
 	# Compact Corner Brass Medallion for Remaining Card Count (never obscures card art!)
 	var badge_disc := MeshInstance3D.new()
 	var bd_cyl := CylinderMesh.new()
@@ -791,6 +838,10 @@ static func _build_draw_deck(
 		"stack": stack_node,
 		"layers": card_layers,
 		"glow": glow_mi,
+		"halo": halo_mi,
+		"beacon": beacon_root,
+		"beacon_cone": beacon_cone,
+		"beacon_ring": beacon_ring,
 		"count_lbl": count_lbl,
 		"title_lbl": title_lbl,
 	}
@@ -1155,6 +1206,37 @@ static func build_continent_node(
 	status_lbl.visible = false
 	root.add_child(status_lbl)
 
+	# Floating tactical beacon above the continent (source / target marker)
+	var beacon_root: Node3D = Node3D.new()
+	beacon_root.name = "TacticalBeacon"
+	beacon_root.position = Vector3(0.0, 0.105, 0.0)
+	beacon_root.visible = false
+	root.add_child(beacon_root)
+
+	var beacon_cone: MeshInstance3D = MeshInstance3D.new()
+	var bc_cyl: CylinderMesh = CylinderMesh.new()
+	bc_cyl.top_radius = 0.018
+	bc_cyl.bottom_radius = 0.0
+	bc_cyl.height = 0.036
+	bc_cyl.radial_segments = 12
+	bc_cyl.material = mats["glow_gold"]
+	beacon_cone.mesh = bc_cyl
+	beacon_cone.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon_root.add_child(beacon_cone)
+
+	var beacon_ring: MeshInstance3D = MeshInstance3D.new()
+	var br_tor: TorusMesh = TorusMesh.new()
+	br_tor.inner_radius = 0.021
+	br_tor.outer_radius = 0.026
+	br_tor.rings = 16
+	br_tor.ring_segments = 8
+	br_tor.material = mats["gold"]
+	beacon_ring.mesh = br_tor
+	beacon_ring.position = Vector3(0.0, 0.013, 0.0)
+	beacon_ring.scale = Vector3(1.0, 0.5, 1.0)
+	beacon_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	beacon_root.add_child(beacon_ring)
+
 	# 8. Generous Mobile-Friendly Raycast Area3D for Tapping the Continent Hub
 	var area: Area3D = Area3D.new()
 	area.name = "ContinentHitArea"
@@ -1180,6 +1262,9 @@ static func build_continent_node(
 		"token_node": token_node,
 		"name_lbl": name_lbl,
 		"status_lbl": status_lbl,
+		"beacon": beacon_root,
+		"beacon_cone": beacon_cone,
+		"beacon_ring": beacon_ring,
 		"garrisons": garrisons,
 	}
 
@@ -1296,23 +1381,23 @@ static func build_player_station(
 
 	var plinth: MeshInstance3D = MeshInstance3D.new()
 	var p_bm: BoxMesh = BoxMesh.new()
-	p_bm.size = Vector3(0.24, 0.012, 0.105)
+	p_bm.size = Vector3(0.30, 0.014, 0.145)
 	p_bm.material = mats["charcoal"]
 	plinth.mesh = p_bm
-	plinth.position = Vector3(0.0, 0.006, 0.0)
+	plinth.position = Vector3(0.0, 0.007, 0.0)
 	station.add_child(plinth)
 
 	var rim: MeshInstance3D = MeshInstance3D.new()
 	var r_bm: BoxMesh = BoxMesh.new()
-	r_bm.size = Vector3(0.248, 0.005, 0.113)
+	r_bm.size = Vector3(0.308, 0.006, 0.153)
 	r_bm.material = f_mat_idle
 	rim.mesh = r_bm
-	rim.position = Vector3(0.0, 0.0025, 0.0)
+	rim.position = Vector3(0.0, 0.003, 0.0)
 	station.add_child(rim)
 
 	var active_glow: MeshInstance3D = MeshInstance3D.new()
 	var ag_bm: BoxMesh = BoxMesh.new()
-	ag_bm.size = Vector3(0.262, 0.003, 0.128)
+	ag_bm.size = Vector3(0.322, 0.003, 0.167)
 	ag_bm.material = mats["glow_gold"]
 	active_glow.mesh = ag_bm
 	active_glow.position = Vector3(0.0, 0.0015, 0.0)
@@ -1321,12 +1406,31 @@ static func build_player_station(
 
 	var target_glow: MeshInstance3D = MeshInstance3D.new()
 	var tg_bm: BoxMesh = BoxMesh.new()
-	tg_bm.size = Vector3(0.270, 0.004, 0.134)
+	tg_bm.size = Vector3(0.330, 0.004, 0.175)
 	tg_bm.material = mats["glow_crimson"]
 	target_glow.mesh = tg_bm
 	target_glow.position = Vector3(0.0, 0.002, 0.0)
 	target_glow.visible = false
 	station.add_child(target_glow)
+
+	# Recessed front stats ribbon (dedicated plaque so the numbers never spill outside the box)
+	var ribbon_trim: MeshInstance3D = MeshInstance3D.new()
+	var rt_bm: BoxMesh = BoxMesh.new()
+	rt_bm.size = Vector3(0.286, 0.002, 0.058)
+	rt_bm.material = mats["brass"]
+	ribbon_trim.mesh = rt_bm
+	ribbon_trim.position = Vector3(0.0, 0.0125, 0.044)
+	ribbon_trim.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	station.add_child(ribbon_trim)
+
+	var ribbon_bg: MeshInstance3D = MeshInstance3D.new()
+	var rb_bm: BoxMesh = BoxMesh.new()
+	rb_bm.size = Vector3(0.278, 0.003, 0.050)
+	rb_bm.material = mats["charcoal"]
+	ribbon_bg.mesh = rb_bm
+	ribbon_bg.position = Vector3(0.0, 0.0138, 0.044)
+	ribbon_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	station.add_child(ribbon_bg)
 
 	var cmd_pad: MeshInstance3D = MeshInstance3D.new()
 	var cp_cyl: CylinderMesh = CylinderMesh.new()
@@ -1336,28 +1440,28 @@ static func build_player_station(
 	cp_cyl.radial_segments = 16
 	cp_cyl.material = mats["brass"]
 	cmd_pad.mesh = cp_cyl
-	cmd_pad.position = Vector3(-0.080, 0.015, -0.004)
+	cmd_pad.position = Vector3(-0.105, 0.015, -0.018)
 	station.add_child(cmd_pad)
 
-	var b_fort: MeshInstance3D = Mobile3DAssets.create_risk_unit("fortress", 0.056, f_mat_idle, mats.get("brass", null))
+	var b_fort: MeshInstance3D = Mobile3DAssets.create_risk_unit("fortress", 0.060, f_mat_idle, mats.get("brass", null))
 	var commander_mi: MeshInstance3D = b_fort if b_fort != null else MeshInstance3D.new()
 	if b_fort != null:
-		commander_mi.position = Vector3(-0.080, 0.017, -0.004)
+		commander_mi.position = Vector3(-0.105, 0.017, -0.018)
 	elif king_mesh:
 		commander_mi.mesh = king_mesh
 		commander_mi.scale = Vector3(0.40, 0.40, 0.40)
-		commander_mi.position = Vector3(-0.080, 0.018, -0.004)
+		commander_mi.position = Vector3(-0.105, 0.018, -0.018)
 		commander_mi.material_override = f_mat_idle
 	else:
 		var s_m: SphereMesh = SphereMesh.new()
 		s_m.radius = 0.016
 		s_m.height = 0.032
 		commander_mi.mesh = s_m
-		commander_mi.position = Vector3(-0.080, 0.032, -0.004)
+		commander_mi.position = Vector3(-0.105, 0.032, -0.018)
 		commander_mi.material_override = f_mat_idle
 	station.add_child(commander_mi)
 
-	for sx: float in [0.054, 0.094]:
+	for sx: float in [-0.058, -0.022]:
 		var sock: MeshInstance3D = MeshInstance3D.new()
 		var sk_cyl: CylinderMesh = CylinderMesh.new()
 		sk_cyl.top_radius = 0.015
@@ -1366,7 +1470,7 @@ static func build_player_station(
 		sk_cyl.radial_segments = 14
 		sk_cyl.material = mats["bronze"]
 		sock.mesh = sk_cyl
-		sock.position = Vector3(sx, 0.014, -0.012)
+		sock.position = Vector3(sx, 0.014, -0.030)
 		station.add_child(sock)
 
 	var assets_container: Node3D = Node3D.new()
@@ -1374,16 +1478,16 @@ static func build_player_station(
 	station.add_child(assets_container)
 
 	var stats_lbl: Label3D = Label3D.new()
-	stats_lbl.text = "👑۰  🃏۰"
+	stats_lbl.text = "👑۰  🗺️۰  ⚡۰"
 	if font:
 		stats_lbl.font = font
-	stats_lbl.font_size = 38
-	stats_lbl.pixel_size = 0.00108
-	stats_lbl.modulate = RiskMaterials.FACTION_COLORS.get(p_idx, Color.WHITE).lightened(0.45)
-	stats_lbl.outline_size = 10
+	stats_lbl.font_size = 31
+	stats_lbl.pixel_size = 0.00072
+	stats_lbl.modulate = RiskMaterials.FACTION_COLORS.get(p_idx, Color.WHITE).lightened(0.48)
+	stats_lbl.outline_size = 8
 	stats_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.98)
-	stats_lbl.rotation_degrees = Vector3(-68.0, 0.0, 0.0)
-	stats_lbl.position = Vector3(0.015, 0.018, 0.034)
+	stats_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
+	stats_lbl.position = Vector3(0.0, 0.0168, 0.044)
 	station.add_child(stats_lbl)
 
 	var name_lbl: Label3D = Label3D.new()
@@ -1396,7 +1500,7 @@ static func build_player_station(
 	area.set_meta("player_index", p_idx)
 	var col: CollisionShape3D = CollisionShape3D.new()
 	var b_sh: BoxShape3D = BoxShape3D.new()
-	b_sh.size = Vector3(0.28, 0.08, 0.14)
+	b_sh.size = Vector3(0.32, 0.08, 0.18)
 	col.shape = b_sh
 	col.position = Vector3(0.0, 0.035, 0.0)
 	area.add_child(col)
@@ -1413,7 +1517,7 @@ static func build_player_station(
 		"f_mat_active": f_mat_active,
 		"assets_container": assets_container,
 		"is_local": is_local,
-		"base_w": 0.24,
+		"base_w": 0.30,
 	}
 
 static func populate_station_assets_3d(
@@ -1446,7 +1550,7 @@ static func populate_station_assets_3d(
 			fa_digits(s_total),
 		]
 
-	var crown_xs: Array[float] = [0.054, 0.094]
+	var crown_xs: Array[float] = [-0.058, -0.022]
 	for i: int in range(min(2, tokens.size())):
 		var cr_mi: MeshInstance3D = MeshInstance3D.new()
 		if crown_mesh:
@@ -1459,27 +1563,27 @@ static func populate_station_assets_3d(
 			cyl.height = 0.012
 			cr_mi.mesh = cyl
 		cr_mi.material_override = mats["gold"]
-		cr_mi.position = Vector3(crown_xs[i], 0.016, -0.012)
+		cr_mi.position = Vector3(crown_xs[i], 0.016, -0.030)
 		container.add_child(cr_mi)
 
 	var c_layers: int = clampi(int(ceil(float(c_total) / 2.0)), 0, 5)
 	for i: int in range(c_layers):
 		var c_mi: MeshInstance3D = MeshInstance3D.new()
 		var bm: BoxMesh = BoxMesh.new()
-		bm.size = Vector3(0.034, 0.0025, 0.046)
+		bm.size = Vector3(0.036, 0.0025, 0.048)
 		bm.material = mats.get("continent_card_back", mats["emerald_velvet"])
 		c_mi.mesh = bm
-		c_mi.position = Vector3(-0.026, 0.014 + float(i) * 0.0026, -0.010)
+		c_mi.position = Vector3(0.022, 0.014 + float(i) * 0.0026, -0.026)
 		container.add_child(c_mi)
 
 	var s_layers: int = clampi(int(ceil(float(s_total) / 2.0)), 0, 5)
 	for i: int in range(s_layers):
 		var s_mi: MeshInstance3D = MeshInstance3D.new()
 		var bm: BoxMesh = BoxMesh.new()
-		bm.size = Vector3(0.034, 0.0025, 0.046)
+		bm.size = Vector3(0.036, 0.0025, 0.048)
 		bm.material = mats.get("die_attacker", mats["crimson_wax"])
 		s_mi.mesh = bm
-		s_mi.position = Vector3(0.014, 0.014 + float(i) * 0.0026, -0.010)
+		s_mi.position = Vector3(0.070, 0.014 + float(i) * 0.0026, -0.026)
 		container.add_child(s_mi)
 		if i == s_layers - 1 and ResourceLoader.exists("res://assets/images/cards/back_risk.png"):
 			var sb_tex := load("res://assets/images/cards/back_risk.png") as Texture2D
@@ -1489,7 +1593,7 @@ static func populate_station_assets_3d(
 				sb_mat.roughness = 0.34
 				var sb_mi := MeshInstance3D.new()
 				var sb_qm := QuadMesh.new()
-				sb_qm.size = Vector2(0.032, 0.044)
+				sb_qm.size = Vector2(0.034, 0.046)
 				sb_mi.mesh = sb_qm
 				sb_mi.material_override = sb_mat
 				sb_mi.position = Vector3(0.0, 0.0015, 0.0)
@@ -1497,30 +1601,31 @@ static func populate_station_assets_3d(
 				sb_mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 				s_mi.add_child(sb_mi)
 
-static func build_3d_die(is_attacker: bool, mats: Dictionary, _font: Font = null, _final_val: int = 1) -> Node3D:
+static func build_3d_die(_is_attacker: bool, mats: Dictionary, _font: Font = null, _final_val: int = 1) -> Node3D:
 	var die_root: Node3D = Node3D.new()
 	die_root.name = "BattleDie3D"
 	var s: float = 0.068
 	var half: float = s * 0.5
+	var die_mat: Material = mats.get("die_neutral", mats.get("die_attacker", mats["crimson_wax"]))
 
 	var cube_pivot: Node3D = Node3D.new()
 	cube_pivot.name = "CubePivot"
 	die_root.add_child(cube_pivot)
 
-	var b_die: MeshInstance3D = Mobile3DAssets.create_die(s, mats["die_attacker"] if is_attacker else mats["die_defender"])
+	var b_die: MeshInstance3D = Mobile3DAssets.create_die(s, die_mat)
 	if b_die != null:
 		b_die.name = "BlenderBattleDie"
 		cube_pivot.add_child(b_die)
 		return die_root
 
-	var die_key: int = 1 if is_attacker else 0
+	var die_key: int = 0
 	var baked_die: ArrayMesh = _cached_risk_die_meshes.get(die_key, null)
 	if baked_die == null:
 		var tmp_pivot: Node3D = Node3D.new()
 		var body_mi: MeshInstance3D = MeshInstance3D.new()
 		var bm: BoxMesh = BoxMesh.new()
 		bm.size = Vector3(s, s, s)
-		bm.material = mats["die_attacker"] if is_attacker else mats["die_defender"]
+		bm.material = die_mat
 		body_mi.mesh = bm
 		tmp_pivot.add_child(body_mi)
 
@@ -1529,7 +1634,7 @@ static func build_3d_die(is_attacker: bool, mats: Dictionary, _font: Font = null
 		stud_sph.height = 0.0128
 		stud_sph.radial_segments = 8
 		stud_sph.rings = 4
-		stud_sph.material = mats["gold"] if is_attacker else mats["brass"]
+		stud_sph.material = mats["gold"]
 		for cx: float in [-half * 0.94, half * 0.94]:
 			for cy: float in [-half * 0.94, half * 0.94]:
 				for cz: float in [-half * 0.94, half * 0.94]:
@@ -1540,7 +1645,7 @@ static func build_3d_die(is_attacker: bool, mats: Dictionary, _font: Font = null
 
 		var edge_t: float = 0.0046
 		var edge_l: float = s * 0.94
-		var trim_mat: Material = mats["gold"] if is_attacker else mats["brass"]
+		var trim_mat: Material = mats["gold"]
 		var bx: BoxMesh = BoxMesh.new()
 		bx.size = Vector3(edge_l, edge_t, edge_t)
 		bx.material = trim_mat
@@ -1664,12 +1769,39 @@ static func get_die_rotation_for_value(val: int) -> Vector3:
 const BATTLE_BAY_Z: float = 0.305
 const BATTLE_CONT_X: float = -0.420
 const BATTLE_TACTIC_X: float = 0.430
-const BATTLE_ARMY_XS: Array[float] = [-0.185, -0.042, 0.101, 0.244]
+const BATTLE_ARMY_ZONE_LEFT: float = -0.300
+const BATTLE_ARMY_ZONE_RIGHT: float = 0.320
+const BATTLE_ARMY_ZONE_CENTER: float = 0.010
+const BATTLE_ARMY_ZONE_WIDTH: float = 0.620
+const BATTLE_ARMY_MAX_SPACING: float = 0.143
 const BATTLE_CARD_CONT_SZ: Vector2 = Vector2(0.150, 0.200)
 const BATTLE_CARD_ARMY_SZ: Vector2 = Vector2(0.120, 0.160)
 const BATTLE_CARD_TACTIC_SZ: Vector2 = Vector2(0.126, 0.168)
 const BATTLE_PIT_ATK_CENTER_X: float = -0.197
 const BATTLE_PIT_DEF_CENTER_X: float = 0.197
+
+static func compute_battle_army_layout(count: int) -> Dictionary:
+	var n: int = maxi(0, count)
+	if n <= 0:
+		return {"xs": [], "scale": 1.0, "spacing": 0.0, "fan": []}
+	var card_scale: float = 1.0
+	if n > 4:
+		card_scale = clampf(BATTLE_ARMY_ZONE_WIDTH / (float(n) * BATTLE_CARD_ARMY_SZ.x), 0.55, 1.0)
+	var card_w: float = BATTLE_CARD_ARMY_SZ.x * card_scale
+	var spacing: float = BATTLE_ARMY_MAX_SPACING
+	if n > 1:
+		spacing = minf(BATTLE_ARMY_MAX_SPACING, (BATTLE_ARMY_ZONE_WIDTH - card_w) / float(n - 1))
+	var span: float = spacing * float(n - 1)
+	var start_x: float = BATTLE_ARMY_ZONE_CENTER - span * 0.5
+	var xs: Array[float] = []
+	var fan: Array[float] = []
+	for i: int in range(n):
+		xs.append(start_x + float(i) * spacing)
+		if n > 1:
+			fan.append(lerpf(-2.2, 2.2, float(i) / float(n - 1)))
+		else:
+			fan.append(0.0)
+	return {"xs": xs, "scale": card_scale, "spacing": spacing, "fan": fan}
 
 static var _card_face_mat_cache: Dictionary = {}
 static var _battle_mat_cache: Dictionary = {}
@@ -1911,15 +2043,21 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	cont_slot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	bay.add_child(cont_slot)
 
-	for ax: float in BATTLE_ARMY_XS:
-		var a_slot := MeshInstance3D.new()
-		var abm := BoxMesh.new()
-		abm.size = Vector3(0.130, 0.0018, 0.172)
-		abm.material = well_mat
-		a_slot.mesh = abm
-		a_slot.position = Vector3(ax, 0.0049, 0.032)
-		a_slot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-		bay.add_child(a_slot)
+	# Dynamic army deployment zone: a recessed felt strip whose slot wells are rebuilt
+	# to match the live army count (1, 2, 3, 4, 5, 6+ cards all fit cleanly).
+	var army_zone_bg := MeshInstance3D.new()
+	var az_bm := BoxMesh.new()
+	az_bm.size = Vector3(BATTLE_ARMY_ZONE_WIDTH + 0.020, 0.0014, 0.176)
+	az_bm.material = well_mat
+	army_zone_bg.mesh = az_bm
+	army_zone_bg.position = Vector3(BATTLE_ARMY_ZONE_CENTER, 0.0044, 0.032)
+	army_zone_bg.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	bay.add_child(army_zone_bg)
+
+	var army_slots_root := Node3D.new()
+	army_slots_root.name = "ArmySlots3D"
+	army_slots_root.position = Vector3(0.0, 0.0, 0.0)
+	bay.add_child(army_slots_root)
 
 	var tactic_rim := MeshInstance3D.new()
 	var tr_bm := BoxMesh.new()
@@ -2062,21 +2200,6 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	cont_count_lbl.position = Vector3(0.0, 0.0052, 0.0)
 	cont_badge.add_child(cont_count_lbl)
 
-	# Army overflow pill (+N when army_count > 4 in 3-4P alliances!)
-	var army_overflow_lbl := Label3D.new()
-	army_overflow_lbl.text = ""
-	if font:
-		army_overflow_lbl.font = font
-	army_overflow_lbl.font_size = 30
-	army_overflow_lbl.pixel_size = 0.00080
-	army_overflow_lbl.modulate = Color(1.0, 0.88, 0.34)
-	army_overflow_lbl.outline_size = 8
-	army_overflow_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.99)
-	army_overflow_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	army_overflow_lbl.position = Vector3(0.326, 0.016, 0.032)
-	army_overflow_lbl.visible = false
-	bay.add_child(army_overflow_lbl)
-
 	var army_lbl := Label3D.new()
 	army_lbl.text = "صف ارتش کمکی"
 	if font:
@@ -2087,7 +2210,7 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 	army_lbl.outline_size = 6
 	army_lbl.outline_modulate = Color(0.02, 0.01, 0.01, 0.95)
 	army_lbl.rotation_degrees = Vector3(-90.0, 0.0, 0.0)
-	army_lbl.position = Vector3(0.030, 0.0074, 0.032)
+	army_lbl.position = Vector3(BATTLE_ARMY_ZONE_CENTER, 0.0074, 0.032)
 	bay.add_child(army_lbl)
 
 	var tactic_lbl := Label3D.new()
@@ -2116,9 +2239,8 @@ static func _build_battle_bay_3d(parent: Node3D, z_center: float, is_local: bool
 		"cont_badge": cont_badge,
 		"cont_count_lbl": cont_count_lbl,
 		"army_root": army_root,
-		"army_xs": BATTLE_ARMY_XS,
+		"army_slots_root": army_slots_root,
 		"army_lbl": army_lbl,
-		"army_overflow_lbl": army_overflow_lbl,
 		"tactic_root": tactic_root,
 		"tactic_lbl": tactic_lbl,
 	}
@@ -2483,20 +2605,37 @@ static func populate_battle_bay_3d(
 	if is_instance_valid(cc_lbl):
 		cc_lbl.text = "×%s" % fa_digits(cont_count)
 
-	# 2. Incremental Live 3D Army Card Queue (zero flicker, smooth fly-in & shrink-out!)
+	# 2. Dynamic Live 3D Army Card Queue — layout adapts to the exact army count
+	# (1, 2, 3, 4, 5, 6+ cards): cards shrink/re-space to fit the deployment zone.
 	var army_root: Node3D = bay_ref.get("army_root", null)
-	var army_xs: Array = bay_ref.get("army_xs", BATTLE_ARMY_XS)
+	var army_slots_root: Node3D = bay_ref.get("army_slots_root", null)
 	var army_lbl: Label3D = bay_ref.get("army_lbl", null)
-	var overflow_lbl: Label3D = bay_ref.get("army_overflow_lbl", null)
+	var layout: Dictionary = compute_battle_army_layout(army_count)
+	var army_xs: Array = layout["xs"]
+	var card_scale: float = float(layout["scale"])
+	var fan_angles: Array = layout["fan"]
 	if is_instance_valid(army_lbl):
 		army_lbl.visible = (army_count <= 0)
-	if is_instance_valid(overflow_lbl):
-		var extra_n: int = army_count - army_xs.size()
-		overflow_lbl.visible = (extra_n > 0)
-		overflow_lbl.text = "+%s" % fa_digits(extra_n) if extra_n > 0 else ""
+
+	if is_instance_valid(army_slots_root):
+		var prev_slots: int = int(army_slots_root.get_meta("slot_count", -1))
+		if prev_slots != army_count:
+			for ch: Node in army_slots_root.get_children():
+				ch.queue_free()
+			var well_mat: Material = _get_battle_mat("slot_well", mats)
+			for ai: int in range(army_count):
+				var a_slot := MeshInstance3D.new()
+				var abm := BoxMesh.new()
+				abm.size = Vector3(0.130 * card_scale, 0.0018, 0.172 * card_scale)
+				abm.material = well_mat
+				a_slot.mesh = abm
+				a_slot.position = Vector3(float(army_xs[ai]), 0.0049, 0.032)
+				a_slot.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+				army_slots_root.add_child(a_slot)
+			army_slots_root.set_meta("slot_count", army_count)
 
 	if is_instance_valid(army_root):
-		var shown: int = mini(army_count, army_xs.size())
+		var shown: int = army_count
 		var existing_map: Dictionary = {}
 		for ch: Node in army_root.get_children():
 			if ch.has_meta("slot_idx") and not bool(ch.get_meta("removing", false)):
@@ -2518,15 +2657,20 @@ static func populate_battle_bay_3d(
 			elif not bool(ch.get_meta("removing", false)):
 				ch.queue_free()
 
-		var fan_angles: Array[float] = [-2.2, -0.7, 0.8, 2.2]
 		var army_rim: Material = _get_battle_mat("rim_atk" if is_attacker_role else "rim_def", mats)
 		for ai: int in range(shown):
+			var target_p := Vector3(float(army_xs[ai]), 0.001 + float(ai) * 0.0008, 0.0)
+			var target_rot := Vector3(0.0, float(fan_angles[ai]), 0.0)
+			var target_scale := Vector3(card_scale, card_scale, card_scale)
 			if existing_map.has(ai):
+				var existing_node: Node3D = existing_map[ai] as Node3D
+				if is_instance_valid(existing_node):
+					existing_node.position = target_p
+					existing_node.rotation_degrees = target_rot
+					existing_node.scale = target_scale
 				continue
 			var a_node := create_3d_card_node("Army", BATTLE_CARD_ARMY_SZ, mats, army_rim)
 			a_node.set_meta("slot_idx", ai)
-			var target_p := Vector3(float(army_xs[ai]), 0.001 + float(ai) * 0.0008, 0.0)
-			var target_rot := Vector3(0.0, fan_angles[mini(ai, fan_angles.size() - 1)], 0.0)
 			army_root.add_child(a_node)
 			var should_anim: bool = (prev_army_count >= 0 and ai >= prev_army_count and is_instance_valid(tree_owner))
 			if should_anim:
@@ -2536,10 +2680,11 @@ static func populate_battle_bay_3d(
 				var tw: Tween = tree_owner.create_tween().set_parallel(true)
 				tw.tween_property(a_node, "position", target_p, 0.46).set_trans(Tween.TRANS_BOUNCE).set_ease(Tween.EASE_OUT)
 				tw.tween_property(a_node, "rotation_degrees", target_rot, 0.42).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_OUT)
-				tw.tween_property(a_node, "scale", Vector3.ONE, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+				tw.tween_property(a_node, "scale", target_scale, 0.38).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 			else:
 				a_node.position = target_p
 				a_node.rotation_degrees = target_rot
+				a_node.scale = target_scale
 
 	# 3. Active 3D Tactic Slot (dramatic slam-down reveal when Canon / Cancel triggers!)
 	var tactic_root: Node3D = bay_ref.get("tactic_root", null)

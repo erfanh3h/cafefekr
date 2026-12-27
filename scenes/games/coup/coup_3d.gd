@@ -81,16 +81,24 @@ var vfx_layer: Control
 var status_pill: PanelContainer
 var deck_badge_lbl: Label
 var rules_btn: Button
+var _turn_chip_lbl: Label
 
 # Stacked Full-Width Bottom Command Dock
 var bottom_dock: Panel
+var _dock_style: StyleBoxFlat
 var dock_margin: MarginContainer
 var coins_pill_panel: PanelContainer
 var coins_pill_style: StyleBoxFlat
 var coins_pill_lbl: Label
+var _coins_sub_lbl: Label
+var _coins_progress: ProgressBar
+var _coins_progress_fill: StyleBoxFlat
 var my_cards_hbox: HBoxContainer
 var actions_container: VBoxContainer
 var _interrupt_bar: ProgressBar
+var _interrupt_fill_style: StyleBoxFlat
+var _interrupt_time_lbl: Label
+var _interrupt_base_col: Color = Color(1.0, 0.70, 0.20)
 
 # Modals & Spotlights
 var sacrifice_backdrop: ColorRect
@@ -160,7 +168,12 @@ func _process(delta: float) -> void:
 		_bar_vis_accum += delta
 		if _bar_vis_accum >= 0.066 or _interrupt_rem_sec <= 0.0:
 			_bar_vis_accum = 0.0
-			_interrupt_bar.value = (_interrupt_rem_sec / maxf(1.0, _interrupt_total_sec)) * 100.0
+			var frac: float = _interrupt_rem_sec / maxf(1.0, _interrupt_total_sec)
+			_interrupt_bar.value = frac * 100.0
+			if is_instance_valid(_interrupt_time_lbl):
+				_interrupt_time_lbl.text = "⏱ %s ثانیه" % CoupCardWidgetScript.to_fa_digits(str(int(ceil(_interrupt_rem_sec))))
+			if is_instance_valid(_interrupt_fill_style):
+				_interrupt_fill_style.bg_color = Color(1.0, 0.32, 0.26) if frac <= 0.30 else _interrupt_base_col
 
 func _setup_table_3d() -> void:
 	table_3d = CoupTable3DScript.new()
@@ -230,6 +243,25 @@ func _style_action_button(btn: Button, bg: Color, border: Color, text_col: Color
 	btn.disabled = disabled
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+	_attach_button_juice(btn)
+
+func _attach_button_juice(btn: Button) -> void:
+	if not is_instance_valid(btn) or btn.has_meta("coup_juice"):
+		return
+	btn.set_meta("coup_juice", true)
+	btn.button_down.connect(func() -> void:
+		if not is_instance_valid(btn) or btn.disabled:
+			return
+		btn.pivot_offset = btn.size * 0.5
+		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2(0.965, 0.965), 0.06)
+	)
+	btn.button_up.connect(func() -> void:
+		if not is_instance_valid(btn):
+			return
+		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2.ONE, 0.14)
+	)
 
 func _make_gamer_action_btn(
 	title_txt: String,
@@ -342,7 +374,7 @@ func _enforce_hud_geometry() -> void:
 	if is_instance_valid(hud_root):
 		hud_root.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	if is_instance_valid(status_pill):
-		var half_w: float = minf(132.0, (vp_w - 24.0) * 0.5)
+		var half_w: float = minf(176.0, (vp_w - 24.0) * 0.5)
 		status_pill.set_anchors_preset(Control.PRESET_CENTER_TOP)
 		status_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
 		status_pill.offset_left = -half_w
@@ -372,14 +404,14 @@ func _build_hud() -> void:
 	status_pill = PanelContainer.new()
 	status_pill.set_anchors_preset(Control.PRESET_CENTER_TOP)
 	status_pill.grow_horizontal = Control.GROW_DIRECTION_BOTH
-	status_pill.offset_left = -132
-	status_pill.offset_right = 132
+	status_pill.offset_left = -176
+	status_pill.offset_right = 176
 	status_pill.offset_top = 264
-	status_pill.offset_bottom = 304
+	status_pill.offset_bottom = 306
 	status_pill.mouse_filter = Control.MOUSE_FILTER_PASS
 	status_pill.add_theme_stylebox_override(
 		"panel",
-		_make_glass_style(Color(0.07, 0.05, 0.04, 0.88), Color(0.90, 0.72, 0.30, 0.74), 20, 1)
+		_make_glass_style(Color(0.07, 0.05, 0.04, 0.90), Color(0.90, 0.72, 0.30, 0.78), 20, 1)
 	)
 	hud_root.add_child(status_pill)
 
@@ -392,15 +424,29 @@ func _build_hud() -> void:
 
 	var pill_hbox: HBoxContainer = HBoxContainer.new()
 	pill_hbox.alignment = BoxContainer.ALIGNMENT_CENTER
-	pill_hbox.add_theme_constant_override("separation", 10)
+	pill_hbox.add_theme_constant_override("separation", 8)
 	pill_m.add_child(pill_hbox)
 
 	rules_btn = Button.new()
 	rules_btn.text = "📜 نقش‌ها"
-	rules_btn.custom_minimum_size = Vector2(96, 32)
+	rules_btn.custom_minimum_size = Vector2(88, 32)
 	_style_action_button(rules_btn, Color(0.36, 0.16, 0.46, 0.95), Color(0.82, 0.60, 0.98, 0.85), Color(0.98, 0.94, 1.0), 16, 14)
 	rules_btn.pressed.connect(_on_open_roles_modal)
 	pill_hbox.add_child(rules_btn)
+
+	_turn_chip_lbl = Label.new()
+	_turn_chip_lbl.text = "🎭 نوبت شما"
+	_turn_chip_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	_turn_chip_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_turn_chip_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	_turn_chip_lbl.clip_text = true
+	_turn_chip_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
+	_turn_chip_lbl.add_theme_font_override("font", FontHekayat)
+	_turn_chip_lbl.add_theme_font_size_override("font_size", 17)
+	_turn_chip_lbl.add_theme_color_override("font_color", Color(0.56, 0.98, 0.68))
+	_turn_chip_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_turn_chip_lbl.add_theme_constant_override("outline_size", 2)
+	pill_hbox.add_child(_turn_chip_lbl)
 
 	deck_badge_lbl = Label.new()
 	deck_badge_lbl.text = "🃏 دربار: ۱۱"
@@ -421,10 +467,8 @@ func _build_hud() -> void:
 	bottom_dock.offset_bottom = -init_bottom_pad
 	bottom_dock.clip_contents = true
 	bottom_dock.mouse_filter = Control.MOUSE_FILTER_STOP
-	bottom_dock.add_theme_stylebox_override(
-		"panel",
-		_make_glass_style(Color(0.06, 0.045, 0.04, 0.92), Color(0.90, 0.72, 0.30, 0.78), 22, 2)
-	)
+	_dock_style = _make_glass_style(Color(0.06, 0.045, 0.04, 0.94), Color(0.90, 0.72, 0.30, 0.78), 22, 2)
+	bottom_dock.add_theme_stylebox_override("panel", _dock_style)
 	hud_root.add_child(bottom_dock)
 
 	dock_margin = MarginContainer.new()
@@ -456,7 +500,7 @@ func _build_hud() -> void:
 	dock_vbox.add_child(shelf_hbox)
 
 	coins_pill_panel = PanelContainer.new()
-	coins_pill_panel.custom_minimum_size = Vector2(126, 84)
+	coins_pill_panel.custom_minimum_size = Vector2(132, 88)
 	coins_pill_style = StyleBoxFlat.new()
 	coins_pill_style.bg_color = Color(0.24, 0.17, 0.05, 0.96)
 	coins_pill_style.border_color = Color(0.98, 0.80, 0.30)
@@ -464,13 +508,18 @@ func _build_hud() -> void:
 	coins_pill_style.set_corner_radius_all(14)
 	coins_pill_style.content_margin_left = 8
 	coins_pill_style.content_margin_right = 8
-	coins_pill_style.content_margin_top = 4
-	coins_pill_style.content_margin_bottom = 4
+	coins_pill_style.content_margin_top = 5
+	coins_pill_style.content_margin_bottom = 5
 	coins_pill_panel.add_theme_stylebox_override("panel", coins_pill_style)
 	shelf_hbox.add_child(coins_pill_panel)
 
+	var coin_vb: VBoxContainer = VBoxContainer.new()
+	coin_vb.alignment = BoxContainer.ALIGNMENT_CENTER
+	coin_vb.add_theme_constant_override("separation", 1)
+	coins_pill_panel.add_child(coin_vb)
+
 	coins_pill_lbl = Label.new()
-	coins_pill_lbl.text = "🪙 ۲\nسکه"
+	coins_pill_lbl.text = "🪙 ۲"
 	coins_pill_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	coins_pill_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	coins_pill_lbl.add_theme_font_override("font", FontHekayat)
@@ -479,7 +528,33 @@ func _build_hud() -> void:
 	coins_pill_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.90))
 	coins_pill_lbl.add_theme_constant_override("outline_size", 3)
 	coins_pill_lbl.add_theme_constant_override("line_spacing", -4)
-	coins_pill_panel.add_child(coins_pill_lbl)
+	coin_vb.add_child(coins_pill_lbl)
+
+	_coins_sub_lbl = Label.new()
+	_coins_sub_lbl.text = "سکه"
+	_coins_sub_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_coins_sub_lbl.add_theme_font_override("font", FontHekayat)
+	_coins_sub_lbl.add_theme_font_size_override("font_size", 14)
+	_coins_sub_lbl.add_theme_color_override("font_color", Color(0.98, 0.88, 0.62))
+	_coins_sub_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	_coins_sub_lbl.add_theme_constant_override("outline_size", 2)
+	coin_vb.add_child(_coins_sub_lbl)
+
+	_coins_progress = ProgressBar.new()
+	_coins_progress.custom_minimum_size = Vector2(0, 7)
+	_coins_progress.max_value = 10
+	_coins_progress.value = 2
+	_coins_progress.show_percentage = false
+	_coins_progress.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var cp_bg: StyleBoxFlat = StyleBoxFlat.new()
+	cp_bg.bg_color = Color(0.08, 0.06, 0.04, 0.92)
+	cp_bg.set_corner_radius_all(4)
+	_coins_progress_fill = StyleBoxFlat.new()
+	_coins_progress_fill.bg_color = Color(1.0, 0.82, 0.28)
+	_coins_progress_fill.set_corner_radius_all(4)
+	_coins_progress.add_theme_stylebox_override("background", cp_bg)
+	_coins_progress.add_theme_stylebox_override("fill", _coins_progress_fill)
+	coin_vb.add_child(_coins_progress)
 
 	my_cards_hbox = HBoxContainer.new()
 	my_cards_hbox.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -509,7 +584,7 @@ func _build_sacrifice_spotlight() -> void:
 	sacrifice_backdrop.add_child(center)
 
 	var panel: PanelContainer = PanelContainer.new()
-	panel.custom_minimum_size = Vector2(520, 410)
+	panel.custom_minimum_size = Vector2(520, 448)
 	panel.add_theme_stylebox_override(
 		"panel",
 		_make_glass_style(Color(0.14, 0.04, 0.05, 0.97), Color(1.0, 0.40, 0.36, 0.94), 24, 3)
@@ -576,7 +651,7 @@ func _build_exchange_modal() -> void:
 	exchange_backdrop.add_child(center)
 
 	var modal_panel: PanelContainer = PanelContainer.new()
-	modal_panel.custom_minimum_size = Vector2(648, 430)
+	modal_panel.custom_minimum_size = Vector2(648, 486)
 	modal_panel.add_theme_stylebox_override(
 		"panel",
 		_make_glass_style(Color(0.06, 0.14, 0.10, 0.98), Color(0.48, 0.96, 0.64, 0.92), 24, 3)
@@ -1012,6 +1087,7 @@ func _refresh_all_visuals() -> void:
 	_refresh_3d_opponents()
 	_refresh_my_cards_and_coins()
 	_rebuild_action_dock()
+	_refresh_dock_accent()
 	_refresh_sacrifice_spotlight()
 	_refresh_exchange_modal()
 	_refresh_top_header_badges()
@@ -1044,6 +1120,39 @@ func _refresh_top_pill() -> void:
 	_sync_top_pill_position()
 	if is_instance_valid(deck_badge_lbl):
 		deck_badge_lbl.text = "🃏 دربار: %s" % CoupCardWidgetScript.to_fa_digits(str(max(0, deck_remaining)))
+	if is_instance_valid(_turn_chip_lbl):
+		if not GameManager.is_game_active:
+			_turn_chip_lbl.text = "🎭 آماده شروع"
+			_turn_chip_lbl.add_theme_color_override("font_color", Color(0.96, 0.90, 0.72))
+		elif _is_my_response_needed():
+			_turn_chip_lbl.text = "⚡ پاسخ شما لازم است"
+			_turn_chip_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.36))
+		elif phase == "lose_influence" and pending_loss_player == my_player_index:
+			_turn_chip_lbl.text = "💔 انتخاب کارت قربانی"
+			_turn_chip_lbl.add_theme_color_override("font_color", Color(1.0, 0.56, 0.52))
+		elif phase == "exchange" and current_turn == my_player_index:
+			_turn_chip_lbl.text = "📜 مبادله سفیر"
+			_turn_chip_lbl.add_theme_color_override("font_color", Color(0.56, 0.98, 0.70))
+		elif is_my_turn and phase == "action":
+			_turn_chip_lbl.text = "🎭 نوبت شما"
+			_turn_chip_lbl.add_theme_color_override("font_color", Color(0.56, 0.98, 0.68))
+		else:
+			_turn_chip_lbl.text = "⏳ نوبت %s" % _get_player_short_name(current_turn)
+			_turn_chip_lbl.add_theme_color_override("font_color", Color(1.0, 0.88, 0.52))
+
+func _refresh_dock_accent() -> void:
+	if not is_instance_valid(_dock_style):
+		return
+	if not GameManager.is_game_active:
+		_dock_style.border_color = Color(0.90, 0.72, 0.30, 0.78)
+	elif _is_my_response_needed():
+		_dock_style.border_color = Color(1.0, 0.62, 0.26, 0.96)
+	elif phase == "lose_influence" and pending_loss_player == my_player_index:
+		_dock_style.border_color = Color(1.0, 0.44, 0.40, 0.96)
+	elif is_my_turn and phase in ["action", "exchange"]:
+		_dock_style.border_color = Color(0.46, 0.98, 0.62, 0.94)
+	else:
+		_dock_style.border_color = Color(0.90, 0.72, 0.30, 0.78)
 
 func _refresh_3d_opponents() -> void:
 	_seat_slot_to_pid.clear()
@@ -1104,20 +1213,37 @@ func _refresh_my_cards_and_coins() -> void:
 	var my_alive: bool = _is_player_alive(my_player_index)
 	if is_instance_valid(coins_pill_lbl):
 		if not my_alive:
-			coins_pill_lbl.text = "💀\nحذف شدید"
-			coins_pill_lbl.add_theme_font_size_override("font_size", 21)
+			coins_pill_lbl.text = "💀"
+			coins_pill_lbl.add_theme_font_size_override("font_size", 24)
+			if is_instance_valid(_coins_sub_lbl):
+				_coins_sub_lbl.text = "حذف شدید"
+				_coins_sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.62, 0.62))
 			coins_pill_style.bg_color = Color(0.28, 0.10, 0.12, 0.94)
 			coins_pill_style.border_color = Color(0.95, 0.35, 0.35)
+			if is_instance_valid(_coins_progress):
+				_coins_progress.value = 0
 		elif coins >= 10:
-			coins_pill_lbl.text = "🪙 %s سکه\nکودتا اجباری!" % CoupCardWidgetScript.to_fa_digits(str(coins))
-			coins_pill_lbl.add_theme_font_size_override("font_size", 20)
+			coins_pill_lbl.text = "🪙 %s" % CoupCardWidgetScript.to_fa_digits(str(coins))
+			coins_pill_lbl.add_theme_font_size_override("font_size", 25)
+			if is_instance_valid(_coins_sub_lbl):
+				_coins_sub_lbl.text = "کودتا اجباری!"
+				_coins_sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.78, 0.42))
 			coins_pill_style.bg_color = Color(0.58, 0.16, 0.10, 0.98)
 			coins_pill_style.border_color = Color(1.0, 0.80, 0.24)
+			if is_instance_valid(_coins_progress):
+				_coins_progress.value = 10
+				_coins_progress_fill.bg_color = Color(1.0, 0.42, 0.30)
 		else:
-			coins_pill_lbl.text = "🪙 %s\nسکه" % CoupCardWidgetScript.to_fa_digits(str(coins))
+			coins_pill_lbl.text = "🪙 %s" % CoupCardWidgetScript.to_fa_digits(str(coins))
 			coins_pill_lbl.add_theme_font_size_override("font_size", 25)
+			if is_instance_valid(_coins_sub_lbl):
+				_coins_sub_lbl.text = "آماده کودتا" if coins >= 7 else "سکه"
+				_coins_sub_lbl.add_theme_color_override("font_color", Color(1.0, 0.80, 0.40) if coins >= 7 else Color(0.98, 0.88, 0.62))
 			coins_pill_style.bg_color = Color(0.24, 0.17, 0.05, 0.96)
 			coins_pill_style.border_color = Color(0.98, 0.80, 0.30)
+			if is_instance_valid(_coins_progress):
+				_coins_progress.value = coins
+				_coins_progress_fill.bg_color = Color(1.0, 0.66, 0.22) if coins >= 7 else Color(1.0, 0.82, 0.28)
 
 	var must_sacrifice: bool = GameManager.is_game_active and (phase == "lose_influence") and (pending_loss_player == my_player_index)
 	if not is_instance_valid(my_cards_hbox):
@@ -1155,7 +1281,7 @@ func _refresh_sacrifice_spotlight() -> void:
 				continue
 			var c_dict: Dictionary = c_var as Dictionary
 			var cw: CoupCardWidget = CoupCardWidgetScript.new()
-			cw.setup_card(idx, c_dict, true, false, Vector2(174, 224))
+			cw.setup_card(idx, c_dict, true, false, Vector2(174, 252))
 			cw.card_clicked.connect(_on_my_card_clicked)
 			sacrifice_cards_hbox.add_child(cw)
 
@@ -1163,6 +1289,8 @@ func _rebuild_action_dock() -> void:
 	if not is_instance_valid(actions_container):
 		return
 	_interrupt_bar = null
+	_interrupt_fill_style = null
+	_interrupt_time_lbl = null
 	for ch: Node in actions_container.get_children():
 		actions_container.remove_child(ch)
 		ch.queue_free()
@@ -1269,20 +1397,40 @@ func _rebuild_action_dock() -> void:
 			var p_bg: Color = Color(0.24, 0.13, 0.05, 0.96) if phase != "block_action" else Color(0.06, 0.16, 0.26, 0.96)
 			_add_dock_info_panel(desc, Color(1.0, 0.95, 0.64), p_bg, p_bd, 22)
 
-			# Live shrinking countdown bar directly in thumb zone
+			# Live shrinking countdown bar + seconds readout directly in thumb zone
+			var timer_row: HBoxContainer = HBoxContainer.new()
+			timer_row.add_theme_constant_override("separation", 8)
+			timer_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			actions_container.add_child(timer_row)
+
 			_interrupt_bar = ProgressBar.new()
-			_interrupt_bar.custom_minimum_size = Vector2(0, 8)
+			_interrupt_bar.custom_minimum_size = Vector2(0, 10)
+			_interrupt_bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			_interrupt_bar.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			_interrupt_bar.show_percentage = false
 			_interrupt_bar.value = (_interrupt_rem_sec / maxf(1.0, _interrupt_total_sec)) * 100.0
 			var bg_bar: StyleBoxFlat = StyleBoxFlat.new()
 			bg_bar.bg_color = Color(0.08, 0.06, 0.05, 0.90)
-			bg_bar.set_corner_radius_all(4)
-			var fg_bar: StyleBoxFlat = StyleBoxFlat.new()
-			fg_bar.bg_color = Color(1.0, 0.70, 0.20) if phase != "block_action" else Color(0.35, 0.82, 1.0)
-			fg_bar.set_corner_radius_all(4)
+			bg_bar.set_corner_radius_all(5)
+			_interrupt_base_col = Color(1.0, 0.70, 0.20) if phase != "block_action" else Color(0.35, 0.82, 1.0)
+			_interrupt_fill_style = StyleBoxFlat.new()
+			_interrupt_fill_style.bg_color = _interrupt_base_col
+			_interrupt_fill_style.set_corner_radius_all(5)
 			_interrupt_bar.add_theme_stylebox_override("background", bg_bar)
-			_interrupt_bar.add_theme_stylebox_override("fill", fg_bar)
-			actions_container.add_child(_interrupt_bar)
+			_interrupt_bar.add_theme_stylebox_override("fill", _interrupt_fill_style)
+			timer_row.add_child(_interrupt_bar)
+
+			_interrupt_time_lbl = Label.new()
+			_interrupt_time_lbl.text = "⏱ %s ثانیه" % CoupCardWidgetScript.to_fa_digits(str(int(ceil(_interrupt_rem_sec))))
+			_interrupt_time_lbl.custom_minimum_size = Vector2(92, 0)
+			_interrupt_time_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			_interrupt_time_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			_interrupt_time_lbl.add_theme_font_override("font", FontHekayat)
+			_interrupt_time_lbl.add_theme_font_size_override("font_size", 17)
+			_interrupt_time_lbl.add_theme_color_override("font_color", Color(1.0, 0.92, 0.62))
+			_interrupt_time_lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.88))
+			_interrupt_time_lbl.add_theme_constant_override("outline_size", 2)
+			timer_row.add_child(_interrupt_time_lbl)
 
 			var resp_row: HBoxContainer = HBoxContainer.new()
 			resp_row.add_theme_constant_override("separation", 8)
@@ -1365,6 +1513,7 @@ func _rebuild_action_dock() -> void:
 			return
 
 		# Row 1: General / Coin Actions (3 equal-width sleek pills)
+		_add_dock_section_caption("🪙 اقدامات عمومی", Color(0.98, 0.86, 0.52))
 		var general_row: HBoxContainer = HBoxContainer.new()
 		general_row.add_theme_constant_override("separation", 6)
 		general_row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
@@ -1400,6 +1549,7 @@ func _rebuild_action_dock() -> void:
 		general_row.add_child(coup_btn)
 
 		# Row 2: 4 Role Actions in a roomy 2×2 full-width grid (~334px wide each!)
+		_add_dock_section_caption("🎭 اقدامات نقش — بلوف مجاز است", Color(0.86, 0.72, 1.0))
 		var role_grid: GridContainer = GridContainer.new()
 		role_grid.columns = 2
 		role_grid.add_theme_constant_override("h_separation", 6)
@@ -1471,6 +1621,28 @@ func _fit_bottom_dock_height() -> void:
 	bottom_dock.offset_right = -10.0
 	bottom_dock.offset_bottom = -bottom_pad
 	bottom_dock.offset_top = -bottom_pad - target_h
+
+func _add_dock_section_caption(txt: String, accent: Color) -> void:
+	var row: HBoxContainer = HBoxContainer.new()
+	row.add_theme_constant_override("separation", 8)
+	row.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	actions_container.add_child(row)
+	var lbl: Label = Label.new()
+	lbl.text = txt
+	lbl.add_theme_font_override("font", FontHekayat)
+	lbl.add_theme_font_size_override("font_size", 15)
+	lbl.add_theme_color_override("font_color", accent)
+	lbl.add_theme_color_override("font_outline_color", Color(0, 0, 0, 0.85))
+	lbl.add_theme_constant_override("outline_size", 2)
+	lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(lbl)
+	var sep: HSeparator = HSeparator.new()
+	sep.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	sep.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	sep.modulate = Color(accent.r, accent.g, accent.b, 0.35)
+	sep.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	row.add_child(sep)
 
 func _add_dock_info_label(txt: String, col: Color) -> void:
 	var lbl: Label = Label.new()
@@ -1568,7 +1740,7 @@ func _refresh_exchange_modal() -> void:
 			var cd: Dictionary = cv as Dictionary
 			var is_sel: bool = idx in _selected_exchange_indices
 			var cw: CoupCardWidget = CoupCardWidgetScript.new()
-			cw.setup_card(idx, cd, true, is_sel, Vector2(142, 194))
+			cw.setup_card(idx, cd, true, is_sel, Vector2(142, 238))
 			cw.card_clicked.connect(_on_exchange_card_clicked)
 			exchange_cards_hbox.add_child(cw)
 

@@ -172,6 +172,7 @@ func _build_ui(card_size: Vector2) -> void:
 			CardTabletopFX.pop_bounce(_btn, 0.94, 0.14)
 			card_clicked.emit(card_index, card_data, self)
 		elif not is_revealed:
+			CardTabletopFX.pop_bounce(_btn, 0.97, 0.10)
 			CardTabletopFX.show_zoom_preview(
 				_find_zoom_host(),
 				String(ROLE_META.get(role_id, ROLE_META["duke"])["name_fa"]),
@@ -200,6 +201,19 @@ func _build_ui(card_size: Vector2) -> void:
 
 	if is_compact_horizontal:
 		_build_compact_horizontal_body(meta, base_col, accent_col)
+		# Slim role-accent strip along the top edge for instant color scanning
+		var top_strip := Panel.new()
+		top_strip.set_anchors_preset(Control.PRESET_TOP_WIDE)
+		top_strip.offset_left = 12
+		top_strip.offset_right = -12
+		top_strip.offset_top = 4
+		top_strip.offset_bottom = 7
+		top_strip.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		var ts_sb := StyleBoxFlat.new()
+		ts_sb.bg_color = Color(accent_col.r, accent_col.g, accent_col.b, 0.88 if not is_revealed else 0.45)
+		ts_sb.set_corner_radius_all(2)
+		top_strip.add_theme_stylebox_override("panel", ts_sb)
+		_btn.add_child(top_strip)
 	else:
 		_build_tall_portrait_body(card_size, meta, base_col, accent_col)
 
@@ -208,7 +222,7 @@ func _build_compact_horizontal_body(meta: Dictionary, base_col: Color, accent_co
 	margin.set_anchors_preset(Control.PRESET_FULL_RECT)
 	margin.add_theme_constant_override("margin_left", 9)
 	margin.add_theme_constant_override("margin_right", 9)
-	margin.add_theme_constant_override("margin_top", 6)
+	margin.add_theme_constant_override("margin_top", 9)
 	margin.add_theme_constant_override("margin_bottom", 6)
 	margin.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_btn.add_child(margin)

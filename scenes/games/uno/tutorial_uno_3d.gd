@@ -2,9 +2,13 @@ class_name TutorialUNO3D
 extends "res://scenes/games/uno/uno_3d.gd"
 
 ## Offline interactive UNO 3D board for the Library tutorial.
+## Mirrors the real-game UI: top compass pill (color / direction / deck count),
+## 3D table with UNO bell, bottom hand fan, sort button, draw / pass buttons,
+## wild color wheel modal, and the UNO! FAB.
 
 signal tutorial_card_played(card: Dictionary)
 signal tutorial_card_drawn()
+signal tutorial_turn_passed()
 signal tutorial_uno_called()
 signal tutorial_wild_picker_opened()
 
@@ -36,13 +40,54 @@ func setup_tutorial_hand() -> void:
 			{"uid": 103, "color": "red", "value": "draw2"},
 			{"uid": 104, "color": "wild", "value": "wild"},
 			{"uid": 105, "color": "wild", "value": "wild_draw4"},
-			{"uid": 106, "color": "red", "value": "7"}
+			{"uid": 106, "color": "red", "value": "7"},
+			{"uid": 107, "color": "red", "value": "8"}
 		],
 		"top_card": {"color": "red", "value": "5"},
 		"current_color": "red",
 		"direction": 1,
 		"deck_remaining": 42,
-		"hands_count": {"1": 6, "2": 6}
+		"hands_count": {"1": 7, "2": 7},
+		"has_drawn_this_turn": false
+	})
+	is_my_turn = true
+	is_board_locked = false
+
+
+func prepare_draw_pass_scenario() -> void:
+	# No card in hand matches the red 5 on the table -> the player must draw then pass.
+	_apply_uno_state_dict({
+		"my_hand": [
+			{"uid": 301, "color": "blue", "value": "2"},
+			{"uid": 302, "color": "green", "value": "4"},
+			{"uid": 303, "color": "yellow", "value": "9"},
+			{"uid": 304, "color": "blue", "value": "skip"},
+			{"uid": 305, "color": "green", "value": "reverse"},
+			{"uid": 306, "color": "yellow", "value": "draw2"}
+		],
+		"top_card": {"color": "red", "value": "5"},
+		"current_color": "red",
+		"direction": 1,
+		"deck_remaining": 42,
+		"hands_count": {"1": 6, "2": 6},
+		"has_drawn_this_turn": false
+	})
+	is_my_turn = true
+	is_board_locked = false
+
+
+func prepare_uno_scenario() -> void:
+	# One card left -> the UNO! FAB and the 3D table bell light up.
+	_apply_uno_state_dict({
+		"my_hand": [
+			{"uid": 401, "color": "red", "value": "7"}
+		],
+		"top_card": {"color": "red", "value": "5"},
+		"current_color": "red",
+		"direction": 1,
+		"deck_remaining": 42,
+		"hands_count": {"1": 1, "2": 6},
+		"has_drawn_this_turn": false
 	})
 	is_my_turn = true
 	is_board_locked = false
@@ -110,11 +155,21 @@ func send_move(command_id: String, payload: Variant) -> void:
 			is_board_locked = false
 			tutorial_card_played.emit(played)
 	elif command_id == Commands.Draw_Card:
-		my_hand.append({"uid": 200 + my_hand.size(), "color": "yellow", "value": "3"})
-		_apply_uno_state_dict({"my_hand": my_hand, "hands_count": {"1": my_hand.size(), "2": 6}})
+		my_hand.append({"uid": 200 + my_hand.size(), "color": "blue", "value": "7"})
+		_apply_uno_state_dict({
+			"my_hand": my_hand,
+			"hands_count": {"1": my_hand.size(), "2": 6},
+			"has_drawn_this_turn": true
+		})
 		is_my_turn = true
 		is_board_locked = false
 		tutorial_card_drawn.emit()
+	elif command_id == Commands.Pass_Turn:
+		has_drawn_this_turn = false
+		_apply_uno_state_dict({"has_drawn_this_turn": false})
+		is_my_turn = true
+		is_board_locked = false
+		tutorial_turn_passed.emit()
 	elif command_id == Commands.Call_Uno:
 		tutorial_uno_called.emit()
 
@@ -145,6 +200,10 @@ func get_uno_bell_rect() -> Rect2:
 
 func get_draw_button() -> Control:
 	return draw_action_btn
+
+
+func get_pass_button() -> Control:
+	return pass_turn_btn
 
 
 func get_board_screen_rect() -> Rect2:

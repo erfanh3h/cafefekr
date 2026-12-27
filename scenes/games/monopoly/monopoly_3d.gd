@@ -238,6 +238,25 @@ func _style_btn(btn: Button, bg: Color, border: Color, text_col: Color = Color.W
 	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+	_attach_button_juice(btn)
+
+func _attach_button_juice(btn: Button) -> void:
+	if not is_instance_valid(btn) or btn.has_meta("mono_juice"):
+		return
+	btn.set_meta("mono_juice", true)
+	btn.button_down.connect(func() -> void:
+		if not is_instance_valid(btn) or btn.disabled:
+			return
+		btn.pivot_offset = btn.size * 0.5
+		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2(0.965, 0.965), 0.06)
+	)
+	btn.button_up.connect(func() -> void:
+		if not is_instance_valid(btn):
+			return
+		var tw: Tween = btn.create_tween().set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
+		tw.tween_property(btn, "scale", Vector2.ONE, 0.14)
+	)
 
 
 func _make_lbl(txt: String, f_size: int = 26, col: Color = Color(0.98, 0.96, 0.90), align: int = HORIZONTAL_ALIGNMENT_RIGHT, outline: int = 3, wrap: bool = false) -> Label:
@@ -271,6 +290,7 @@ func _make_gamer_action_btn(title_txt: String, sub_txt: String, bg: Color, borde
 	btn.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	btn.focus_mode = Control.FOCUS_NONE
 	btn.mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+	_attach_button_juice(btn)
 
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -485,7 +505,7 @@ func _build_hud() -> void:
 	var stat_box := Panel.new()
 	stat_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	stat_box.size_flags_stretch_ratio = 2.15
-	stat_box.custom_minimum_size = Vector2(0, 50)
+	stat_box.custom_minimum_size = Vector2(0, 52)
 	stat_box.clip_contents = true
 	stat_box.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	stat_box.add_theme_stylebox_override("panel", _make_glass_style(Color(0.12, 0.10, 0.14, 0.94), Color(0.75, 0.62, 0.28, 0.72), 14, 1))
@@ -495,39 +515,47 @@ func _build_hud() -> void:
 	sb_m.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	sb_m.add_theme_constant_override("margin_left", 8)
 	sb_m.add_theme_constant_override("margin_right", 8)
+	sb_m.add_theme_constant_override("margin_top", 3)
+	sb_m.add_theme_constant_override("margin_bottom", 3)
 	stat_box.add_child(sb_m)
+
+	var sb_vb := VBoxContainer.new()
+	sb_vb.add_theme_constant_override("separation", 1)
+	sb_m.add_child(sb_vb)
 
 	var sb_hb := HBoxContainer.new()
 	sb_hb.add_theme_constant_override("separation", 6)
-	sb_m.add_child(sb_hb)
+	sb_hb.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	sb_vb.add_child(sb_hb)
 
-	my_jail_lbl = _make_lbl("🎫 ۰", 20, Color(0.72, 0.90, 1.0), HORIZONTAL_ALIGNMENT_LEFT, 2, false)
+	my_jail_lbl = _make_lbl("🎫 ۰", 18, Color(0.72, 0.90, 1.0), HORIZONTAL_ALIGNMENT_LEFT, 2, false)
 	my_jail_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	my_jail_lbl.size_flags_stretch_ratio = 0.85
+	my_jail_lbl.size_flags_stretch_ratio = 0.8
 	my_jail_lbl.clip_text = true
 	my_jail_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sb_hb.add_child(my_jail_lbl)
 
-	my_props_lbl = _make_lbl("🏠 ۰ ملک", 22, Color(1.0, 0.90, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 3, false)
+	my_props_lbl = _make_lbl("🏠 ۰ ملک", 19, Color(1.0, 0.90, 0.45), HORIZONTAL_ALIGNMENT_CENTER, 2, false)
 	my_props_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	my_props_lbl.size_flags_stretch_ratio = 1.0
 	my_props_lbl.clip_text = true
 	my_props_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sb_hb.add_child(my_props_lbl)
 
-	my_cash_lbl = _make_lbl("💵 $۱۵۰۰", 25, Color(0.45, 0.98, 0.56), HORIZONTAL_ALIGNMENT_RIGHT, 3, false)
+	my_cash_lbl = _make_lbl("💵 $۱۵۰۰", 22, Color(0.45, 0.98, 0.56), HORIZONTAL_ALIGNMENT_RIGHT, 3, false)
 	my_cash_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	my_cash_lbl.size_flags_stretch_ratio = 1.25
 	my_cash_lbl.clip_text = true
 	my_cash_lbl.text_overrun_behavior = TextServer.OVERRUN_TRIM_ELLIPSIS
 	sb_hb.add_child(my_cash_lbl)
 
-	# Mini colored deed dots strip showing owned streets at a glance!
+	# Bottom row: colored deed dots strip showing owned streets at a glance!
 	_my_deed_dots_hb = HBoxContainer.new()
+	_my_deed_dots_hb.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_my_deed_dots_hb.add_theme_constant_override("separation", 3)
 	_my_deed_dots_hb.alignment = BoxContainer.ALIGNMENT_CENTER
 	_my_deed_dots_hb.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	sb_hb.add_child(_my_deed_dots_hb)
+	sb_vb.add_child(_my_deed_dots_hb)
 
 	# Row 2 (Height 44px): Highlighted Step-by-Step Guidance Callout Strip
 	guide_banner_panel = Panel.new()
@@ -1020,7 +1048,8 @@ func _refresh_hud_dock() -> void:
 				var tm := MonopolyData.get_tile(tid_real)
 				var gc: Color = MonopolyData.GROUP_COLORS.get(str(tm.get("group", "")), Color(0.86, 0.72, 0.34))
 				var dot := Panel.new()
-				dot.custom_minimum_size = Vector2(9, 14)
+				dot.custom_minimum_size = Vector2(12, 6)
+				dot.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 				var d_sb := StyleBoxFlat.new()
 				d_sb.bg_color = gc
 				d_sb.border_color = Color(1, 1, 1, 0.72)
@@ -1029,6 +1058,17 @@ func _refresh_hud_dock() -> void:
 				dot.add_theme_stylebox_override("panel", d_sb)
 				_my_deed_dots_hb.add_child(dot)
 				seen_cnt += 1
+		if seen_cnt == 0:
+			var empty_lbl := Label.new()
+			empty_lbl.text = "هنوز ملکی ندارید"
+			empty_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			empty_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			empty_lbl.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+			empty_lbl.add_theme_font_override("font", FontHekayat)
+			empty_lbl.add_theme_font_size_override("font_size", 14)
+			empty_lbl.add_theme_color_override("font_color", Color(0.72, 0.68, 0.58))
+			empty_lbl.mouse_filter = Control.MOUSE_FILTER_IGNORE
+			_my_deed_dots_hb.add_child(empty_lbl)
 	if is_instance_valid(my_props_lbl):
 		my_props_lbl.text = "🏠 %s ملک" % MonopolyData.fa_num(my_owned)
 	if is_instance_valid(my_jail_lbl):

@@ -15,6 +15,7 @@ signal tutorial_defense_stopped()
 signal tutorial_turn_passed()
 
 var tutorial_input_enabled: bool = false
+var tutorial_block_attack: bool = false
 
 
 func _ready() -> void:
@@ -32,6 +33,20 @@ func _connect_signals() -> void:
 
 func _exit_tree() -> void:
 	super._exit_tree()
+
+
+func _on_hand_card_selected(card_idx: int) -> void:
+	if tutorial_block_attack and card_idx >= 0 and card_idx < _hand_entries.size() and str(_hand_entries[card_idx].get("kind", "")) == "continent":
+		show_hint("در این مرحله یک کارت استراتژی بازی کن!")
+		return
+	super._on_hand_card_selected(card_idx)
+
+
+func _on_3d_continent_clicked(c_id: String) -> void:
+	if tutorial_block_attack:
+		show_hint("در این مرحله یک کارت استراتژی بازی کن!")
+		return
+	super._on_3d_continent_clicked(c_id)
 
 
 func setup_tutorial_risk_state() -> void:
@@ -160,6 +175,9 @@ func prepare_pass_turn_state() -> void:
 func send_move(command_id: String, payload: Variant) -> void:
 	if not tutorial_input_enabled:
 		return
+	if tutorial_block_attack and command_id in [Commands.Declare_Attack, Commands.AttackerArmy, Commands.Attack, Commands.DefenderArmy, Commands.Cancel_Attack, Commands.Pass_Turn]:
+		show_hint("در این مرحله یک کارت استراتژی بازی کن!")
+		return
 	var d: Dictionary = payload as Dictionary if typeof(payload) == TYPE_DICTIONARY else {}
 
 	if command_id == Commands.Draw_Card:
@@ -223,13 +241,18 @@ func send_move(command_id: String, payload: Variant) -> void:
 			"strategies": strats_after,
 			"tokens": my_tokens.duplicate()
 		})
-		_handle_strategy_result_payload({
+		var strat_payload: Dictionary = {
 			"gamer_id": my_player_index,
 			"strategy": strat,
 			"target_index": 2,
 			"target_continent": "Europe",
 			"game_state": "SelectAction"
-		})
+		}
+		if strat == "Backup":
+			strat_payload["drawn_continents"] = ["Asia", "Asia"]
+		elif strat == "Expand":
+			strat_payload["drawn_continents"] = ["Asia"]
+		_handle_strategy_result_payload(strat_payload)
 		is_my_turn = true
 		set_board_locked(false)
 		_refresh_all_3d_and_hud()
@@ -267,7 +290,9 @@ func send_move(command_id: String, payload: Variant) -> void:
 		var tgt_c: String = str(active_attack.get("target_continent", "Europe"))
 		var my_c: Dictionary = my_continents.duplicate(true)
 		var opp_c: Dictionary = (players_state.get(2, {}).get("continents", {}) as Dictionary).duplicate(true)
-		# Round 1 combat: ties go to defender, 1 loss on defender continent!
+		# Round 1 scripted dice: 6 vs 6 (tie -> attacker loses 1 continent card to deck)
+		# and 5 vs 2 (attacker wins -> defender loses 1 continent card, captured by attacker).
+		my_c[src_c] = maxi(1, _to_int(my_c.get(src_c, 3)) - 1)
 		opp_c[tgt_c] = maxi(1, _to_int(opp_c.get(tgt_c, 2)) - 1)
 		var my_s: Array[String] = my_strategies.duplicate()
 		_sync_private_user_data({
@@ -286,9 +311,18 @@ func send_move(command_id: String, payload: Variant) -> void:
 			"attacker_army": count,
 			"defender_army": 0,
 			"attacker_dice": [6, 5, 3],
-			"defender_dice": [5, 2],
-			"attacker_losses": 0,
+			"defender_dice": [6, 2],
+			"attacker_losses": 1,
 			"defender_losses": 1,
+			"attacker_army_losses": 0,
+			"defender_army_losses": 0,
+			"attacker_continent_losses": 1,
+			"defender_continent_losses": 1,
+			"captured_cards": 1,
+			"captured_continent": tgt_c,
+			"returned_continents_count": 1,
+			"attacker_active_cards": _to_int(my_c.get(src_c, 0)),
+			"defender_active_cards": _to_int(opp_c.get(tgt_c, 0)),
 			"attacker_canon_used": _to_int(active_attack.get("attacker_canon_bonus", 0)),
 			"players_data": [
 				{"index": 1, "continents": my_c, "strategies_count": my_s.size(), "tokens": my_tokens.duplicate()},
@@ -325,6 +359,15 @@ func send_move(command_id: String, payload: Variant) -> void:
 			"defender_dice": [3],
 			"attacker_losses": 0,
 			"defender_losses": 1,
+			"attacker_army_losses": 0,
+			"defender_army_losses": 0,
+			"attacker_continent_losses": 0,
+			"defender_continent_losses": 1,
+			"captured_cards": 1,
+			"captured_continent": tgt_c,
+			"returned_continents_count": 0,
+			"attacker_active_cards": _to_int(my_c.get(src_c, 0)),
+			"defender_active_cards": 0,
 			"attacker_canon_used": _to_int(active_attack.get("attacker_canon_bonus", 0)),
 			"players_data": [
 				{"index": 1, "continents": my_c, "strategies_count": my_s.size(), "tokens": my_tokens.duplicate()},
@@ -369,7 +412,9 @@ func send_move(command_id: String, payload: Variant) -> void:
 		selected_army_commit = 0
 		var my_c: Dictionary = my_continents.duplicate(true)
 		var opp_c: Dictionary = (players_state.get(2, {}).get("continents", {}) as Dictionary).duplicate(true)
-		opp_c["NorthAmerica"] = maxi(1, _to_int(opp_c.get("NorthAmerica", 3)) - 1)
+		# Wave 1 scripted dice: 5 vs 5 and 4 vs 4 are ties -> defender wins both,
+		# so the attacker loses 2 continent cards which return to the center deck.
+		opp_c["NorthAmerica"] = maxi(0, _to_int(opp_c.get("NorthAmerica", 3)) - 2)
 		var my_s: Array[String] = my_strategies.duplicate()
 		_sync_private_user_data({
 			"index": 1,
@@ -377,7 +422,6 @@ func send_move(command_id: String, payload: Variant) -> void:
 			"strategies": my_s,
 			"tokens": my_tokens.duplicate()
 		})
-		# Defender holds the tie (5 vs 5) + absorbs or wins Wave 1; Wave 2 continues!
 		_handle_combat_resolution_payload({
 			"game_state": "Attack",
 			"battle_continues": true,
@@ -391,6 +435,14 @@ func send_move(command_id: String, payload: Variant) -> void:
 			"defender_dice": [5, 4],
 			"attacker_losses": 2,
 			"defender_losses": 0,
+			"attacker_army_losses": 0,
+			"defender_army_losses": 0,
+			"attacker_continent_losses": 2,
+			"defender_continent_losses": 0,
+			"captured_cards": 0,
+			"returned_continents_count": 2,
+			"attacker_active_cards": _to_int(opp_c.get("NorthAmerica", 0)),
+			"defender_active_cards": _to_int(my_c.get("Asia", 0)),
 			"defender_canon_used": _to_int(active_attack.get("defender_canon_bonus", 0)),
 			"players_data": [
 				{"index": 1, "continents": my_c, "strategies_count": my_s.size(), "tokens": my_tokens.duplicate()},

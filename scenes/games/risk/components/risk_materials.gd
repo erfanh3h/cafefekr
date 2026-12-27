@@ -179,7 +179,16 @@ static func create_palette() -> Dictionary:
 	bridge_attack.emission_energy_multiplier = 1.35
 	mats["bridge_attack"] = bridge_attack
 
-	# 3D Battle Dice Materials (Authentic Risk Strike: Red Attack Dice & Obsidian-Black Defense Dice)
+	# 3D Battle Dice Materials (Neutral ivory dice — each side already has its own colored pit lane)
+	var die_neutral = StandardMaterial3D.new()
+	die_neutral.albedo_color = Color(0.96, 0.92, 0.82)
+	die_neutral.roughness = 0.16
+	die_neutral.metallic = 0.06
+	die_neutral.emission_enabled = true
+	die_neutral.emission = Color(0.95, 0.88, 0.72)
+	die_neutral.emission_energy_multiplier = 0.16
+	mats["die_neutral"] = die_neutral
+
 	var die_attacker = StandardMaterial3D.new()
 	die_attacker.albedo_color = Color(0.88, 0.14, 0.16)
 	die_attacker.roughness = 0.18
