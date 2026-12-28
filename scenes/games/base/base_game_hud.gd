@@ -1607,14 +1607,20 @@ func _enhance_intro_overlay() -> void:
 	# Generous calm vertical rhythm inside the card
 	card_vbox.add_theme_constant_override("separation", 14)
 
-	# 2. Quiet eyebrow mode label (plain refined typography — no heavy bordered pill or shadow)
+	# 2. Quiet eyebrow mode label (plain refined typography — full width, never collapses)
 	if is_instance_valid(intro_cafe_title):
+		intro_cafe_title.size_flags_horizontal = Control.SIZE_FILL
+		intro_cafe_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		intro_cafe_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intro_cafe_title.add_theme_font_size_override("font_size", 16)
 		intro_cafe_title.add_theme_color_override("font_color", Color(0.92, 0.78, 0.46, 0.88))
 		intro_cafe_title.add_theme_stylebox_override("normal", StyleBoxEmpty.new())
 
-	# 3. Clear hero game title (high contrast, clean silhouette)
+	# 3. Clear hero game title (high contrast, clean silhouette, full card width)
 	if is_instance_valid(intro_game_title):
+		intro_game_title.size_flags_horizontal = Control.SIZE_FILL
+		intro_game_title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		intro_game_title.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intro_game_title.add_theme_font_size_override("font_size", 32)
 		intro_game_title.add_theme_color_override("font_color", Color(1.0, 0.96, 0.86))
 		intro_game_title.add_theme_color_override("font_outline_color", Color(0.10, 0.05, 0.02, 0.85))
@@ -1630,10 +1636,11 @@ func _enhance_intro_overlay() -> void:
 	else:
 		_intro_tagline_lbl.visible = false
 
-	# 5. Subtle single-line match metadata row (plain text separators, no boxed chips)
+	# 5. Subtle single-line match metadata row (full width so text never clips or shrinks)
 	if not is_instance_valid(_intro_info_row):
 		_intro_info_row = HBoxContainer.new()
 		_intro_info_row.name = "IntroInfoRow"
+		_intro_info_row.size_flags_horizontal = Control.SIZE_FILL
 		_intro_info_row.alignment = BoxContainer.ALIGNMENT_CENTER
 		_intro_info_row.add_theme_constant_override("separation", 10)
 		card_vbox.add_child(_intro_info_row)
@@ -1665,9 +1672,10 @@ func _enhance_intro_overlay() -> void:
 			vs_lbl.add_theme_color_override("font_color", Color(0.98, 0.86, 0.48))
 			vs_lbl.add_theme_constant_override("outline_size", 0)
 
-	# 9. Clean unboxed status line + focal countdown medallion
+	# 9. Clean unboxed status line (MUST use SIZE_FILL with autowrap so width never collapses to 1 word!) + focal countdown medallion
 	if is_instance_valid(intro_status_lbl):
-		intro_status_lbl.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		intro_status_lbl.size_flags_horizontal = Control.SIZE_FILL
+		intro_status_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		intro_status_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		intro_status_lbl.add_theme_font_size_override("font_size", 17)
 		intro_status_lbl.add_theme_color_override("font_color", Color(0.90, 0.83, 0.70, 0.92))
@@ -1727,7 +1735,9 @@ func _populate_intro_info_chips() -> void:
 			parts.append("%s راند" % _fa_digits(rounds))
 	var meta_lbl: Label = Label.new()
 	meta_lbl.text = "  •  ".join(parts)
+	meta_lbl.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	meta_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	meta_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	meta_lbl.add_theme_font_override("font", preload("res://assets/fonts/Vazir.ttf"))
 	meta_lbl.add_theme_font_size_override("font_size", 15)
 	meta_lbl.add_theme_color_override("font_color", Color(0.86, 0.78, 0.62, 0.80))
@@ -1768,11 +1778,13 @@ func update_intro_rivalry(rivalry_data: Dictionary) -> void:
 			return
 		_intro_rivalry_pill = PanelContainer.new()
 		_intro_rivalry_pill.name = "IntroRivalryPill"
-		_intro_rivalry_pill.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		_intro_rivalry_pill.size_flags_horizontal = Control.SIZE_FILL
 		_intro_rivalry_pill.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
 
 		_intro_rivalry_lbl = Label.new()
+		_intro_rivalry_lbl.size_flags_horizontal = Control.SIZE_FILL
 		_intro_rivalry_lbl.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+		_intro_rivalry_lbl.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		_intro_rivalry_lbl.add_theme_font_override("font", preload("res://assets/fonts/Vazir.ttf"))
 		_intro_rivalry_lbl.add_theme_font_size_override("font_size", 15)
 		_intro_rivalry_lbl.add_theme_color_override("font_color", Color(0.96, 0.84, 0.48, 0.90))
@@ -1798,6 +1810,8 @@ func _apply_intro_role_pill(role_lbl: Label, card_panel: PanelContainer, text_st
 	if is_instance_valid(role_lbl):
 		role_lbl.text = text_str
 		role_lbl.visible = true
+		role_lbl.autowrap_mode = TextServer.AUTOWRAP_OFF
+		role_lbl.clip_text = false
 		role_lbl.add_theme_color_override("font_color", accent_col.lightened(0.36))
 		role_lbl.add_theme_font_size_override("font_size", 15)
 		role_lbl.add_theme_constant_override("outline_size", 0)
